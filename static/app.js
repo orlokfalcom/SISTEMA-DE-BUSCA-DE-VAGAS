@@ -618,33 +618,33 @@
         <div class="exec-kpi-meta">
           <span class="exec-kpi-label">Oportunidades</span>
           <strong class="exec-kpi-value">${visible.length}</strong>
-          <span class="exec-kpi-sub">🎯 ${highCount} Alta compatibilidade (≥75%)</span>
+          <span class="exec-kpi-sub">${highCount} alta compatibilidade (≥75%)</span>
         </div>
-        <div class="exec-kpi-icon">🎯</div>
+        <div class="exec-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
       </div>
-      <div class="exec-kpi-card" id="kpiAtsCardBtn" style="cursor:pointer;" title="Clique para abrir o Editor ATS">
+      <div class="exec-kpi-card" id="kpiAtsCardBtn" style="cursor:pointer;" title="Abrir Editor ATS">
         <div class="exec-kpi-meta">
-          <span class="exec-kpi-label">Score ATS</span>
+          <span class="exec-kpi-label">Prontidão ATS</span>
           <strong class="exec-kpi-value">${atsVal}/100</strong>
-          <span class="exec-kpi-sub">${escapeHtml(atsLvl)} · Clique p/ editar</span>
+          <span class="exec-kpi-sub">${escapeHtml(atsLvl)} · editar currículo</span>
         </div>
         ${buildRadialGaugeHtml(atsVal, atsBand)}
       </div>
       <div class="exec-kpi-card">
         <div class="exec-kpi-meta">
-          <span class="exec-kpi-label">Mercado &amp; Remoto</span>
-          <strong class="exec-kpi-value">${remotePct}% Remoto</strong>
-          <span class="exec-kpi-sub">💰 Teto salarial: ${escapeHtml(topSalFmt)}</span>
+          <span class="exec-kpi-label">Trabalho Remoto</span>
+          <strong class="exec-kpi-value">${remotePct}%</strong>
+          <span class="exec-kpi-sub">Teto salarial: ${escapeHtml(topSalFmt)}</span>
         </div>
-        <div class="exec-kpi-icon">🌍</div>
+        <div class="exec-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
       </div>
       <div class="exec-kpi-card">
         <div class="exec-kpi-meta">
-          <span class="exec-kpi-label">Funil Kanban</span>
-          <strong class="exec-kpi-value">${conv}% conv.</strong>
-          <span class="exec-kpi-sub">★ ${tracked.length} rastreadas · 💬 ${interviews} entrevistas</span>
+          <span class="exec-kpi-label">Pipeline Kanban</span>
+          <strong class="exec-kpi-value">${conv}%</strong>
+          <span class="exec-kpi-sub">${tracked.length} rastreadas · ${interviews} entrevistas</span>
         </div>
-        <div class="exec-kpi-icon">📈</div>
+        <div class="exec-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
       </div>`;
     const kpiAtsBtn = document.getElementById("kpiAtsCardBtn");
     if (kpiAtsBtn) kpiAtsBtn.addEventListener("click", openImproveModal);
@@ -653,10 +653,10 @@
   function renderKanban() {
     if (!kanbanBoard) return;
     const stages = [
-      { key: "Salva", label: "☆ Salva", next: "Candidatada", nextLabel: "Candidatar →" },
-      { key: "Candidatada", label: "📨 Candidatada", next: "Entrevista", nextLabel: "Entrevista →" },
-      { key: "Entrevista", label: "💬 Entrevista", next: "Proposta", nextLabel: "Proposta →" },
-      { key: "Proposta", label: "🎉 Proposta", next: null, nextLabel: null },
+      { key: "Salva", label: "Salva", next: "Candidatada", nextLabel: "Candidatar →" },
+      { key: "Candidatada", label: "Candidatada", next: "Entrevista", nextLabel: "Entrevista →" },
+      { key: "Entrevista", label: "Entrevista", next: "Proposta", nextLabel: "Proposta →" },
+      { key: "Proposta", label: "Proposta", next: null, nextLabel: null },
     ];
     const allJobsMap = new Map(state.jobs.map((j) => [j.id, j]));
     const now = Date.now();
@@ -874,18 +874,22 @@
               <div class="job-card-head-right">
                 ${buildRadialGaugeHtml(job.match_score, scoreClass(job.match_score), "MATCH")}
                 <div class="card-quick-tools">
-                  <button type="button" class="mini-action-btn ${isBookmarked ? "bookmarked" : ""}" data-bookmark-id="${escapeHtml(job.id)}" title="Salvar/Remover dos favoritos">${isBookmarked ? "★" : "☆"}</button>
-                  <button type="button" class="mini-action-btn ${isCompared ? "active" : ""}" data-compare-id="${escapeHtml(job.id)}" title="Comparar lado a lado (até 3)">⚖️</button>
+                  <button type="button" class="mini-action-btn ${isBookmarked ? "bookmarked" : ""}" data-bookmark-id="${escapeHtml(job.id)}" title="${isBookmarked ? "Remover dos salvos" : "Salvar vaga"}">
+                    <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" ${isBookmarked ? 'style="fill:currentColor;"' : ""}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+                  <button type="button" class="mini-action-btn ${isCompared ? "active" : ""}" data-compare-id="${escapeHtml(job.id)}" title="Comparar lado a lado (até 3)">
+                    <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg>
+                  </button>
                 </div>
               </div>
             </div>
 
             <div class="job-meta-tags">
               ${job.geo_label ? `<span>${escapeHtml(job.geo_label)}</span>` : ""}
-              <span>📍 ${escapeHtml(job.location)}</span>
-              <span>💼 ${escapeHtml(job.modality)}</span>
-              <span>🎯 ${escapeHtml(job.seniority)}</span>
-              ${job.salary ? `<span>💰 ${escapeHtml(job.salary)}</span>` : ""}
+              <span>${escapeHtml(job.location)}</span>
+              <span>${escapeHtml(job.modality)}</span>
+              <span>${escapeHtml(job.seniority)}</span>
+              ${job.salary ? `<span class="tabular-num">${escapeHtml(job.salary)}</span>` : ""}
             </div>
 
             <p class="job-reason">${escapeHtml(job.match_reason)}</p>
@@ -1741,11 +1745,13 @@
   }
 
   // Theme Toggle
+  const SUN_SVG = `<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+  const MOON_SVG = `<svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
   function applyTheme(theme) {
     const next = theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     try { localStorage.setItem("vagapulse_theme", next); } catch {}
-    if (themeToggleBtn) themeToggleBtn.textContent = next === "light" ? "🌙" : "☀️";
+    if (themeToggleBtn) themeToggleBtn.innerHTML = next === "light" ? MOON_SVG : SUN_SVG;
   }
   try { applyTheme(localStorage.getItem("vagapulse_theme") || "dark"); } catch { applyTheme("dark"); }
   if (themeToggleBtn) {
@@ -2111,22 +2117,22 @@
 
   // Command Palette (Ctrl+K)
   const COMMANDS = [
-    { icon: "📄", label: "Abrir Estúdio Visual A4 de Currículo (Kickresume/Rezi)", cat: "Studio 4.0", run: () => openCareerStudio("a4") },
-    { icon: "⚡", label: "Abrir Bullet Quantizer — Fórmula Google XYZ", cat: "Studio 4.0", run: () => openCareerStudio("xyz") },
-    { icon: "🎯", label: "Simular 5 Motores ATS (Workday, Greenhouse, Gupy, Lever, Taleo)", cat: "Studio 4.0", run: () => openCareerStudio("ats5") },
-    { icon: "💰", label: "Inteligência Salarial (P25/Mediana/P75) & Cofre Copilot", cat: "Studio 4.0", run: () => openCareerStudio("salary") },
-    { icon: "✨", label: "Testar agora com Currículo Exemplo", cat: "Início", run: () => analyzeUpload({ useSample: true }) },
-    { icon: "📝", label: "Colar Texto do Currículo", cat: "Início", run: () => { uploadSection?.classList.remove("hidden"); resultsSection?.classList.add("hidden"); document.querySelector('[data-upload-mode="text"]')?.click(); pasteResumeInput?.focus(); } },
-    { icon: "✨", label: "Abrir Editor de Currículo ATS", cat: "Currículo", run: () => openImproveModal() },
-    { icon: "🧠", label: "Abrir Inteligência de Empregabilidade AI", cat: "IA", run: () => employabilityBtn?.click() },
-    { icon: "📄", label: "Abrir LinkedIn & Smart CV Builder", cat: "Currículo", run: () => linkedinCvBtn?.click() },
-    { icon: "🎯", label: "Simulador: Comparar com Vaga Colada", cat: "IA", run: () => compareModal?.classList.remove("hidden") },
-    { icon: "📋", label: "Alternar para Pipeline Kanban", cat: "Visualização", run: () => setViewMode("kanban") },
-    { icon: "⊞", label: "Alternar para Grade de Vagas", cat: "Visualização", run: () => setViewMode("grid") },
-    { icon: "🌐", label: "Executar Busca Profunda na Internet", cat: "Busca", run: () => deepSearchBtn?.click() },
-    { icon: "⬇", label: "Exportar Vagas Filtradas (.CSV)", cat: "Exportar", run: () => exportCsvBtn?.click() },
-    { icon: "🛡️", label: "Abrir Central de Defesa Cibernética AI", cat: "Segurança", run: () => securityGuardBtn?.click() },
-    { icon: "🌓", label: "Alternar Tema Claro / Escuro", cat: "Aparência", run: () => themeToggleBtn?.click() },
+    { icon: "01", label: "Estúdio Visual A4 de Currículo", cat: "Currículo", run: () => openCareerStudio("a4") },
+    { icon: "02", label: "Otimizar tópicos com Fórmula Google XYZ", cat: "Currículo", run: () => openCareerStudio("xyz") },
+    { icon: "03", label: "Simular 5 motores ATS (Workday, Greenhouse, Gupy, Lever, Taleo)", cat: "ATS", run: () => openCareerStudio("ats5") },
+    { icon: "04", label: "Referência salarial e cofre rápido", cat: "Carreira", run: () => openCareerStudio("salary") },
+    { icon: "05", label: "Testar agora com currículo de exemplo", cat: "Início", run: () => analyzeUpload({ useSample: true }) },
+    { icon: "06", label: "Colar texto do currículo", cat: "Início", run: () => { uploadSection?.classList.remove("hidden"); resultsSection?.classList.add("hidden"); document.querySelector('[data-upload-mode="text"]')?.click(); pasteResumeInput?.focus(); } },
+    { icon: "07", label: "Abrir Editor de Currículo ATS", cat: "ATS", run: () => openImproveModal() },
+    { icon: "08", label: "Abrir Painel de Empregabilidade", cat: "Carreira", run: () => employabilityBtn?.click() },
+    { icon: "09", label: "Abrir LinkedIn e CV Builder", cat: "Currículo", run: () => linkedinCvBtn?.click() },
+    { icon: "10", label: "Comparar currículo com vaga colada", cat: "ATS", run: () => compareModal?.classList.remove("hidden") },
+    { icon: "11", label: "Visualizar em Pipeline Kanban", cat: "Visão", run: () => setViewMode("kanban") },
+    { icon: "12", label: "Visualizar em Grade de vagas", cat: "Visão", run: () => setViewMode("grid") },
+    { icon: "13", label: "Executar busca profunda", cat: "Busca", run: () => deepSearchBtn?.click() },
+    { icon: "14", label: "Exportar vagas filtradas (.CSV)", cat: "Exportar", run: () => exportCsvBtn?.click() },
+    { icon: "15", label: "Abrir Central de Segurança", cat: "Segurança", run: () => securityGuardBtn?.click() },
+    { icon: "16", label: "Alternar tema claro / escuro", cat: "Tema", run: () => themeToggleBtn?.click() },
   ];
   let cmdActiveIdx = 0;
   let cmdFiltered = COMMANDS;
@@ -2136,7 +2142,7 @@
     cmdFiltered = COMMANDS.filter((c) => !q || c.label.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q));
     cmdActiveIdx = 0;
     cmdPaletteList.innerHTML = cmdFiltered.length
-      ? cmdFiltered.map((c, i) => `<button type="button" class="cmd-item ${i === 0 ? "active" : ""}" data-cmd-idx="${i}"><span class="cmd-item-left"><span>${c.icon}</span><span>${escapeHtml(c.label)}</span></span><span class="cmd-item-cat">${escapeHtml(c.cat)}</span></button>`).join("")
+      ? cmdFiltered.map((c, i) => `<button type="button" class="cmd-item ${i === 0 ? "active" : ""}" data-cmd-idx="${i}"><span class="cmd-item-left"><span class="kbd-badge">${escapeHtml(c.icon)}</span><span>${escapeHtml(c.label)}</span></span><span class="cmd-item-cat">${escapeHtml(c.cat)}</span></button>`).join("")
       : `<div class="empty-state" style="padding:18px;">Nenhum comando encontrado.</div>`;
   }
   function openCmdPalette() {
