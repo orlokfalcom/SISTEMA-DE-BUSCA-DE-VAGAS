@@ -24,7 +24,15 @@
 </head>
 
 <body>
+  <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
   <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="global-drop-overlay hidden" id="globalDropOverlay" aria-hidden="true">
+    <div class="global-drop-box">
+      <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <h3>Solte seu currículo PDF em qualquer lugar</h3>
+      <p>O arquivo será analisado localmente no navegador com diagnóstico ATS instantâneo.</p>
+    </div>
+  </div>
 
   <nav class="topbar">
     <div class="topbar-inner">
@@ -209,6 +217,31 @@
         </div>
       </div>
 
+      <!-- Fluxo em 3 Passos -->
+      <div class="workflow-steps" aria-label="Como funciona">
+        <div class="workflow-step">
+          <span class="workflow-step-num">01</span>
+          <div>
+            <strong>Envie ou cole seu currículo</strong>
+            <span>Extração local de skills, senioridade e leitura real em 5 motores ATS.</span>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <span class="workflow-step-num">02</span>
+          <div>
+            <strong>Selecione e adapte por vaga</strong>
+            <span>Marque as melhores vagas para gerar PDF sob medida, carta e respostas Q&amp;A.</span>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <span class="workflow-step-num">03</span>
+          <div>
+            <strong>Candidate-se e acompanhe</strong>
+            <span>Gerencie cada processo no Kanban com notas CRM, alertas e referência salarial.</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Fontes Monitoradas -->
       <div class="trust-strip">
         <span class="trust-label" data-i18n="trustLabel">Fontes e portais integrados</span>
@@ -289,7 +322,12 @@
 
     <!-- Painel de Resultados -->
     <main class="results-layout hidden" id="resultsSection">
-      <aside class="profile-panel">
+      <aside class="profile-panel" id="profilePanel">
+        <button type="button" class="btn btn-secondary btn-small mobile-profile-toggle" id="toggleProfileMobileBtn" aria-expanded="true">
+          <span>Perfil extraído &amp; Diagnóstico ATS</span>
+          <span id="toggleProfileMobileLabel">Ocultar</span>
+        </button>
+        <div class="profile-collapsible-body">
         <div class="panel-header">
           <h3 data-i18n="profileTitle">Perfil extraído</h3>
           <button type="button" class="btn-link" id="newUploadBtn" data-i18n="newUploadBtn">Trocar currículo</button>
@@ -375,6 +413,7 @@
           <span class="meta-label" data-i18n="externalLinksLabel">Portais externos</span>
           <div class="external-links" id="externalLinks"></div>
         </div>
+        </div>
       </aside>
 
       <!-- Coluna Principal -->
@@ -420,6 +459,7 @@
 
             <div class="view-switcher" role="group" aria-label="Modo de visualização">
               <button type="button" class="view-switch-btn active" data-view-mode="grid">Grade</button>
+              <button type="button" class="view-switch-btn" data-view-mode="list">Lista</button>
               <button type="button" class="view-switch-btn" data-view-mode="kanban">Kanban</button>
             </div>
 
@@ -440,6 +480,7 @@
             <button type="button" class="btn btn-ghost btn-xs" id="clearFiltersBtn" data-i18n="clearFiltersBtn">Limpar</button>
           </div>
           <div class="saved-searches-row hidden" id="savedSearchesRow"></div>
+          <div class="active-filters-strip hidden" id="activeFiltersPills"></div>
 
           <div class="filters-bar hidden" id="advancedFiltersDrawer">
             <select id="modalityFilter" class="select-input">
@@ -1086,6 +1127,11 @@
       </div>
     </div>
   </div>
+
+  <button type="button" class="back-to-top-btn hidden" id="backToTopBtn" aria-label="Voltar ao topo">
+    <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+    <span>Topo</span>
+  </button>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 

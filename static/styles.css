@@ -3249,3 +3249,338 @@ mark.match-hl {
     max-height: 200px;
   }
 }
+
+
+/* ==========================================================================
+   Frontend Craft Polish — Scroll Progress, Global Drop Overlay, Avatars,
+   List View, Active Filter Pills, Workflow Steps & Subtle Micro-Motion
+   ========================================================================== */
+
+/* Top Scroll Progress Hairline */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--primary);
+  z-index: 120;
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* Global Drag-Anywhere PDF Drop Overlay (Linear / Notion feel) */
+.global-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(9, 9, 11, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fadeIn 0.14s ease;
+}
+
+.global-drop-box {
+  width: min(520px, 92vw);
+  background: var(--bg-card-solid);
+  border: 2px dashed var(--primary);
+  border-radius: var(--radius-xl);
+  padding: 44px 32px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.global-drop-box h3 {
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.global-drop-box p {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+/* 3-Step Editorial Workflow Strip */
+.workflow-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.workflow-step {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  transition: border-color 0.16s ease;
+}
+
+.workflow-step:hover {
+  border-color: var(--border-strong);
+}
+
+.workflow-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  padding: 3px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.workflow-step strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-strong);
+  margin-bottom: 2px;
+}
+
+.workflow-step span {
+  display: block;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* Company Monogram Avatars (Deterministic, Calm & Scannable) */
+.company-head-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.company-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--avatar-bg, var(--bg-elevated));
+  color: var(--avatar-fg, var(--text-strong));
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.company-avatar-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 0.67rem;
+}
+
+/* Clickable Job Titles & Subtle Left Score Indicator Bar */
+.job-card {
+  overflow: hidden;
+  animation: cardReveal 0.24s var(--ease-out) both;
+}
+
+.job-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 14px;
+  inset-inline-start: 0;
+  width: 2.5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--card-accent, transparent);
+  opacity: 0.55;
+  transition: opacity 0.16s ease, inset-block 0.16s ease;
+}
+
+.job-card:hover::before {
+  opacity: 1;
+  inset-block: 8px;
+}
+
+.job-card.band-high { --card-accent: var(--success); }
+.job-card.band-mid { --card-accent: var(--primary); }
+.job-card.band-low { --card-accent: var(--warning); }
+
+.job-title-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.99rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-strong);
+  line-height: 1.32;
+  text-align: start;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.job-title-btn:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Sleek Horizontal List View Mode (Linear / Gmail Power-User Ergonomics) */
+.jobs-grid.view-list {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.jobs-grid.view-list .job-card {
+  padding: 13px 16px;
+  gap: 8px;
+}
+
+.jobs-grid.view-list .job-reason {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.jobs-grid.view-list .job-card-footer {
+  padding-top: 8px;
+}
+
+/* Active Removable Filter Pills */
+.active-filters-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  color: var(--accent);
+  font-size: 0.73rem;
+  font-weight: 500;
+}
+
+.active-filter-chip button {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.active-filter-chip button:hover {
+  opacity: 1;
+}
+
+/* Mobile Profile Collapse Toggle */
+.mobile-profile-toggle {
+  display: none;
+  width: 100%;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+/* Floating Back-to-Top Pill */
+.back-to-top-btn {
+  position: fixed;
+  bottom: 22px;
+  inset-inline-start: 22px;
+  z-index: 80;
+  background: var(--bg-card-solid);
+  color: var(--text-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.14s ease;
+}
+
+.back-to-top-btn:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+
+/* Enhanced Toast with Status Indicator */
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  flex-shrink: 0;
+}
+
+/* Keyboard Focus Visibility (A11y Craft) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+  .mobile-profile-toggle {
+    display: inline-flex;
+  }
+  .profile-panel.mobile-collapsed .profile-collapsible-body {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .workflow-steps {
+    grid-template-columns: 1fr;
+  }
+  .back-to-top-btn {
+    bottom: 72px;
+    inset-inline-start: 14px;
+  }
+}

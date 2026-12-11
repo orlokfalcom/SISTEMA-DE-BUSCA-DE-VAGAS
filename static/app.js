@@ -203,6 +203,34 @@
   const runnerPrevBtn = document.getElementById("runnerPrevBtn");
   const runnerNextBtn = document.getElementById("runnerNextBtn");
 
+  // Frontend Craft Polish Elements
+  const scrollProgressBar = document.getElementById("scrollProgressBar");
+  const globalDropOverlay = document.getElementById("globalDropOverlay");
+  const backToTopBtn = document.getElementById("backToTopBtn");
+  const activeFiltersPills = document.getElementById("activeFiltersPills");
+  const profilePanel = document.getElementById("profilePanel");
+  const toggleProfileMobileBtn = document.getElementById("toggleProfileMobileBtn");
+  const toggleProfileMobileLabel = document.getElementById("toggleProfileMobileLabel");
+
+  const AVATAR_PALETTE = [
+    ["rgba(59,130,246,0.14)", "#60a5fa"],
+    ["rgba(34,197,94,0.14)", "#4ade80"],
+    ["rgba(245,158,11,0.14)", "#fbbf24"],
+    ["rgba(168,85,247,0.14)", "#c084fc"],
+    ["rgba(20,184,166,0.14)", "#2dd4bf"],
+    ["rgba(244,63,94,0.14)", "#fb7185"],
+  ];
+
+  function buildCompanyAvatarHtml(company, small = false) {
+    const clean = String(company || "VP").trim();
+    const words = clean.split(/\s+/).filter(Boolean);
+    const initials = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : clean.slice(0, 2).toUpperCase();
+    let hash = 0;
+    for (let i = 0; i < clean.length; i++) hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+    const [bg, fg] = AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+    return `<span class="company-avatar ${small ? "company-avatar-sm" : ""}" style="--avatar-bg:${bg};--avatar-fg:${fg};" aria-hidden="true">${escapeHtml(initials)}</span>`;
+  }
+
   const securityGuardBtn = document.getElementById("securityGuardBtn");
   const securityModal = document.getElementById("securityModal");
   const closeSecurityModalBtn = document.getElementById("closeSecurityModalBtn");
@@ -424,10 +452,15 @@
       .map(
         (j) => `
         <a class="mini-job-card" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="source-tag">${escapeHtml(j.source)}</span>
-          <strong>${escapeHtml(j.title)}</strong>
+          <div class="company-head-row">
+            ${buildCompanyAvatarHtml(j.company, true)}
+            <div style="min-width:0;flex:1;">
+              <span class="source-tag">${escapeHtml(j.source)}</span>
+              <strong style="display:block;">${escapeHtml(j.title)}</strong>
+            </div>
+          </div>
           <span class="mini-job-meta">${escapeHtml(j.company)} · ${escapeHtml(j.geo_label || j.location)} · ${escapeHtml(j.modality)}</span>
-          ${j.salary && j.salary !== "A combinar" ? `<span class="mini-job-meta" style="color:var(--success);font-weight:600;">💰 ${escapeHtml(j.salary)}</span>` : ""}
+          ${j.salary && j.salary !== "A combinar" ? `<span class="mini-job-meta tabular-num" style="color:var(--success);font-weight:600;">${escapeHtml(j.salary)}</span>` : ""}
         </a>`
       )
       .join("");
@@ -816,6 +849,7 @@
     renderCompareDock();
     renderApplyBatchDock();
     updateFilterUI();
+    renderActiveFilterPills();
     const visibleJobs = getFilteredJobs();
     const liveTotal =
       (state.sources.company_sites_br || 0) +
@@ -885,13 +919,19 @@
         const isBookmarked = Boolean(currentStatus);
         const isCompared = state.compareIds.includes(job.id);
         const isApplySelected = state.applySelectedIds.includes(job.id);
+        const bandCls = job.match_score >= 70 ? "band-high" : job.match_score >= 45 ? "band-mid" : "band-low";
         return `
-          <article class="job-card ${isCompared ? "is-compared" : ""} ${isApplySelected ? "is-apply-selected" : ""}">
+          <article class="job-card ${bandCls} ${isCompared ? "is-compared" : ""} ${isApplySelected ? "is-apply-selected" : ""}">
             <div class="job-card-top">
               <div class="job-card-head-left">
-                <span class="source-tag">${escapeHtml(job.source)}</span>
-                <h3 class="job-title">${escapeHtml(job.title)}</h3>
-                <div class="job-company">${escapeHtml(job.company)}</div>
+                <div class="company-head-row">
+                  ${buildCompanyAvatarHtml(job.company)}
+                  <div style="min-width:0;flex:1;">
+                    <span class="source-tag">${escapeHtml(job.source)}</span>
+                    <h3 class="job-title"><button type="button" class="job-title-btn" data-detail-id="${escapeHtml(job.id)}">${escapeHtml(job.title)}</button></h3>
+                    <div class="job-company">${escapeHtml(job.company)}</div>
+                  </div>
+                </div>
               </div>
               <div class="job-card-head-right">
                 ${buildRadialGaugeHtml(job.match_score, scoreClass(job.match_score), "MATCH")}
@@ -1878,11 +1918,15 @@
   });
 
   function setViewMode(mode) {
-    state.viewMode = mode === "kanban" ? "kanban" : "grid";
+    state.viewMode = mode === "kanban" ? "kanban" : mode === "list" ? "list" : "grid";
     document.querySelectorAll("[data-view-mode]").forEach((b) => b.classList.toggle("active", b.dataset.viewMode === state.viewMode));
-    if (jobsGrid) jobsGrid.classList.toggle("hidden", state.viewMode !== "grid");
-    if (kanbanBoard) kanbanBoard.classList.toggle("hidden", state.viewMode !== "kanban");
-    if (state.viewMode === "kanban") renderKanban();
+    const isKanban = state.viewMode === "kanban";
+    if (jobsGrid) {
+      jobsGrid.classList.toggle("hidden", isKanban);
+      jobsGrid.classList.toggle("view-list", state.viewMode === "list");
+    }
+    if (kanbanBoard) kanbanBoard.classList.toggle("hidden", !isKanban);
+    if (isKanban) renderKanban();
   }
   document.querySelectorAll("[data-view-mode]").forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode)));
   if (kanbanBoard) {
@@ -2442,6 +2486,71 @@
   if (runnerPrevBtn) runnerPrevBtn.addEventListener("click", () => { if (state.batchActiveIdx > 0) { state.batchActiveIdx--; renderBatchQueueSidebar(); renderBatchActiveWorkspace(); } });
   if (runnerNextBtn) runnerNextBtn.addEventListener("click", () => { if (state.batchActiveIdx < state.batchPackets.length - 1) { state.batchActiveIdx++; renderBatchQueueSidebar(); renderBatchActiveWorkspace(); } });
   if (runnerDownloadAllBtn) runnerDownloadAllBtn.addEventListener("click", () => { state.batchPackets.forEach((p, idx) => setTimeout(() => downloadBackendTailoredDoc(p, "pdf"), idx * 300)); showToast(`Baixando ${state.batchPackets.length} currículo(s) adaptado(s) em PDF.`); });
+
+  // Frontend Craft Polish: Active Filter Pills, Scroll Progress, Back-to-Top, Mobile Collapse & Drag Overlay
+  function renderActiveFilterPills() {
+    if (!activeFiltersPills) return;
+    const chips = [];
+    if (queryInput?.value.trim()) chips.push({ key: "query", label: `Busca: ${queryInput.value.trim()}` });
+    if (excludeQueryInput?.value.trim()) chips.push({ key: "exclude", label: `Excluir: ${excludeQueryInput.value.trim()}` });
+    if (modalityFilter?.value) chips.push({ key: "modality", label: modalityFilter.value });
+    if (jobSeniorityFilter?.value) chips.push({ key: "seniority", label: jobSeniorityFilter.value });
+    if (sourceFilter?.value && sourceFilter.value !== "all") chips.push({ key: "source", label: sourceFilter.value === "companies" ? "Sites de empresas" : sourceFilter.value });
+    if (minScoreFilter?.value && minScoreFilter.value !== "0") chips.push({ key: "minScore", label: `Match ≥ ${minScoreFilter.value}%` });
+    if (trackerFilter?.value) chips.push({ key: "tracker", label: trackerFilter.value === "any_tracked" ? "Rastreadas" : `Status: ${trackerFilter.value}` });
+    if (!chips.length) { activeFiltersPills.classList.add("hidden"); activeFiltersPills.innerHTML = ""; return; }
+    activeFiltersPills.classList.remove("hidden");
+    activeFiltersPills.innerHTML = chips.map((c) => `<span class="active-filter-chip">${escapeHtml(c.label)} <button type="button" data-clear-chip="${c.key}" aria-label="Remover filtro">×</button></span>`).join("");
+  }
+  if (activeFiltersPills) {
+    activeFiltersPills.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-clear-chip]");
+      if (!btn) return;
+      const k = btn.getAttribute("data-clear-chip");
+      if (k === "query" && queryInput) queryInput.value = "";
+      if (k === "exclude" && excludeQueryInput) { excludeQueryInput.value = ""; renderJobs(); return; }
+      if (k === "modality" && modalityFilter) modalityFilter.value = "";
+      if (k === "seniority" && jobSeniorityFilter) jobSeniorityFilter.value = "";
+      if (k === "source" && sourceFilter) sourceFilter.value = "all";
+      if (k === "minScore" && minScoreFilter) minScoreFilter.value = "0";
+      if (k === "tracker" && trackerFilter) { trackerFilter.value = ""; renderJobs(); return; }
+      triggerResearch(true);
+    });
+  }
+  if (toggleProfileMobileBtn && profilePanel) {
+    toggleProfileMobileBtn.addEventListener("click", () => {
+      const collapsed = profilePanel.classList.toggle("mobile-collapsed");
+      toggleProfileMobileBtn.setAttribute("aria-expanded", String(!collapsed));
+      if (toggleProfileMobileLabel) toggleProfileMobileLabel.textContent = collapsed ? "Mostrar" : "Ocultar";
+    });
+  }
+  let scrollTicking = false;
+  window.addEventListener("scroll", () => {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(() => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      if (scrollProgressBar) scrollProgressBar.style.width = `${Math.min(100, (scrollTop / maxScroll) * 100)}%`;
+      if (backToTopBtn) backToTopBtn.classList.toggle("hidden", scrollTop < 380);
+      scrollTicking = false;
+    });
+  }, { passive: true });
+  if (backToTopBtn) backToTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  let globalDragDepth = 0;
+  window.addEventListener("dragenter", (e) => { if (!e.dataTransfer?.types?.includes("Files")) return; globalDragDepth++; globalDropOverlay?.classList.remove("hidden"); });
+  window.addEventListener("dragover", (e) => { if (!e.dataTransfer?.types?.includes("Files")) return; e.preventDefault(); });
+  window.addEventListener("dragleave", () => { globalDragDepth = Math.max(0, globalDragDepth - 1); if (globalDragDepth === 0) globalDropOverlay?.classList.add("hidden"); });
+  window.addEventListener("drop", (e) => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault();
+    globalDragDepth = 0;
+    globalDropOverlay?.classList.add("hidden");
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.toLowerCase().endsWith(".pdf")) analyzeUpload({ file });
+    else if (file) showToast("Envie um arquivo em formato .PDF para análise.");
+  });
 
   // =========================================================================
   // VagaPulse AI 4.0 — Career Studio (Visual A4, XYZ Quantizer, 5 ATS, Salary & Vault)

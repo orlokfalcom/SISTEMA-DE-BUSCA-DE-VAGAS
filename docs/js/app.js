@@ -422,6 +422,36 @@ const runnerDownloadAllBtn = document.getElementById("runnerDownloadAllBtn");
 const runnerPrevBtn = document.getElementById("runnerPrevBtn");
 const runnerNextBtn = document.getElementById("runnerNextBtn");
 
+// Frontend Craft Polish Elements
+const scrollProgressBar = document.getElementById("scrollProgressBar");
+const globalDropOverlay = document.getElementById("globalDropOverlay");
+const backToTopBtn = document.getElementById("backToTopBtn");
+const activeFiltersPills = document.getElementById("activeFiltersPills");
+const profilePanel = document.getElementById("profilePanel");
+const toggleProfileMobileBtn = document.getElementById("toggleProfileMobileBtn");
+const toggleProfileMobileLabel = document.getElementById("toggleProfileMobileLabel");
+
+const AVATAR_PALETTE = [
+  ["rgba(59,130,246,0.14)", "#60a5fa"],
+  ["rgba(34,197,94,0.14)", "#4ade80"],
+  ["rgba(245,158,11,0.14)", "#fbbf24"],
+  ["rgba(168,85,247,0.14)", "#c084fc"],
+  ["rgba(20,184,166,0.14)", "#2dd4bf"],
+  ["rgba(244,63,94,0.14)", "#fb7185"],
+];
+
+function buildCompanyAvatarHtml(company, small = false) {
+  const clean = String(company || "VP").trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  const initials = words.length >= 2
+    ? (words[0][0] + words[1][0]).toUpperCase()
+    : clean.slice(0, 2).toUpperCase();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+  const [bg, fg] = AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+  return `<span class="company-avatar ${small ? "company-avatar-sm" : ""}" style="--avatar-bg:${bg};--avatar-fg:${fg};" aria-hidden="true">${escapeHtml(initials)}</span>`;
+}
+
 // Job Modal
 const jobModal = document.getElementById("jobModal");
 const closeModalBtn = document.getElementById("closeModalBtn");
@@ -793,10 +823,15 @@ function renderHomeFilteredCards() {
       const j = getTranslatedJobView(raw, lang);
       return `
         <a class="mini-job-card" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="source-tag">${escapeHtml(j.source)}</span>
-          <strong>${escapeHtml(j.title)}</strong>
+          <div class="company-head-row">
+            ${buildCompanyAvatarHtml(j.company, true)}
+            <div style="min-width:0;flex:1;">
+              <span class="source-tag">${escapeHtml(j.source)}</span>
+              <strong style="display:block;">${escapeHtml(j.title)}</strong>
+            </div>
+          </div>
           <span class="mini-job-meta">${escapeHtml(j.company)} · ${escapeHtml(j.location)} · ${escapeHtml(j.modality)}</span>
-          ${j.salary && j.salary !== "A combinar" ? `<span class="mini-job-meta" style="color:var(--success);font-weight:600;">💰 ${escapeHtml(j.salary)}</span>` : ""}
+          ${j.salary && j.salary !== "A combinar" ? `<span class="mini-job-meta tabular-num" style="color:var(--success);font-weight:600;">${escapeHtml(j.salary)}</span>` : ""}
         </a>`;
     })
     .join("");
@@ -1128,13 +1163,19 @@ function buildJobCardHtml(rawJob) {
     )
     .join("");
 
+  const bandCls = band.css === "score-high" ? "band-high" : band.css === "score-low" ? "band-low" : "band-mid";
   return `
-    <article class="job-card ${isCompared ? "is-compared" : ""} ${isApplySelected ? "is-apply-selected" : ""}" data-job-id="${escapeHtml(job.id)}">
+    <article class="job-card ${bandCls} ${isCompared ? "is-compared" : ""} ${isApplySelected ? "is-apply-selected" : ""}" data-job-id="${escapeHtml(job.id)}">
       <div class="job-card-top">
         <div class="job-card-head-left">
-          <span class="source-tag">${escapeHtml(job.source)} · ${escapeHtml((job.jobLanguage || "pt").toUpperCase())}</span>
-          <h3 class="job-title">${escapeHtml(job.title)}</h3>
-          <div class="job-company">${escapeHtml(job.company)}</div>
+          <div class="company-head-row">
+            ${buildCompanyAvatarHtml(job.company)}
+            <div style="min-width:0;flex:1;">
+              <span class="source-tag">${escapeHtml(job.source)} · ${escapeHtml((job.jobLanguage || "pt").toUpperCase())}</span>
+              <h3 class="job-title"><button type="button" class="job-title-btn" data-detail-id="${escapeHtml(job.id)}">${escapeHtml(job.title)}</button></h3>
+              <div class="job-company">${escapeHtml(job.company)}</div>
+            </div>
+          </div>
         </div>
         <div class="job-card-head-right">
           ${buildRadialGaugeHtml(job.match_score, band.css, band.label.slice(0, 5))}
@@ -1350,6 +1391,7 @@ function renderJobs({ resetScroll = true } = {}) {
   renderApplyBatchDock();
   syncQuickFilterChips();
   updateActiveFilterBadge();
+  renderActiveFilterPills();
   const visibleJobs = getFilteredJobs();
   const liveTotal =
     (state.sources.remotive || 0) +
@@ -2646,14 +2688,18 @@ document.querySelectorAll("[data-quick-chip]").forEach((chip) => {
   });
 });
 
-// View Switcher (Grid vs Kanban)
+// View Switcher (Grid vs List vs Kanban)
 function setViewMode(mode) {
-  state.viewMode = mode === "kanban" ? "kanban" : "grid";
+  state.viewMode = mode === "kanban" ? "kanban" : mode === "list" ? "list" : "grid";
   document.querySelectorAll("[data-view-mode]").forEach((b) => b.classList.toggle("active", b.dataset.viewMode === state.viewMode));
-  if (jobsGrid) jobsGrid.classList.toggle("hidden", state.viewMode !== "grid");
-  if (listSentinel && state.viewMode !== "grid") listSentinel.classList.add("hidden");
-  if (kanbanBoard) kanbanBoard.classList.toggle("hidden", state.viewMode !== "kanban");
-  if (state.viewMode === "kanban") renderKanban();
+  const isKanban = state.viewMode === "kanban";
+  if (jobsGrid) {
+    jobsGrid.classList.toggle("hidden", isKanban);
+    jobsGrid.classList.toggle("view-list", state.viewMode === "list");
+  }
+  if (listSentinel && isKanban) listSentinel.classList.add("hidden");
+  if (kanbanBoard) kanbanBoard.classList.toggle("hidden", !isKanban);
+  if (isKanban) renderKanban();
 }
 document.querySelectorAll("[data-view-mode]").forEach((btn) => {
   btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode));
@@ -3147,6 +3193,108 @@ if (runnerDownloadAllBtn) {
     showToast(`Baixando ${state.batchPackets.length} currículo(s) adaptado(s) em PDF.`);
   });
 }
+
+// =========================================================================
+// Frontend Craft Polish: Active Filter Pills, Scroll Progress, Back-to-Top,
+// Mobile Profile Collapse & Global Drag-Anywhere PDF Drop Overlay
+// =========================================================================
+function renderActiveFilterPills() {
+  if (!activeFiltersPills) return;
+  const chips = [];
+  if (queryInput?.value.trim()) chips.push({ key: "query", label: `Busca: ${queryInput.value.trim()}` });
+  if (excludeQueryInput?.value.trim()) chips.push({ key: "exclude", label: `Excluir: ${excludeQueryInput.value.trim()}` });
+  if (modalityFilter?.value) chips.push({ key: "modality", label: modalityFilter.value });
+  if (jobSeniorityFilter?.value) chips.push({ key: "seniority", label: jobSeniorityFilter.value });
+  if (sectorFilter?.value) chips.push({ key: "sector", label: sectorFilter.value });
+  if (locationFilter?.value.trim()) chips.push({ key: "location", label: `Local: ${locationFilter.value.trim()}` });
+  if (minScoreFilter?.value && minScoreFilter.value !== "0") chips.push({ key: "minScore", label: `Match ≥ ${minScoreFilter.value}%` });
+  if (recencyFilter?.value) chips.push({ key: "recency", label: `Publicadas: ${recencyFilter.value}` });
+  if (fraudFilter?.value && fraudFilter.value !== "hide_scam") chips.push({ key: "fraud", label: fraudFilter.value === "verified_only" ? "Somente verificadas" : "Todas (incl. suspeitas)" });
+  if (trackerFilter?.value) chips.push({ key: "tracker", label: trackerFilter.value === "any_tracked" ? "Rastreadas" : `Status: ${trackerFilter.value}` });
+
+  if (!chips.length) {
+    activeFiltersPills.classList.add("hidden");
+    activeFiltersPills.innerHTML = "";
+    return;
+  }
+  activeFiltersPills.classList.remove("hidden");
+  activeFiltersPills.innerHTML = chips
+    .map((c) => `<span class="active-filter-chip">${escapeHtml(c.label)} <button type="button" data-clear-chip="${c.key}" aria-label="Remover filtro">×</button></span>`)
+    .join("");
+}
+
+if (activeFiltersPills) {
+  activeFiltersPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clear-chip]");
+    if (!btn) return;
+    const k = btn.getAttribute("data-clear-chip");
+    if (k === "query" && queryInput) queryInput.value = "";
+    if (k === "exclude" && excludeQueryInput) { excludeQueryInput.value = ""; renderJobs({ resetScroll: true }); return; }
+    if (k === "modality" && modalityFilter) modalityFilter.value = "";
+    if (k === "seniority" && jobSeniorityFilter) jobSeniorityFilter.value = "";
+    if (k === "sector" && sectorFilter) sectorFilter.value = "";
+    if (k === "location" && locationFilter) locationFilter.value = "";
+    if (k === "minScore" && minScoreFilter) minScoreFilter.value = "0";
+    if (k === "recency" && recencyFilter) recencyFilter.value = "";
+    if (k === "fraud" && fraudFilter) fraudFilter.value = "hide_scam";
+    if (k === "tracker" && trackerFilter) { trackerFilter.value = ""; renderJobs({ resetScroll: true }); return; }
+    triggerResearch({ immediate: true, refetch: false });
+  });
+}
+
+if (toggleProfileMobileBtn && profilePanel) {
+  toggleProfileMobileBtn.addEventListener("click", () => {
+    const collapsed = profilePanel.classList.toggle("mobile-collapsed");
+    toggleProfileMobileBtn.setAttribute("aria-expanded", String(!collapsed));
+    if (toggleProfileMobileLabel) toggleProfileMobileLabel.textContent = collapsed ? "Mostrar" : "Ocultar";
+  });
+}
+
+// 60fps Scroll Progress & Back-to-Top Pill
+let scrollTicking = false;
+window.addEventListener("scroll", () => {
+  if (scrollTicking) return;
+  scrollTicking = true;
+  requestAnimationFrame(() => {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (scrollProgressBar) scrollProgressBar.style.width = `${Math.min(100, (scrollTop / maxScroll) * 100)}%`;
+    if (backToTopBtn) backToTopBtn.classList.toggle("hidden", scrollTop < 380);
+    scrollTicking = false;
+  });
+}, { passive: true });
+
+if (backToTopBtn) {
+  backToTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+}
+
+// Global Drag-Anywhere PDF Drop Overlay
+let globalDragDepth = 0;
+window.addEventListener("dragenter", (e) => {
+  if (!e.dataTransfer?.types?.includes("Files")) return;
+  globalDragDepth++;
+  globalDropOverlay?.classList.remove("hidden");
+});
+window.addEventListener("dragover", (e) => {
+  if (!e.dataTransfer?.types?.includes("Files")) return;
+  e.preventDefault();
+});
+window.addEventListener("dragleave", () => {
+  globalDragDepth = Math.max(0, globalDragDepth - 1);
+  if (globalDragDepth === 0) globalDropOverlay?.classList.add("hidden");
+});
+window.addEventListener("drop", (e) => {
+  if (!e.dataTransfer?.files?.length) return;
+  e.preventDefault();
+  globalDragDepth = 0;
+  globalDropOverlay?.classList.add("hidden");
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.toLowerCase().endsWith(".pdf")) {
+    analyzeUpload({ file });
+  } else if (file) {
+    showToast("Envie um arquivo em formato .PDF para análise.");
+  }
+});
 
 // =========================================================================
 // VagaPulse AI 4.0 — Career Studio (Visual A4, XYZ Quantizer, 5 ATS, Salary & Vault)
