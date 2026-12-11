@@ -3124,7 +3124,7 @@ function renderBatchActiveWorkspace() {
       <div class="studio-toolbar-row">
         <button type="button" class="btn btn-secondary btn-small" id="runnerDlPdfBtn">PDF</button>
         <button type="button" class="btn btn-secondary btn-small" id="runnerDlTxtBtn">Pacote .TXT</button>
-        ${mailtoHref ? `<a href="${mailtoHref}" class="btn btn-secondary btn-small" id="runnerMailtoBtn">Enviar e-mail</a>` : ""}
+        ${mailtoHref ? `<a href="${escapeHtml(mailtoHref)}" class="btn btn-secondary btn-small" id="runnerMailtoBtn">Enviar e-mail</a>` : ""}
         <button type="button" class="btn btn-primary btn-small" id="runnerExecuteApplyBtn">
           ${isDone ? "Abrir vaga novamente ↗" : "Baixar PDF, copiar carta e candidatar-se ↗"}
         </button>
@@ -3242,7 +3242,9 @@ function renderBatchActiveWorkspace() {
     const targetUrl = safeHttpUrl(p.url);
     if (targetUrl !== "#") window.open(targetUrl, "_blank", "noopener,noreferrer");
     state.batchSubmittedIds.add(p.job_id);
-    setJobStatus(p.job_id, "Candidatada");
+    if (state.jobs.some((j) => j.id === p.job_id)) {
+      setJobStatus(p.job_id, "Candidatada");
+    }
     const hist = await idbGet("applications_history", []);
     hist.unshift({
       packet_id: p.packet_id,
@@ -3653,10 +3655,11 @@ function renderSalaryAndVault() {
   ];
   for (const [elId, key] of fields) {
     const el = document.getElementById(elId);
-    if (el && !el.value) {
+    if (el && (!el.value || renderSalaryAndVault._forceVaultSync)) {
       el.value = state.vault[key] || (key === "linkedin" ? state.profile?.linkedin || "" : key === "github" ? state.profile?.github || "" : "");
     }
   }
+  renderSalaryAndVault._forceVaultSync = false;
   if (vaultQuickCopyBar) {
     vaultQuickCopyBar.innerHTML = fields
       .map(([elId, , lbl]) => `<button type="button" class="btn btn-secondary btn-xs" data-copy-vault-el="${elId}">Copiar ${lbl.replace(/^[^\w]+\s*/, "")}</button>`)
@@ -3710,8 +3713,25 @@ async function exportWorkspaceBackup() {
   showToast("Backup local (.JSON) exportado.");
 }
 
+function sanitizePlainMap(obj, valueValidator) {
+  const out = {};
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    if (valueValidator(v)) out[k] = v;
+  }
+  return out;
+}
+
 if (exportWorkspaceBackupBtn) exportWorkspaceBackupBtn.addEventListener("click", exportWorkspaceBackup);
-if (refreshAppHistoryBtn) refreshAppHistoryBtn.addEventListener("click", renderApplicationHistoryList);
+if (refreshAppHistoryBtn) refreshAppHistoryBtn.addEventListener("click", () => { renderApplicationHistoryList(); showToast("Histórico atualizado."); });
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target?.matches?.('label[role="button"][for]')) {
+    e.preventDefault();
+    const targetId = e.target.getAttribute("for");
+    if (targetId) document.getElementById(targetId)?.click();
+  }
+});
 if (importWorkspaceBackupInput) {
   importWorkspaceBackupInput.addEventListener("change", async () => {
     const file = importWorkspaceBackupInput.files?.[0];
@@ -3719,12 +3739,36 @@ if (importWorkspaceBackupInput) {
     try {
       const data = JSON.parse(await file.text());
       if (data.schema !== "vagapulse_backup_v1") throw new Error("Arquivo de backup inválido.");
-      if (data.tracker && typeof data.tracker === "object") { state.tracker = data.tracker; await idbSet("tracker", state.tracker); }
-      if (data.trackerDates && typeof data.trackerDates === "object") { state.trackerDates = data.trackerDates; await idbSet("trackerDates", state.trackerDates); }
-      if (data.jobNotes && typeof data.jobNotes === "object") { state.jobNotes = data.jobNotes; await idbSet("job_notes", state.jobNotes); }
-      if (Array.isArray(data.savedSearches)) { state.savedSearches = data.savedSearches; await idbSet("saved_searches", state.savedSearches); renderSavedSearches(); }
-      if (data.vault && typeof data.vault === "object") { state.vault = data.vault; await idbSet("copilot_vault", state.vault); }
-      if (Array.isArray(data.applications_history)) await idbSet("applications_history", data.applications_history);
+      if (data.tracker && typeof data.tracker === "object") {
+        state.tracker = sanitizePlainMap(data.tracker, (v) => typeof v === "string");
+        await idbSet("tracker", state.tracker);
+      }
+      if (data.trackerDates && typeof data.trackerDates === "object") {
+        state.trackerDates = sanitizePlainMap(data.trackerDates, (v) => typeof v === "number" && Number.isFinite(v));
+        await idbSet("trackerDates", state.trackerDates);
+      }
+      if (data.jobNotes && typeof data.jobNotes === "object") {
+        state.jobNotes = sanitizePlainMap(data.jobNotes, (v) => typeof v === "string");
+        await idbSet("job_notes", state.jobNotes);
+      }
+      if (Array.isArray(data.savedSearches)) {
+        state.savedSearches = data.savedSearches.filter((s) => s && typeof s === "object" && typeof s.label === "string").slice(0, 8);
+        await idbSet("saved_searches", state.savedSearches);
+        renderSavedSearches();
+      }
+      if (data.vault && typeof data.vault === "object") {
+        state.vault = sanitizePlainMap(data.vault, (v) => typeof v === "string");
+        await idbSet("copilot_vault", state.vault);
+        renderSalaryAndVault._forceVaultSync = true;
+      }
+      if (data.weights && typeof data.weights === "object") {
+        state.weights = normalizeWeights(sanitizePlainMap(data.weights, (v) => typeof v === "number" && Number.isFinite(v)));
+        await idbSet("weights", state.weights);
+      }
+      if (Array.isArray(data.applications_history)) {
+        const cleanHist = data.applications_history.filter((h) => h && typeof h === "object").slice(0, 60);
+        await idbSet("applications_history", cleanHist);
+      }
       renderSalaryAndVault();
       if (state.jobs.length) renderJobs({ resetScroll: false });
       showToast("Backup restaurado com sucesso.");

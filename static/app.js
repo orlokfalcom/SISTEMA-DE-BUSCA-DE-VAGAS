@@ -1261,7 +1261,12 @@
             });
           });
         })
-        .catch(() => {});
+        .catch(() => {
+          const box = document.getElementById("flaskQaBankBox");
+          if (box && state.activeJob && state.activeJob.id === job.id) {
+            box.innerHTML = `<span class="hint">Não foi possível carregar as respostas rápidas agora.</span>`;
+          }
+        });
     }
 
     if (modalInterviewPanel) {
@@ -1308,7 +1313,11 @@
               </div>
             </div>`;
         })
-        .catch(() => {});
+        .catch(() => {
+          if (state.activeJob && state.activeJob.id === job.id) {
+            modalInterviewPanel.innerHTML = `<div class="pitch-box"><span class="hint">Não foi possível carregar o simulador de entrevista agora. Tente novamente.</span></div>`;
+          }
+        });
     }
 
     jobModal.classList.remove("hidden");
@@ -2500,7 +2509,7 @@
           <button type="button" class="btn btn-secondary btn-small" id="runnerDlPdfBtn">PDF</button>
           <button type="button" class="btn btn-secondary btn-small" id="runnerDlDocxBtn">DOCX</button>
           <button type="button" class="btn btn-secondary btn-small" id="runnerDlTxtBtn">Pacote .TXT</button>
-          ${mailtoHref ? `<a href="${mailtoHref}" class="btn btn-secondary btn-small">Enviar e-mail</a>` : ""}
+          ${mailtoHref ? `<a href="${escapeHtml(mailtoHref)}" class="btn btn-secondary btn-small">Enviar e-mail</a>` : ""}
           <button type="button" class="btn btn-primary btn-small" id="runnerExecuteApplyBtn">
             ${isDone ? "Abrir vaga novamente ↗" : "Baixar PDF, copiar carta e candidatar-se ↗"}
           </button>
@@ -2588,7 +2597,9 @@
       const targetUrl = safeHttpUrl(p.url);
       if (targetUrl !== "#") window.open(targetUrl, "_blank", "noopener,noreferrer");
       state.batchSubmittedIds.add(p.job_id);
-      setJobStatus(p.job_id, "Candidatada");
+      if (state.jobs.some((j) => j.id === p.job_id)) {
+        setJobStatus(p.job_id, "Candidatada");
+      }
       try {
         await fetch("/api/applications/submit", {
           method: "POST",
@@ -2931,8 +2942,9 @@
     const fields = [["vaultLinkedin", "linkedin", "🔗 LinkedIn"], ["vaultGithub", "github", "💻 GitHub"], ["vaultSalaryExpect", "salaryExpect", "💰 Pretensão"], ["vaultAvailability", "availability", "📅 Disponibilidade"]];
     for (const [elId, key] of fields) {
       const el = document.getElementById(elId);
-      if (el && !el.value) el.value = state.vault[key] || (key === "linkedin" ? state.profile?.linkedin || "" : key === "github" ? state.profile?.github || "" : "");
+      if (el && (!el.value || renderSalaryAndVault._forceVaultSync)) el.value = state.vault[key] || (key === "linkedin" ? state.profile?.linkedin || "" : key === "github" ? state.profile?.github || "" : "");
     }
+    renderSalaryAndVault._forceVaultSync = false;
     if (vaultQuickCopyBar) {
       vaultQuickCopyBar.innerHTML = fields.map(([elId, , lbl]) => `<button type="button" class="btn btn-secondary btn-xs" data-copy-vault-el="${elId}">Copiar ${lbl.replace(/^[^\w]+\s*/, "")}</button>`).join("");
     }
@@ -2981,8 +2993,25 @@
     showToast("Backup local (.JSON) exportado.");
   }
 
+  function sanitizePlainMap(obj, valueValidator) {
+    const out = {};
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    for (const [k, v] of Object.entries(obj)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+      if (valueValidator(v)) out[k] = v;
+    }
+    return out;
+  }
+
   if (exportWorkspaceBackupBtn) exportWorkspaceBackupBtn.addEventListener("click", exportWorkspaceBackup);
-  if (refreshAppHistoryBtn) refreshAppHistoryBtn.addEventListener("click", renderApplicationHistoryList);
+  if (refreshAppHistoryBtn) refreshAppHistoryBtn.addEventListener("click", () => { renderApplicationHistoryList(); showToast("Histórico atualizado."); });
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target?.matches?.('label[role="button"][for]')) {
+      e.preventDefault();
+      const targetId = e.target.getAttribute("for");
+      if (targetId) document.getElementById(targetId)?.click();
+    }
+  });
   if (importWorkspaceBackupInput) {
     importWorkspaceBackupInput.addEventListener("change", async () => {
       const file = importWorkspaceBackupInput.files?.[0];
@@ -2990,11 +3019,28 @@
       try {
         const data = JSON.parse(await file.text());
         if (data.schema !== "vagapulse_backup_v1") throw new Error("Arquivo de backup inválido.");
-        if (data.tracker && typeof data.tracker === "object") { state.tracker = data.tracker; safeStorageSet("vagamatch_tracker", state.tracker); }
-        if (data.trackerDates && typeof data.trackerDates === "object") { state.trackerDates = data.trackerDates; safeStorageSet("vagamatch_tracker_dates", state.trackerDates); }
-        if (data.jobNotes && typeof data.jobNotes === "object") { state.jobNotes = data.jobNotes; safeStorageSet("vagamatch_job_notes", state.jobNotes); }
-        if (Array.isArray(data.savedSearches)) { state.savedSearches = data.savedSearches; safeStorageSet("vagamatch_saved_searches", state.savedSearches); renderSavedSearches(); }
-        if (data.vault && typeof data.vault === "object") { state.vault = data.vault; safeStorageSet("vagamatch_copilot_vault", state.vault); }
+        if (data.tracker && typeof data.tracker === "object") {
+          state.tracker = sanitizePlainMap(data.tracker, (v) => typeof v === "string");
+          safeStorageSet("vagamatch_tracker", state.tracker);
+        }
+        if (data.trackerDates && typeof data.trackerDates === "object") {
+          state.trackerDates = sanitizePlainMap(data.trackerDates, (v) => typeof v === "number" && Number.isFinite(v));
+          safeStorageSet("vagamatch_tracker_dates", state.trackerDates);
+        }
+        if (data.jobNotes && typeof data.jobNotes === "object") {
+          state.jobNotes = sanitizePlainMap(data.jobNotes, (v) => typeof v === "string");
+          safeStorageSet("vagamatch_job_notes", state.jobNotes);
+        }
+        if (Array.isArray(data.savedSearches)) {
+          state.savedSearches = data.savedSearches.filter((s) => s && typeof s === "object" && typeof s.label === "string").slice(0, 8);
+          safeStorageSet("vagamatch_saved_searches", state.savedSearches);
+          renderSavedSearches();
+        }
+        if (data.vault && typeof data.vault === "object") {
+          state.vault = sanitizePlainMap(data.vault, (v) => typeof v === "string");
+          safeStorageSet("vagamatch_copilot_vault", state.vault);
+          renderSalaryAndVault._forceVaultSync = true;
+        }
         renderSalaryAndVault();
         if (state.jobs.length) renderJobs();
         showToast("Backup restaurado com sucesso.");
@@ -3050,7 +3096,7 @@
         return;
       }
       try { win.opener = null; } catch {}
-      win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo A4 ATS</title><style>@page{size:A4;margin:14mm;}body{margin:0;background:#fff;color:#111827;font-family:Inter,Segoe UI,Arial,sans-serif;}.a4-sheet{--a4-accent:${escapeHtml(state.a4Accent)};font-size:11pt;line-height:1.48;}.a4-sheet.tpl-classic_harvard{font-family:Georgia,serif;}.a4-header{border-bottom:2px solid var(--a4-accent);padding-bottom:10px;margin-bottom:14px;}.a4-name{margin:0 0 4px;font-size:19pt;}.a4-sub{font-size:9.5pt;color:#475569;}.a4-sec-title{font-size:10.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--a4-accent);border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:10px 0 6px;}.a4-role-line{font-weight:700;margin-top:6px;}ul{margin:4px 0 6px 18px;}</style></head><body>${sheet}<script>window.onload=function(){window.print();};</script></body></html>`);
+      win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo A4 ATS</title><style>@page{size:A4;margin:14mm;}body{margin:0;background:#fff;color:#111827;font-family:Inter,Segoe UI,Arial,sans-serif;}.a4-sheet{--a4-accent:${escapeHtml(state.a4Accent)};font-size:11pt;line-height:1.48;}.a4-sheet.density-compact{font-size:9.8pt;line-height:1.38;}.a4-sheet.density-spacious{font-size:11.6pt;line-height:1.58;}.a4-sheet.tpl-classic_harvard{font-family:Georgia,serif;}.a4-sheet.tpl-classic_harvard .a4-header{text-align:center;border-bottom:1.5px solid #111827;}.a4-sheet.tpl-silicon_tech .a4-header{border-left:4px solid var(--a4-accent);border-bottom:1px solid #cbd5e1;padding-left:12px;}.a4-sheet.tpl-swiss_mono .a4-header{border-bottom:1.5px solid #0f172a;padding-bottom:12px;}.a4-sheet.tpl-swiss_mono .a4-sec-title{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9pt;letter-spacing:.14em;color:#0f172a;border-bottom:1px dashed #cbd5e1;}.a4-header{border-bottom:2px solid var(--a4-accent);padding-bottom:10px;margin-bottom:14px;}.a4-name{margin:0 0 4px;font-size:19pt;}.a4-sub{font-size:9.5pt;color:#475569;}.a4-sec-title{font-size:10.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--a4-accent);border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:10px 0 6px;}.a4-role-line{font-weight:700;margin-top:6px;}ul{margin:4px 0 6px 18px;}</style></head><body>${sheet}<script>window.onload=function(){window.print();};</script></body></html>`);
       win.document.close();
     });
   }
