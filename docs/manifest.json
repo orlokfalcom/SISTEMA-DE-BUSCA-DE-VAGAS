@@ -1,0 +1,19 @@
+{
+  "name": "VagaPulse — Busca de Vagas & Estúdio ATS",
+  "short_name": "VagaPulse",
+  "description": "Busca inteligente de vagas, auditoria ATS, currículo visual A4 e candidatura adaptada 100% local no navegador.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

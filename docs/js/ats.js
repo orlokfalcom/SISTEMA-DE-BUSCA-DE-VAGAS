@@ -357,10 +357,106 @@ export async function extractTextFromPdfFile(file) {
     if (line) pagesText.push(line);
   }
   const rawText = pagesText.join("\n").trim();
-  if (!rawText) {
-    throw new Error("Não foi possível extrair texto deste PDF. Verifique se não é apenas uma imagem escaneada.");
+  if (!rawText || rawText.length < 25) {
+    throw new Error(
+      "Não foi possível extrair texto legível deste PDF. Se ele foi exportado como imagem (Canva/scanner), exporte com texto selecionável, envie em .DOCX ou use a aba 'Colar texto'."
+    );
   }
   return { rawText, pages: pdf.numPages };
+}
+
+async function inflateRawBytes(bytes) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("Seu navegador não suporta descompressão nativa de DOCX. Use PDF ou cole o texto.");
+  }
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  writer.write(bytes);
+  writer.close();
+  const ab = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(ab);
+}
+
+/**
+ * Extrai texto de um currículo .DOCX 100% no navegador (leitor ZIP + word/document.xml nativo).
+ */
+export async function extractTextFromDocxFile(file) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const view = new DataView(buf);
+  if (bytes.length < 22 || view.getUint16(0, true) !== 0x4b50) {
+    throw new Error("Arquivo DOCX inválido ou corrompido.");
+  }
+  // Localiza End of Central Directory (0x06054b50)
+  let eocdOffset = -1;
+  const minPos = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minPos; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) throw new Error("Estrutura ZIP do DOCX não reconhecida.");
+
+  const cdOffset = view.getUint32(eocdOffset + 16, true);
+  const cdEntries = view.getUint16(eocdOffset + 10, true);
+  const dec = new TextDecoder("utf-8");
+
+  let pos = cdOffset;
+  let xmlBytes = null;
+  for (let n = 0; n < cdEntries && pos + 46 <= bytes.length; n++) {
+    if (view.getUint32(pos, true) !== 0x02014b50) break;
+    const compMethod = view.getUint16(pos + 10, true);
+    const compSize = view.getUint32(pos + 20, true);
+    const uncompSize = view.getUint32(pos + 24, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localHeaderOff = view.getUint32(pos + 42, true);
+    const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    pos += 46 + nameLen + extraLen + commentLen;
+
+    if (name === "word/document.xml") {
+      if (uncompSize > 5 * 1024 * 1024) throw new Error("Conteúdo XML do DOCX excede o limite de segurança (5 MB).");
+      const lhNameLen = view.getUint16(localHeaderOff + 26, true);
+      const lhExtraLen = view.getUint16(localHeaderOff + 28, true);
+      const dataStart = localHeaderOff + 30 + lhNameLen + lhExtraLen;
+      const slice = bytes.subarray(dataStart, dataStart + compSize);
+      xmlBytes = compMethod === 0 ? slice : compMethod === 8 ? await inflateRawBytes(slice) : null;
+      break;
+    }
+  }
+  if (!xmlBytes) throw new Error("Não foi possível ler word/document.xml neste DOCX.");
+
+  const xmlText = dec.decode(xmlBytes);
+  const paragraphs = xmlText
+    .split(/<\/w:p>/i)
+    .map((p) => {
+      const chunks = [];
+      for (const m of p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/gi)) {
+        chunks.push(
+          m[1]
+            .replaceAll("&amp;", "&")
+            .replaceAll("&lt;", "<")
+            .replaceAll("&gt;", ">")
+            .replaceAll("&quot;", '"')
+            .replaceAll("&apos;", "'")
+        );
+      }
+      return chunks.join("").trim();
+    })
+    .filter(Boolean);
+
+  const rawText = paragraphs.join("\n").trim();
+  if (!rawText) throw new Error("Nenhum texto encontrado no arquivo DOCX.");
+  const pages = Math.max(1, Math.min(4, Math.round(rawText.split(/\s+/).length / 420) || 1));
+  return { rawText, pages };
+}
+
+export async function extractTextFromResumeFile(file) {
+  const name = String(file?.name || "").toLowerCase();
+  if (name.endsWith(".docx")) return extractTextFromDocxFile(file);
+  return extractTextFromPdfFile(file);
 }
 
 export const SAMPLE_RESUME_LINES = [
@@ -428,10 +524,30 @@ function wrapPdfLines(text, maxChars = 88) {
   return out.length ? out : [" "];
 }
 
-export function buildTextPdfBlob(text) {
+function hexToPdfRgb(hex) {
+  const clean = String(hex || "#1d4ed8").replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "0.11 0.31 0.85";
+  const r = (parseInt(clean.slice(0, 2), 16) / 255).toFixed(2);
+  const g = (parseInt(clean.slice(2, 4), 16) / 255).toFixed(2);
+  const b = (parseInt(clean.slice(4, 6), 16) / 255).toFixed(2);
+  return `${r} ${g} ${b}`;
+}
+
+export function buildTextPdfBlob(text, options = {}) {
+  const template = options.template || "executive_modern";
+  const density = options.density || "balanced";
+  const accentRgb = hexToPdfRgb(options.accent || "#1d4ed8");
   const esc = (s) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-  const allLines = wrapPdfLines(text, 86);
-  const linesPerPage = 46;
+
+  const fontSize = density === "compact" ? 9.1 : density === "spacious" ? 10.6 : 9.8;
+  const lineStep = density === "compact" ? 12.1 : density === "spacious" ? 15.0 : 13.5;
+  const maxChars = density === "compact" ? 92 : density === "spacious" ? 80 : 86;
+  const linesPerPage = density === "compact" ? 54 : density === "spacious" ? 41 : 46;
+
+  const fontRegularName = template === "classic_harvard" ? "Times-Roman" : template === "swiss_mono" ? "Courier" : "Helvetica";
+  const fontBoldName = template === "classic_harvard" ? "Times-Bold" : template === "swiss_mono" ? "Courier-Bold" : "Helvetica-Bold";
+
+  const allLines = wrapPdfLines(text, maxChars);
   const pages = [];
   for (let i = 0; i < allLines.length; i += linesPerPage) {
     pages.push(allLines.slice(i, i + linesPerPage));
@@ -457,25 +573,34 @@ export function buildTextPdfBlob(text) {
     pageObjIds.push(pageId);
 
     const cmds = [];
-    let y = 790;
+    let y = 792;
+    if (pIdx === 0 && template === "silicon_tech") {
+      cmds.push(`${accentRgb} rg 42 752 3.2 52 re f 0 0 0 rg`);
+    }
+    const leftX = pIdx === 0 && template === "silicon_tech" ? 54 : 45;
+
     pageLines.forEach((line, idx) => {
       const trimmed = line.trim();
       const isTitle = pIdx === 0 && idx === 0 && trimmed.length > 0;
       const isHeader = !isTitle && isSectionHeader(trimmed);
 
       if (isTitle) {
-        cmds.push(`BT /F2 13.5 Tf 45 ${y} Td (${esc(trimmed)}) Tj ET`);
-        y -= 18;
+        const titleColor = template === "classic_harvard" || template === "swiss_mono" ? "0.06 0.09 0.16" : accentRgb;
+        cmds.push(`BT /F2 14.5 Tf ${titleColor} rg ${leftX} ${y} Td (${esc(trimmed)}) Tj 0 0 0 rg ET`);
+        cmds.push(`${titleColor} RG 1.2 w 45 ${y - 6} m 550 ${y - 6} l S 0 0 0 RG`);
+        y -= 22;
       } else if (isHeader) {
         y -= 4;
-        cmds.push(`BT /F2 10.5 Tf 0.12 0.25 0.48 rg 45 ${y} Td (${esc(trimmed)}) Tj 0 0 0 rg ET`);
-        cmds.push(`0.75 0.80 0.88 RG 0.6 w 45 ${y - 4} m 550 ${y - 4} l S 0 0 0 RG`);
+        const hdrColor = template === "classic_harvard" || template === "swiss_mono" ? "0.08 0.10 0.15" : accentRgb;
+        cmds.push(`BT /F2 10.4 Tf ${hdrColor} rg 45 ${y} Td (${esc(trimmed)}) Tj 0 0 0 rg ET`);
+        cmds.push(`0.78 0.82 0.88 RG 0.6 w 45 ${y - 4} m 550 ${y - 4} l S 0 0 0 RG`);
         y -= 16;
       } else if (!trimmed) {
-        y -= 8;
+        y -= Math.round(lineStep * 0.55);
       } else {
-        cmds.push(`BT /F1 9.8 Tf 45 ${y} Td (${esc(line)}) Tj ET`);
-        y -= 13.5;
+        const x = pIdx === 0 && idx <= 2 ? leftX : 45;
+        cmds.push(`BT /F1 ${fontSize} Tf ${x} ${y} Td (${esc(line)}) Tj ET`);
+        y -= lineStep;
       }
     });
     const stream = cmds.join("\n");
@@ -489,8 +614,8 @@ export function buildTextPdfBlob(text) {
   });
 
   objects[1] = `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjIds.length} >>\nendobj\n`;
-  objects.push(`${fontRegularId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`);
-  objects.push(`${fontBoldId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n`);
+  objects.push(`${fontRegularId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /${fontRegularName} >>\nendobj\n`);
+  objects.push(`${fontBoldId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /${fontBoldName} >>\nendobj\n`);
 
   let pdf = "%PDF-1.4\n";
   const offsets = [0];

@@ -48,5 +48,19 @@
   "applyEditedResumeBtn": "✅ 編集した履歴書を求人検索に反映",
   "cardDetailsBtn": "詳細を見る",
   "cardApplyBtn": "応募 ↗",
-  "cardTrackDefault": "管理..."
+  "cardTrackDefault": "管理...",
+  "studioTitle": "履歴書・キャリアスタジオ",
+  "studioTabA4": "A4プレビュー",
+  "studioTabXyz": "XYZ改善",
+  "studioTabAts5": "5大ATS診断",
+  "studioTabSalary": "年収・保管庫",
+  "adaptApplyBtn": "履歴書を最適化して応募",
+  "selectTop5Btn": "上位5件を選択",
+  "backupExportBtn": "バックアップ出力 (.JSON)",
+  "backupImportBtn": "バックアップ読込",
+  "viewGrid": "グリッド",
+  "viewList": "リスト",
+  "viewKanban": "カンバン",
+  "uploadTabFile": "PDF / DOCX読込",
+  "uploadTabText": "テキスト貼付"
 }

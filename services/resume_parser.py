@@ -3,6 +3,8 @@ from __future__ import annotations
 import io
 import re
 import unicodedata
+import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass, asdict
 from datetime import date
 from typing import BinaryIO
@@ -890,12 +892,49 @@ def parse_resume_text(raw_text: str, filename: str = "curriculo_texto.txt", page
     )
 
 
+def extract_text_from_docx(file_stream: BinaryIO) -> tuple[str, int]:
+    """Extrai texto estruturado de um currículo .DOCX (ZIP + word/document.xml) sem dependências externas."""
+    raw = file_stream.read()
+    if not raw or not raw[:2] == b"PK":
+        raise ValueError("Arquivo DOCX inválido ou corrompido (assinatura ZIP ausente).")
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            if "word/document.xml" not in zf.namelist():
+                raise ValueError("Arquivo DOCX inválido: word/document.xml não encontrado.")
+            info = zf.getinfo("word/document.xml")
+            if info.file_size > 5 * 1024 * 1024:
+                raise ValueError("Conteúdo XML do DOCX excede o limite de segurança (5 MB).")
+            xml_bytes = zf.read("word/document.xml")
+    except zipfile.BadZipFile as exc:
+        raise ValueError("Arquivo DOCX corrompido ou formato não suportado.") from exc
+
+    root = ET.fromstring(xml_bytes)
+    paragraphs: list[str] = []
+    for p in root.iter():
+        if p.tag.endswith("}p") or p.tag == "p":
+            texts = [t.text for t in p.iter() if (t.tag.endswith("}t") or t.tag == "t") and t.text]
+            line = "".join(texts).strip()
+            if line:
+                paragraphs.append(line)
+    full_text = "\n".join(paragraphs).strip()
+    if not full_text:
+        raise ValueError("Não foi possível extrair texto deste arquivo DOCX.")
+    est_pages = max(1, min(4, round(len(full_text.split()) / 420) or 1))
+    return full_text, est_pages
+
+
+def parse_resume_docx(file_stream: BinaryIO, filename: str = "curriculo.docx") -> ResumeProfile:
+    """Pipeline completo de leitura, extração e auditoria ATS do currículo em DOCX."""
+    raw_text, pages = extract_text_from_docx(file_stream)
+    return parse_resume_text(raw_text, filename=filename, pages=pages)
+
+
 def parse_resume_pdf(file_stream: BinaryIO, filename: str = "curriculo.pdf") -> ResumeProfile:
     """Pipeline completo de leitura, extração e auditoria ATS do currículo em PDF."""
     raw_text, pages = extract_text_from_pdf(file_stream)
-    if not raw_text:
+    if not raw_text or len(raw_text.strip()) < 25:
         raise ValueError(
-            "Não foi possível extrair texto deste PDF. Verifique se o arquivo não é apenas uma imagem escaneada."
+            "Não foi possível extrair texto legível deste PDF. Se ele foi exportado como imagem (Canva/scanner), exporte novamente com texto selecionável, use .DOCX ou cole o texto na aba 'Colar texto'."
         )
     return parse_resume_text(raw_text, filename=filename, pages=pages)
 

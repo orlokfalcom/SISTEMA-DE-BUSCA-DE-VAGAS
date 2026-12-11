@@ -138,13 +138,18 @@ export class AutonomousSecurityAIGuard {
 
   inspectUploadedFile(fileName, headerText = "") {
     const nameCheck = this.inspectValue("Upload Filename", fileName);
-    if (headerText && !String(headerText).trimStart().startsWith("%PDF-")) {
+    const lower = String(fileName || "").toLowerCase();
+    const isDocx = lower.endsWith(".docx");
+    const validHeader = isDocx
+      ? String(headerText).startsWith("PK")
+      : String(headerText).trimStart().startsWith("%PDF-");
+    if (headerText && !validHeader) {
       this._recordIncident({
-        source: "Upload PDF",
+        source: isDocx ? "Upload DOCX" : "Upload PDF",
         riskScore: 70,
         severity: "ALTA",
         categories: ["Arquivo Adulterado / Magic Bytes Inválidos"],
-        signals: ["Arquivo enviado com extensão .pdf sem assinatura %PDF-."],
+        signals: [isDocx ? "Arquivo .docx sem assinatura ZIP (PK)." : "Arquivo enviado com extensão .pdf sem assinatura %PDF-."],
         blocked: true,
         excerpt: sanitizeExcerpt(fileName),
       });

@@ -1,0 +1,81 @@
+name: CI — Tests, Security & Frontend Parity
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Python unittest suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JS syntax across docs and static
+        run: |
+          for f in static/app.js static/ui_helpers.js docs/js/app.js docs/js/ats.js docs/js/nlp.js docs/js/matcher.js docs/js/career_copilot.js docs/js/application_engine.js docs/js/ui/modal_a11y.js docs/js/ui/dom_utils.js; do
+            node --check "$f"
+          done
+
+      - name: Run Browser-Native JS test suites (Matching, V2, i18n 50 langs, Antifraud)
+        run: |
+          node --input-type=module -e "
+          globalThis.document = {
+            documentElement: { dir: 'ltr', lang: 'pt', setAttribute() {} },
+            head: { appendChild() {} },
+            title: '',
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            createElement: () => ({ setAttribute() {} }),
+          };
+          for (const f of ['matching.test.mjs', 'v2.test.mjs', 'i18n.test.mjs', 'fraud_benchmark.test.mjs']) {
+            const m = await import('./docs/tests/' + f);
+            for (const [k, v] of Object.entries(m)) {
+              if (typeof v === 'function') {
+                const res = await v();
+                console.log('PASS', f, k);
+                if (res && typeof res === 'object' && res.failed > 0) process.exit(1);
+              }
+            }
+          }
+          "
+
+      - name: Check CSS parity and DOM ID integrity
+        run: |
+          diff -u docs/styles.css static/styles.css
+          python -c "
+          import re
+          from pathlib import Path
+          def check(html_p, js_ps):
+              html = Path(html_p).read_text(encoding='utf-8')
+              ids = set(re.findall(r'\bid=\"([^\"]+)\"', html))
+              missing = []
+              for jp in js_ps:
+                  src = Path(jp).read_text(encoding='utf-8')
+                  dyn = set(re.findall(r'id=[\"\']([a-zA-Z0-9_-]+)[\"\']', src))
+                  for m in re.finditer(r'getElementById\(\s*[\"\']([a-zA-Z0-9_-]+)[\"\']\s*\)', src):
+                      if m.group(1) not in ids and m.group(1) not in dyn:
+                          missing.append((jp, m.group(1)))
+              assert not missing, f'Missing DOM IDs in {html_p}: {missing}'
+          check('docs/index.html', ['docs/js/app.js', 'docs/js/career_copilot.js', 'docs/js/application_engine.js', 'docs/js/linkedin_cv.js', 'docs/js/employability.js'])
+          check('templates/index.html', ['static/app.js'])
+          print('DOM_AND_CSS_PARITY_OK')
+          "

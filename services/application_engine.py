@@ -344,12 +344,13 @@ class ApplicationHistoryStore:
         except (TypeError, ValueError):
             return default
 
-    def record_submission(self, record: dict[str, Any]) -> dict[str, Any]:
+    def record_submission(self, record: dict[str, Any], session_id: str = "default") -> dict[str, Any]:
         os.makedirs(self.log_dir, exist_ok=True)
         raw_skills = record.get("matched_skills")
         matched_skills = [str(s) for s in raw_skills] if isinstance(raw_skills, list) else []
         entry = {
             "application_id": str(record.get("packet_id") or f"app-{uuid.uuid4().hex[:10]}"),
+            "session_id": str(session_id or "default"),
             "job_id": str(record.get("job_id") or ""),
             "title": str(record.get("title") or "Vaga"),
             "company": str(record.get("company") or "Empresa"),
@@ -367,7 +368,7 @@ class ApplicationHistoryStore:
                 fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return entry
 
-    def list_submissions(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_submissions(self, limit: int = 50, session_id: str | None = None) -> list[dict[str, Any]]:
         if not os.path.exists(self.filepath):
             return []
         rows: list[dict[str, Any]] = []
@@ -379,9 +380,12 @@ class ApplicationHistoryStore:
                         if not ln:
                             continue
                         try:
-                            rows.append(json.loads(ln))
+                            item = json.loads(ln)
                         except json.JSONDecodeError:
                             continue
+                        if session_id is not None and item.get("session_id") != session_id:
+                            continue
+                        rows.append(item)
         except OSError:
             return []
         return list(reversed(rows[-limit:]))

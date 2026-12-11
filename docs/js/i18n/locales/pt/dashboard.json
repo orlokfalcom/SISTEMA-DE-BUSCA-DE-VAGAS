@@ -48,5 +48,19 @@
   "applyEditedResumeBtn": "✅ Aplicar Currículo Editado na Busca de Vagas",
   "cardDetailsBtn": "Ver Detalhes",
   "cardApplyBtn": "Candidatar ↗",
-  "cardTrackDefault": "Rastrear..."
+  "cardTrackDefault": "Rastrear...",
+  "studioTitle": "Estúdio de Currículo e Carreira",
+  "studioTabA4": "Visual A4",
+  "studioTabXyz": "Quantizer XYZ",
+  "studioTabAts5": "5 Motores ATS",
+  "studioTabSalary": "Salários e Cofre",
+  "adaptApplyBtn": "Adaptar currículo e candidatar",
+  "selectTop5Btn": "Selecionar Top 5",
+  "backupExportBtn": "Exportar backup (.JSON)",
+  "backupImportBtn": "Importar backup",
+  "viewGrid": "Grade",
+  "viewList": "Lista",
+  "viewKanban": "Kanban",
+  "uploadTabFile": "Enviar PDF / DOCX",
+  "uploadTabText": "Colar texto"
 }

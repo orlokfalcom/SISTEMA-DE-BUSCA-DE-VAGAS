@@ -1497,8 +1497,9 @@
     globalDragDepth = 0;
     globalDropOverlay?.classList.add("hidden");
     const file = e.dataTransfer?.files?.[0];
-    if (file && file.name.toLowerCase().endsWith(".pdf")) analyzeUpload({ file });
-    else if (file) showToast("Envie um arquivo em formato .PDF para análise.");
+    const ok = file && (window.VagaPulseUI ? window.VagaPulseUI.isSupportedResumeFile(file) : /\.(pdf|docx)$/i.test(file.name));
+    if (ok) analyzeUpload({ file });
+    else if (file) showToast("Envie um arquivo em formato .PDF ou .DOCX para análise.");
   });
 
   newUploadBtn.addEventListener("click", () => {
@@ -2728,8 +2729,9 @@
     globalDragDepth = 0;
     globalDropOverlay?.classList.add("hidden");
     const file = e.dataTransfer.files[0];
-    if (file && file.name.toLowerCase().endsWith(".pdf")) analyzeUpload({ file });
-    else if (file) showToast("Envie um arquivo em formato .PDF para análise.");
+    const ok = file && (window.VagaPulseUI ? window.VagaPulseUI.isSupportedResumeFile(file) : /\.(pdf|docx)$/i.test(file.name));
+    if (ok) analyzeUpload({ file });
+    else if (file) showToast("Envie um arquivo em formato .PDF ou .DOCX para análise.");
   });
 
   // =========================================================================

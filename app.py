@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import io
 import os
+import re
+import secrets
 from datetime import datetime
 
 from flask import Flask, g, jsonify, render_template, request, send_file
@@ -19,6 +21,7 @@ from services.resume_parser import (
     build_ats_improvement_plan,
     extract_skills,
     generate_sample_resume_pdf,
+    parse_resume_docx,
     parse_resume_pdf,
     parse_resume_text,
     suggest_roles,
@@ -34,6 +37,7 @@ from services.career_copilot import (
     simulate_named_ats_engines,
 )
 from services.application_engine import ApplicationHistoryStore, prepare_batch_applications
+from services.rate_limiter import SlidingWindowRateLimiter
 from services.linkedin_cv.profile_and_cv import CvBuilderService
 from services.linkedin_cv.routes import linkedin_cv_bp
 from services.employability.routes import employability_bp
@@ -45,11 +49,34 @@ app.register_blueprint(linkedin_cv_bp)
 app.register_blueprint(employability_bp)
 security_ai = AutonomousSecurityAI(log_dir=os.path.join(os.path.dirname(__file__), "security_logs"))
 app_history_store = ApplicationHistoryStore(log_dir=os.path.join(os.path.dirname(__file__), "security_logs"))
+rate_limiter = SlidingWindowRateLimiter()
 _batch_cv_exporter = CvBuilderService()
+_SID_RE = re.compile(r"^[a-f0-9]{16,64}$")
+
+
+def _get_or_create_session_id() -> str:
+    existing = getattr(g, "_vp_sid", None)
+    if existing:
+        return existing
+    cookie_sid = (request.cookies.get("vp_sid") or "").strip()
+    if _SID_RE.match(cookie_sid):
+        g._vp_sid = cookie_sid
+        return cookie_sid
+    new_sid = secrets.token_hex(16)
+    g._vp_sid = new_sid
+    g._set_vp_sid_cookie = new_sid
+    return new_sid
 
 
 @app.before_request
 def autonomous_intrusion_guard():
+    if (not app.config.get("TESTING")) or app.config.get("ENABLE_RATE_LIMIT_IN_TESTS"):
+        allowed, retry_after = rate_limiter.check(request.remote_addr or "unknown", request.path)
+        if not allowed:
+            resp = jsonify({"error": "Muitas requisições em sequência. Aguarde alguns segundos e tente novamente.", "retry_after": retry_after})
+            resp.status_code = 429
+            resp.headers["Retry-After"] = str(retry_after)
+            return resp
     verdict = security_ai.inspect_flask_request(request)
     if verdict["blocked"]:
         g._already_blocked_by_guard = True
@@ -67,6 +94,16 @@ def autonomous_intrusion_guard():
 
 @app.after_request
 def add_security_headers(response):
+    new_sid = getattr(g, "_set_vp_sid_cookie", None)
+    if new_sid:
+        response.set_cookie(
+            "vp_sid",
+            new_sid,
+            httponly=True,
+            samesite="Lax",
+            secure=request.is_secure,
+            max_age=60 * 60 * 24 * 30,
+        )
     if not getattr(g, "_already_blocked_by_guard", False):
         security_ai.observe_flask_response(request, response.status_code)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -246,17 +283,19 @@ def api_prepare_batch_applications():
 
 @app.post("/api/applications/submit")
 def api_submit_application():
-    """Registra o envio/confirmação de candidatura adaptada no histórico persistente."""
+    """Registra o envio/confirmação de candidatura adaptada no histórico isolado por sessão."""
     payload = request.get_json(silent=True) or {}
     if not payload.get("job_id") and not payload.get("title"):
         return jsonify({"error": "Dados da candidatura incompletos."}), 400
-    saved = app_history_store.record_submission(payload)
+    sid = _get_or_create_session_id()
+    saved = app_history_store.record_submission(payload, session_id=sid)
     return jsonify({"submitted": True, "record": saved})
 
 
 @app.get("/api/applications/history")
 def api_applications_history():
-    return jsonify({"history": app_history_store.list_submissions(limit=60)})
+    sid = _get_or_create_session_id()
+    return jsonify({"history": app_history_store.list_submissions(limit=60, session_id=sid)})
 
 
 @app.post("/api/applications/export-pdf")
@@ -338,29 +377,38 @@ def _load_user_prefs() -> dict:
         if os.path.exists(PREFS_FILE):
             import json as _json
             with open(PREFS_FILE, "r", encoding="utf-8") as fh:
-                return _json.load(fh)
+                data = _json.load(fh)
+                if isinstance(data, dict):
+                    data.setdefault("sessions", {})
+                    return data
     except Exception:
         pass
-    return {"preferred_language": "pt"}
+    return {"preferred_language": "pt", "sessions": {}}
 
 
 @app.get("/api/preferences/language")
 def get_language_preference():
+    sid = _get_or_create_session_id()
     prefs = _load_user_prefs()
-    return jsonify({"preferred_language": prefs.get("preferred_language", "pt")})
+    sess_lang = (prefs.get("sessions") or {}).get(sid)
+    return jsonify({"preferred_language": sess_lang or "pt"})
 
 
 @app.post("/api/preferences/language")
 def set_language_preference():
     import json as _json
-    import re as _re
     data = request.get_json(silent=True) or {}
     lang = str(data.get("preferred_language") or "").strip()
-    if not lang or len(lang) > 12 or not _re.match(r"^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,4})?$", lang):
+    if not lang or len(lang) > 12 or not re.match(r"^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,4})?$", lang):
         return jsonify({"error": "Código de idioma inválido."}), 400
+    sid = _get_or_create_session_id()
     os.makedirs(os.path.dirname(PREFS_FILE), exist_ok=True)
     prefs = _load_user_prefs()
-    prefs["preferred_language"] = lang
+    sessions = prefs.setdefault("sessions", {})
+    sessions[sid] = lang
+    if len(sessions) > 500:
+        for old_k in list(sessions.keys())[:-500]:
+            sessions.pop(old_k, None)
     with open(PREFS_FILE, "w", encoding="utf-8") as fh:
         _json.dump(prefs, fh, ensure_ascii=False, indent=2)
     return jsonify({"preferred_language": lang, "saved": True})
@@ -411,33 +459,36 @@ def sample_resume():
 
 @app.post("/api/analyze")
 def analyze_resume():
-    """Recebe um currículo PDF, extrai o perfil + auditoria ATS e retorna vagas ranqueadas."""
+    """Recebe um currículo PDF ou DOCX, extrai o perfil + auditoria ATS e retorna vagas ranqueadas."""
     use_sample = request.form.get("use_sample", "false").lower() == "true"
     source_filter = request.form.get("source", "all").strip().lower()
     modality_filter = request.form.get("modality", "").strip()
     include_live = request.form.get("include_live", "true").lower() != "false"
     deep_search = request.form.get("deep_search", "true").lower() != "false"
 
+    is_docx = False
     if use_sample:
-        pdf_stream = io.BytesIO(generate_sample_resume_pdf())
+        file_stream = io.BytesIO(generate_sample_resume_pdf())
         filename = "curriculo_exemplo_mariana_silva.pdf"
     else:
         if "file" not in request.files:
-            return jsonify({"error": "Envie um arquivo PDF no campo 'file'."}), 400
+            return jsonify({"error": "Envie um arquivo PDF ou DOCX no campo 'file'."}), 400
         uploaded = request.files["file"]
         if not uploaded or not uploaded.filename:
             return jsonify({"error": "Nenhum arquivo selecionado."}), 400
-        if not uploaded.filename.lower().endswith(".pdf"):
-            return jsonify({"error": "Formato inválido. Envie apenas arquivos .pdf."}), 400
-        pdf_stream = uploaded.stream
+        lower_name = uploaded.filename.lower()
+        if not lower_name.endswith((".pdf", ".docx")):
+            return jsonify({"error": "Formato inválido. Envie apenas arquivos .pdf ou .docx."}), 400
+        is_docx = lower_name.endswith(".docx")
+        file_stream = uploaded.stream
         filename = uploaded.filename
 
     try:
-        profile = parse_resume_pdf(pdf_stream, filename=filename)
+        profile = parse_resume_docx(file_stream, filename=filename) if is_docx else parse_resume_pdf(file_stream, filename=filename)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 422
     except Exception:
-        return jsonify({"error": "Não foi possível ler o PDF enviado. Verifique se o arquivo está íntegro."}), 400
+        return jsonify({"error": "Não foi possível ler o arquivo enviado. Verifique se está íntegro."}), 400
 
     primary_skill = profile.skills[0] if profile.skills else ""
     raw_jobs, sources_status = collect_jobs(

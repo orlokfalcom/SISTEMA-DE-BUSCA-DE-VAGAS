@@ -48,5 +48,19 @@
   "applyEditedResumeBtn": "✅ Aplicar Currículum Editado a la Búsqueda",
   "cardDetailsBtn": "Ver Detalles",
   "cardApplyBtn": "Postularse ↗",
-  "cardTrackDefault": "Seguir..."
+  "cardTrackDefault": "Seguir...",
+  "studioTitle": "Estudio de Currículum y Carrera",
+  "studioTabA4": "Visual A4",
+  "studioTabXyz": "Cuantificador XYZ",
+  "studioTabAts5": "5 Motores ATS",
+  "studioTabSalary": "Salarios y Bóveda",
+  "adaptApplyBtn": "Adaptar CV y postular",
+  "selectTop5Btn": "Seleccionar Top 5",
+  "backupExportBtn": "Exportar copia (.JSON)",
+  "backupImportBtn": "Importar copia",
+  "viewGrid": "Cuadrícula",
+  "viewList": "Lista",
+  "viewKanban": "Kanban",
+  "uploadTabFile": "Subir PDF / DOCX",
+  "uploadTabText": "Pegar texto"
 }

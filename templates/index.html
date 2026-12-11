@@ -17,7 +17,7 @@
   <div class="global-drop-overlay hidden" id="globalDropOverlay" aria-hidden="true">
     <div class="global-drop-box">
       <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <h3>Solte seu currículo PDF em qualquer lugar</h3>
+      <h3>Solte seu currículo PDF ou DOCX em qualquer lugar</h3>
       <p>O arquivo será auditado com diagnóstico ATS e busca imediata em empresas e portais.</p>
     </div>
   </div>
@@ -115,7 +115,7 @@
             <div class="upload-mode-tabs" role="tablist" aria-label="Modo de envio do currículo">
               <button type="button" class="upload-mode-tab active" data-upload-mode="pdf" role="tab" aria-selected="true">
                 <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Enviar PDF
+                Enviar PDF / DOCX
               </button>
               <button type="button" class="upload-mode-tab" data-upload-mode="text" role="tab" aria-selected="false">
                 <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -128,11 +128,11 @@
                 <div class="dropzone-icon-wrap" aria-hidden="true">
                   <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
                 </div>
-                <h2>Arraste seu currículo em PDF</h2>
+                <h2>Arraste seu currículo (PDF ou DOCX)</h2>
                 <p>Ou clique abaixo para selecionar (até 10 MB)</p>
-                <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden />
+                <input type="file" id="pdfInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
                 <div class="upload-actions">
-                  <button type="button" class="btn btn-primary" id="chooseFileBtn">Selecionar PDF</button>
+                  <button type="button" class="btn btn-primary" id="chooseFileBtn">Selecionar PDF / DOCX</button>
                   <button type="button" class="btn btn-secondary btn-small" id="sampleBtn">Testar com exemplo</button>
                   <a href="/api/sample-resume" class="btn btn-ghost btn-small">Baixar modelo</a>
                 </div>
@@ -921,6 +921,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="{{ url_for('static', filename='ui_helpers.js') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 

@@ -3,6 +3,8 @@ from __future__ import annotations
 import email.utils
 import json
 import re
+import sqlite3
+import threading
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -16,9 +18,101 @@ from services.resume_parser import extract_skills, normalize_text
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 LOCAL_JOBS_PATH = DATA_DIR / "local_jobs.json"
+SHARED_CACHE_DB = Path(__file__).resolve().parent.parent / "security_logs" / "jobs_cache.db"
 
-_CACHE: dict[str, tuple[float, list[dict]]] = {}
 CACHE_TTL_SECONDS = 300  # 5 minutos
+
+
+class _SharedTTLCache:
+    """Cache L1 (memória) + L2 (SQLite WAL) para compartilhar resultados de APIs entre workers."""
+
+    def __init__(self, db_path: Path):
+        self._db_path = db_path
+        self._mem: dict[str, tuple[float, list[dict]]] = {}
+        self._lock = threading.Lock()
+        self._db_ready = False
+
+    def _ensure_db(self) -> None:
+        if self._db_ready:
+            return
+        try:
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
+            with sqlite3.connect(self._db_path, timeout=2.0) as conn:
+                conn.execute("PRAGMA journal_mode=WAL;")
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS job_cache (k TEXT PRIMARY KEY, ts REAL NOT NULL, payload TEXT NOT NULL)"
+                )
+            self._db_ready = True
+        except Exception:
+            self._db_ready = False
+
+    def __contains__(self, key: str) -> bool:
+        with self._lock:
+            if key in self._mem:
+                return True
+        self._ensure_db()
+        if not self._db_ready:
+            return False
+        try:
+            with sqlite3.connect(self._db_path, timeout=1.5) as conn:
+                row = conn.execute("SELECT ts, payload FROM job_cache WHERE k = ?", (key,)).fetchone()
+            if row and (time.time() - float(row[0])) < CACHE_TTL_SECONDS:
+                data = json.loads(row[1])
+                with self._lock:
+                    self._mem[key] = (float(row[0]), data)
+                return True
+        except Exception:
+            return False
+        return False
+
+    def __getitem__(self, key: str) -> tuple[float, list[dict]]:
+        with self._lock:
+            if key in self._mem:
+                return self._mem[key]
+        self._ensure_db()
+        if self._db_ready:
+            try:
+                with sqlite3.connect(self._db_path, timeout=1.5) as conn:
+                    row = conn.execute("SELECT ts, payload FROM job_cache WHERE k = ?", (key,)).fetchone()
+                if row:
+                    val = (float(row[0]), json.loads(row[1]))
+                    with self._lock:
+                        self._mem[key] = val
+                    return val
+            except Exception:
+                pass
+        raise KeyError(key)
+
+    def __setitem__(self, key: str, value: tuple[float, list[dict]]) -> None:
+        ts, payload = value
+        with self._lock:
+            self._mem[key] = (ts, payload)
+        self._ensure_db()
+        if not self._db_ready:
+            return
+        try:
+            with sqlite3.connect(self._db_path, timeout=1.5) as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO job_cache (k, ts, payload) VALUES (?, ?, ?)",
+                    (key, float(ts), json.dumps(payload, ensure_ascii=False)),
+                )
+        except Exception:
+            pass
+
+    def clear(self) -> None:
+        with self._lock:
+            self._mem.clear()
+        self._ensure_db()
+        if not self._db_ready:
+            return
+        try:
+            with sqlite3.connect(self._db_path, timeout=1.5) as conn:
+                conn.execute("DELETE FROM job_cache")
+        except Exception:
+            pass
+
+
+_CACHE = _SharedTTLCache(SHARED_CACHE_DB)
 REQUEST_HEADERS = {"User-Agent": "VagaMatchPDF/2.0 (Job Search Aggregator)"}
 
 # Páginas de carreiras oficiais de empresas (Greenhouse, Ashby e SmartRecruiters)

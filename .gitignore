@@ -4,3 +4,10 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 Thumbs.db
+.env
+.env.local
+security_logs/
+*.db
+*.db-journal
+*.sqlite
+*.jsonl

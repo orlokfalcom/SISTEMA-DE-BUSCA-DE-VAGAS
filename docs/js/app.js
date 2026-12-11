@@ -10,9 +10,17 @@ import {
   buildSamplePdfBlob,
   buildTextPdfBlob,
   evaluateAtsReadiness,
-  extractTextFromPdfFile,
+  extractTextFromResumeFile,
   recommendCourses,
 } from "./ats.js";
+import { initModalAccessibility } from "./ui/modal_a11y.js";
+import {
+  buildCompanyAvatarHtml,
+  escapeHtml,
+  isSupportedResumeFile,
+  safeHttpUrl,
+  sanitizePlainMap,
+} from "./ui/dom_utils.js";
 import { buildExternalLinks, collectJobsWithTelemetry } from "./fetcher.js";
 import { InvertedIndex } from "./index.js";
 import {
@@ -439,27 +447,6 @@ const profilePanel = document.getElementById("profilePanel");
 const toggleProfileMobileBtn = document.getElementById("toggleProfileMobileBtn");
 const toggleProfileMobileLabel = document.getElementById("toggleProfileMobileLabel");
 
-const AVATAR_PALETTE = [
-  ["rgba(59,130,246,0.14)", "#60a5fa"],
-  ["rgba(34,197,94,0.14)", "#4ade80"],
-  ["rgba(245,158,11,0.14)", "#fbbf24"],
-  ["rgba(168,85,247,0.14)", "#c084fc"],
-  ["rgba(20,184,166,0.14)", "#2dd4bf"],
-  ["rgba(244,63,94,0.14)", "#fb7185"],
-];
-
-function buildCompanyAvatarHtml(company, small = false) {
-  const clean = String(company || "VP").trim();
-  const words = clean.split(/\s+/).filter(Boolean);
-  const initials = words.length >= 2
-    ? (words[0][0] + words[1][0]).toUpperCase()
-    : clean.slice(0, 2).toUpperCase();
-  let hash = 0;
-  for (let i = 0; i < clean.length; i++) hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
-  const [bg, fg] = AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
-  return `<span class="company-avatar ${small ? "company-avatar-sm" : ""}" style="--avatar-bg:${bg};--avatar-fg:${fg};" aria-hidden="true">${escapeHtml(initials)}</span>`;
-}
-
 // Job Modal
 const jobModal = document.getElementById("jobModal");
 const closeModalBtn = document.getElementById("closeModalBtn");
@@ -533,25 +520,6 @@ function showToast(msg) {
   toastEl.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2800);
-}
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function safeHttpUrl(url) {
-  const raw = String(url || "").trim();
-  if (!raw) return "#";
-  try {
-    const parsed = new URL(raw, window.location.origin);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
-  } catch {}
-  return "#";
 }
 
 async function initPersistedState() {
@@ -711,8 +679,8 @@ async function analyzeUpload({ file = null, useSample = false, rawTextOverride =
       const { SAMPLE_RESUME_LINES } = await import("./ats.js");
       rawText = SAMPLE_RESUME_LINES.join("\n");
     } else if (file) {
-      if (!file.name.toLowerCase().endsWith(".pdf")) {
-        throw new Error(t("errInvalidPdf"));
+      if (!isSupportedResumeFile(file)) {
+        throw new Error("Formato inválido. Envie um currículo em .PDF ou .DOCX.");
       }
       const headerSlice = await file.slice(0, 8).text();
       const fileVerdict = securityGuard.inspectUploadedFile(file.name, headerSlice);
@@ -720,7 +688,7 @@ async function analyzeUpload({ file = null, useSample = false, rawTextOverride =
         throw new Error(t("errSecurityBlocked"));
       }
       filename = file.name;
-      const extracted = await extractTextFromPdfFile(file);
+      const extracted = await extractTextFromResumeFile(file);
       rawText = extracted.rawText;
       pages = extracted.pages;
     }
@@ -2230,8 +2198,8 @@ dropzone.addEventListener("drop", (e) => {
   globalDragDepth = 0;
   globalDropOverlay?.classList.add("hidden");
   const file = e.dataTransfer?.files?.[0];
-  if (file && file.name.toLowerCase().endsWith(".pdf")) analyzeUpload({ file });
-  else if (file) showToast("Envie um arquivo em formato .PDF para análise.");
+  if (file && isSupportedResumeFile(file)) analyzeUpload({ file });
+  else if (file) showToast("Envie um arquivo em formato .PDF ou .DOCX para análise.");
 });
 
 newUploadBtn.addEventListener("click", () => {
@@ -3450,10 +3418,10 @@ window.addEventListener("drop", (e) => {
   globalDragDepth = 0;
   globalDropOverlay?.classList.add("hidden");
   const file = e.dataTransfer.files[0];
-  if (file && file.name.toLowerCase().endsWith(".pdf")) {
+  if (file && isSupportedResumeFile(file)) {
     analyzeUpload({ file });
   } else if (file) {
-    showToast("Envie um arquivo em formato .PDF para análise.");
+    showToast("Envie um arquivo em formato .PDF ou .DOCX para análise.");
   }
 });
 
@@ -3713,16 +3681,6 @@ async function exportWorkspaceBackup() {
   showToast("Backup local (.JSON) exportado.");
 }
 
-function sanitizePlainMap(obj, valueValidator) {
-  const out = {};
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
-  for (const [k, v] of Object.entries(obj)) {
-    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
-    if (valueValidator(v)) out[k] = v;
-  }
-  return out;
-}
-
 if (exportWorkspaceBackupBtn) exportWorkspaceBackupBtn.addEventListener("click", exportWorkspaceBackup);
 if (refreshAppHistoryBtn) refreshAppHistoryBtn.addEventListener("click", () => { renderApplicationHistoryList(); showToast("Histórico atualizado."); });
 document.addEventListener("keydown", (e) => {
@@ -3783,14 +3741,18 @@ if (a4DownloadPdfBtn) {
   a4DownloadPdfBtn.addEventListener("click", () => {
     const txt = (a4SourceEditor?.value || "").trim();
     if (txt.length < 20) { showToast("Preencha seu currículo antes de baixar o PDF."); return; }
-    const blob = buildTextPdfBlob(txt);
+    const blob = buildTextPdfBlob(txt, {
+      template: a4TemplateSelect?.value || "executive_modern",
+      accent: state.a4Accent || "#1d4ed8",
+      density: a4DensitySelect?.value || "balanced",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "curriculo_vagapulse_a4.pdf";
+    a.download = `curriculo_vagapulse_${a4TemplateSelect?.value || "a4"}.pdf`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("PDF ATS gerado e baixado.");
+    showToast("PDF A4 estilizado gerado e baixado.");
   });
 }
 
@@ -4006,5 +3968,9 @@ if (uiLanguageSelect) uiLanguageSelect.value = initialLang;
 if (langPickerBtn) langPickerBtn.textContent = `${getLanguageMeta(initialLang).label} ▾`;
 renderLangOptions("");
 updateSecurityGuardBadge(securityGuard.getStats());
+initModalAccessibility();
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 loadHomeLiveJobs(false);
 startAutoRefreshLoop();

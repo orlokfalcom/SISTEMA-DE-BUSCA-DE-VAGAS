@@ -48,5 +48,19 @@
   "applyEditedResumeBtn": "✅ החל קורות חיים ערוכים לחיפוש עבודה",
   "cardDetailsBtn": "הצג פרטים",
   "cardApplyBtn": "הגש ↗",
-  "cardTrackDefault": "עקוב אחר..."
+  "cardTrackDefault": "עקוב אחר...",
+  "studioTitle": "Resume & Career Studio",
+  "studioTabA4": "Visual A4",
+  "studioTabXyz": "XYZ Quantizer",
+  "studioTabAts5": "5 ATS Engines",
+  "studioTabSalary": "Salary & Vault",
+  "adaptApplyBtn": "Tailor resume & apply",
+  "selectTop5Btn": "Select Top 5",
+  "backupExportBtn": "Export backup (.JSON)",
+  "backupImportBtn": "Import backup",
+  "viewGrid": "Grid",
+  "viewList": "List",
+  "viewKanban": "Kanban",
+  "uploadTabFile": "Upload PDF / DOCX",
+  "uploadTabText": "Paste text"
 }

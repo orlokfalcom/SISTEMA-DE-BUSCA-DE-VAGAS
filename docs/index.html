@@ -4,6 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <title>VagaPulse — Busca de Vagas &amp; Estúdio de Currículo ATS</title>
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,7 +32,7 @@
   <div class="global-drop-overlay hidden" id="globalDropOverlay" aria-hidden="true">
     <div class="global-drop-box">
       <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <h3>Solte seu currículo PDF em qualquer lugar</h3>
+      <h3>Solte seu currículo PDF ou DOCX em qualquer lugar</h3>
       <p>O arquivo será analisado localmente no navegador com diagnóstico ATS instantâneo.</p>
     </div>
   </div>
@@ -157,7 +160,7 @@
             <div class="upload-mode-tabs" role="tablist" aria-label="Modo de envio do currículo">
               <button type="button" class="upload-mode-tab active" data-upload-mode="pdf" role="tab" aria-selected="true">
                 <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Enviar PDF
+                Enviar PDF / DOCX
               </button>
               <button type="button" class="upload-mode-tab" data-upload-mode="text" role="tab" aria-selected="false">
                 <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -176,12 +179,12 @@
                     <polyline points="9 15 12 12 15 15" />
                   </svg>
                 </div>
-                <h2 data-i18n="dropTitle">Arraste seu currículo em PDF</h2>
+                <h2 data-i18n="dropTitle">Arraste seu currículo (PDF ou DOCX)</h2>
                 <p data-i18n="dropSubtitle">Ou clique abaixo para selecionar um arquivo local</p>
-                <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden />
+                <input type="file" id="pdfInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
                 <div class="upload-actions">
                   <button type="button" class="btn btn-primary" id="chooseFileBtn"
-                    data-i18n="chooseFileBtn">Selecionar PDF</button>
+                    data-i18n="chooseFileBtn">Selecionar PDF / DOCX</button>
                   <button type="button" class="btn btn-secondary btn-small" id="sampleBtn">Testar com exemplo</button>
                   <button type="button" class="btn btn-ghost btn-small" id="downloadSampleBtn">Baixar modelo</button>
                 </div>
@@ -687,7 +690,7 @@
           <option value="Proposta" data-i18n="trackerOffer">Proposta</option>
         </select>
         <div class="studio-toolbar-row">
-          <button type="button" class="btn btn-secondary" id="modalAdaptApplyBtn">Adaptar currículo e candidatar</button>
+          <button type="button" class="btn btn-secondary" id="modalAdaptApplyBtn" data-i18n="adaptApplyBtn">Adaptar currículo e candidatar</button>
           <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="modalApplyBtn" data-i18n="modalApplyBtn">
             Candidatar-se ↗
           </a>
@@ -1025,16 +1028,16 @@
       <div class="modal-header">
         <div>
           <span class="source-tag">Preview A4 · Fórmula XYZ · Simulador Multi-ATS · Salários</span>
-          <h3>Estúdio de Currículo e Carreira</h3>
+          <h3 data-i18n="studioTitle">Estúdio de Currículo e Carreira</h3>
         </div>
         <button type="button" class="modal-close" id="closeCareerCopilotBtn" aria-label="Fechar">✕</button>
       </div>
 
       <div class="modal-tabs" role="tablist">
-        <button type="button" class="modal-tab-btn active" data-studio-tab="a4">Visual A4</button>
-        <button type="button" class="modal-tab-btn" data-studio-tab="xyz">Quantizer XYZ</button>
-        <button type="button" class="modal-tab-btn" data-studio-tab="ats5">5 Motores ATS</button>
-        <button type="button" class="modal-tab-btn" data-studio-tab="salary">Salários e Cofre</button>
+        <button type="button" class="modal-tab-btn active" data-studio-tab="a4" data-i18n="studioTabA4">Visual A4</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="xyz" data-i18n="studioTabXyz">Quantizer XYZ</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="ats5" data-i18n="studioTabAts5">5 Motores ATS</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="salary" data-i18n="studioTabSalary">Salários e Cofre</button>
       </div>
 
       <div class="studio-body">
@@ -1134,9 +1137,9 @@
             <div class="studio-toolbar-row" style="justify-content:space-between;">
               <strong>Histórico de candidaturas adaptadas e backup local</strong>
               <div class="studio-toolbar-row">
-                <button type="button" class="btn btn-secondary btn-xs" id="exportWorkspaceBackupBtn">Exportar backup (.JSON)</button>
+                <button type="button" class="btn btn-secondary btn-xs" id="exportWorkspaceBackupBtn" data-i18n="backupExportBtn">Exportar backup (.JSON)</button>
                 <input type="file" id="importWorkspaceBackupInput" accept=".json,application/json" class="sr-only" />
-                <label for="importWorkspaceBackupInput" class="btn btn-secondary btn-xs" role="button" tabindex="0">Importar backup</label>
+                <label for="importWorkspaceBackupInput" class="btn btn-secondary btn-xs" role="button" tabindex="0" data-i18n="backupImportBtn">Importar backup</label>
                 <button type="button" class="btn btn-ghost btn-xs" id="refreshAppHistoryBtn">Atualizar</button>
               </div>
             </div>

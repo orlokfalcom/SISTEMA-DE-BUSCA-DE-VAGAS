@@ -1,3 +1,7 @@
 {
-  "preferred_language": "pt"
+  "preferred_language": "pt",
+  "sessions": {
+    "ac143a86624b18de21ad1d60a1460760": "en",
+    "ad51e1103b0b46efaeb05dc004bb10b6": "pt"
+  }
 }

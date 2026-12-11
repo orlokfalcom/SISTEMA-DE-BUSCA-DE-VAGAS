@@ -48,5 +48,19 @@
   "applyEditedResumeBtn": "✅ Appliquer le CV Modifié à la Recherche",
   "cardDetailsBtn": "Voir Détails",
   "cardApplyBtn": "Postuler ↗",
-  "cardTrackDefault": "Suivre..."
+  "cardTrackDefault": "Suivre...",
+  "studioTitle": "Studio CV et Carrière",
+  "studioTabA4": "Visuel A4",
+  "studioTabXyz": "Quantificateur XYZ",
+  "studioTabAts5": "5 Moteurs ATS",
+  "studioTabSalary": "Salaires et Coffre",
+  "adaptApplyBtn": "Adapter le CV et postuler",
+  "selectTop5Btn": "Sélectionner Top 5",
+  "backupExportBtn": "Exporter sauvegarde (.JSON)",
+  "backupImportBtn": "Importer sauvegarde",
+  "viewGrid": "Grille",
+  "viewList": "Liste",
+  "viewKanban": "Kanban",
+  "uploadTabFile": "Importer PDF / DOCX",
+  "uploadTabText": "Coller le texte"
 }
