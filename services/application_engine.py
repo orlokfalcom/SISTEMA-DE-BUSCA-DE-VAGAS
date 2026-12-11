@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import uuid
 from datetime import datetime
 from typing import Any
@@ -317,6 +318,7 @@ def prepare_batch_applications(
             salary_expectation=salary_expectation,
         )
         for j in (jobs or [])[:15]
+        if isinstance(j, dict)
     ]
     avg_after = int(round(sum(p["ats_coverage_after"] for p in packets) / len(packets))) if packets else 0
     return {
@@ -333,25 +335,36 @@ class ApplicationHistoryStore:
     def __init__(self, log_dir: str):
         self.log_dir = log_dir
         self.filepath = os.path.join(log_dir, "applications_history.jsonl")
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _safe_int(val: Any, default: int = 0) -> int:
+        try:
+            return int(val)
+        except (TypeError, ValueError):
+            return default
 
     def record_submission(self, record: dict[str, Any]) -> dict[str, Any]:
         os.makedirs(self.log_dir, exist_ok=True)
+        raw_skills = record.get("matched_skills")
+        matched_skills = [str(s) for s in raw_skills] if isinstance(raw_skills, list) else []
         entry = {
-            "application_id": record.get("packet_id") or f"app-{uuid.uuid4().hex[:10]}",
+            "application_id": str(record.get("packet_id") or f"app-{uuid.uuid4().hex[:10]}"),
             "job_id": str(record.get("job_id") or ""),
             "title": str(record.get("title") or "Vaga"),
             "company": str(record.get("company") or "Empresa"),
             "url": str(record.get("url") or ""),
-            "channel": str(record.get("channel") or "portal_assisted"),
+            "channel": str(record.get("channel") or record.get("submission_channel") or "portal_assisted"),
             "status": str(record.get("status") or "Candidatada"),
-            "ats_coverage_before": int(record.get("ats_coverage_before") or 0),
-            "ats_coverage_after": int(record.get("ats_coverage_after") or 0),
-            "matched_skills": list(record.get("matched_skills") or []),
+            "ats_coverage_before": self._safe_int(record.get("ats_coverage_before"), 0),
+            "ats_coverage_after": self._safe_int(record.get("ats_coverage_after"), 0),
+            "matched_skills": matched_skills,
             "resume_excerpt": str(record.get("tailored_resume_text") or "")[:400],
             "submitted_at": datetime.now().isoformat(timespec="seconds"),
         }
-        with open(self.filepath, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        with self._lock:
+            with open(self.filepath, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return entry
 
     def list_submissions(self, limit: int = 50) -> list[dict[str, Any]]:
@@ -359,11 +372,16 @@ class ApplicationHistoryStore:
             return []
         rows: list[dict[str, Any]] = []
         try:
-            with open(self.filepath, "r", encoding="utf-8") as fh:
-                for ln in fh:
-                    ln = ln.strip()
-                    if ln:
-                        rows.append(json.loads(ln))
-        except Exception:
+            with self._lock:
+                with open(self.filepath, "r", encoding="utf-8") as fh:
+                    for ln in fh:
+                        ln = ln.strip()
+                        if not ln:
+                            continue
+                        try:
+                            rows.append(json.loads(ln))
+                        except json.JSONDecodeError:
+                            continue
+        except OSError:
             return []
         return list(reversed(rows[-limit:]))

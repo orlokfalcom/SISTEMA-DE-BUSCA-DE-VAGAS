@@ -25,6 +25,11 @@ export function onLanguageChange(fn) {
 
 async function fetchJsonLocale(code, ns) {
   const url = new URL(`./locales/${code}/${ns}.json`, import.meta.url);
+  if (url.protocol === "file:") {
+    const fs = await import("node:fs/promises");
+    const raw = await fs.readFile(url, "utf-8");
+    return JSON.parse(raw);
+  }
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   return await resp.json();

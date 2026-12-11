@@ -413,7 +413,8 @@ export function renderVisualA4ResumeHtml(resumeText, { template = "executive_mod
 export function printVisualA4Resume(resumeText, options = {}) {
   const sheetHtml = renderVisualA4ResumeHtml(resumeText, options);
   const win = window.open("", "_blank", "width=900,height=1020");
-  if (!win) return;
+  if (!win) return false;
+  try { win.opener = null; } catch {}
   win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo A4 ATS — VagaPulse AI</title>
   <style>
     @page { size: A4; margin: 14mm; }
@@ -436,4 +437,5 @@ export function printVisualA4Resume(resumeText, options = {}) {
     li { margin-bottom: 3px; }
   </style></head><body>${sheetHtml}<script>window.onload=function(){window.print();};</script></body></html>`);
   win.document.close();
+  return true;
 }

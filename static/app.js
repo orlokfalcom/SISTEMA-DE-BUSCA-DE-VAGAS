@@ -1,4 +1,18 @@
 (() => {
+  function safeStorageJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  function safeStorageSet(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }
+
   const state = {
     profile: null,
     resumeTextSnippet: "",
@@ -9,8 +23,8 @@
     courses: [],
     sources: {},
     externalLinks: [],
-    tracker: JSON.parse(localStorage.getItem("vagamatch_tracker") || "{}"),
-    trackerDates: JSON.parse(localStorage.getItem("vagamatch_tracker_dates") || "{}"),
+    tracker: safeStorageJson("vagamatch_tracker", {}),
+    trackerDates: safeStorageJson("vagamatch_tracker_dates", {}),
     activeJob: null,
     viewMode: "grid",
     compareIds: [],
@@ -20,9 +34,9 @@
     batchSubmittedIds: new Set(),
     homeRawJobs: [],
     homeFilter: "all",
-    jobNotes: JSON.parse(localStorage.getItem("vagamatch_job_notes") || "{}"),
-    savedSearches: JSON.parse(localStorage.getItem("vagamatch_saved_searches") || "[]"),
-    vault: JSON.parse(localStorage.getItem("vagamatch_copilot_vault") || "{}"),
+    jobNotes: safeStorageJson("vagamatch_job_notes", {}),
+    savedSearches: safeStorageJson("vagamatch_saved_searches", []),
+    vault: safeStorageJson("vagamatch_copilot_vault", {}),
     a4Accent: "#4f46e5",
   };
 
@@ -273,8 +287,8 @@
   }
 
   function persistTracker() {
-    localStorage.setItem("vagamatch_tracker", JSON.stringify(state.tracker));
-    localStorage.setItem("vagamatch_tracker_dates", JSON.stringify(state.trackerDates));
+    safeStorageSet("vagamatch_tracker", state.tracker);
+    safeStorageSet("vagamatch_tracker_dates", state.trackerDates);
   }
 
   function setJobStatus(jobId, status) {
@@ -296,6 +310,16 @@
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;")
       .replaceAll("'", "&#39;");
+  }
+
+  function safeHttpUrl(url) {
+    const raw = String(url || "").trim();
+    if (!raw) return "#";
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+    } catch {}
+    return "#";
   }
 
   async function analyzeUpload({ file = null, useSample = false, rawTextOverride = null }) {
@@ -396,7 +420,7 @@
           }),
         });
         const data = await resp.json();
-        if (!resp.ok) return;
+        if (!resp.ok) throw new Error(data.error || `Erro HTTP ${resp.status}`);
 
         state.jobs = data.jobs || [];
         state.skillGaps = data.skill_gaps || [];
@@ -421,7 +445,8 @@
         renderJobs();
       } catch (err) {
         console.error(err);
-        if (resultsLiveStatus) resultsLiveStatus.textContent = "⚠️ Falha ao atualizar";
+        if (resultsLiveStatus) resultsLiveStatus.textContent = "Falha ao atualizar";
+        if (resultsSummary) resultsSummary.innerHTML = `<span style="color:var(--danger);">${escapeHtml(err.message || "Erro ao consultar vagas.")}</span>`;
       }
     };
 
@@ -451,7 +476,7 @@
     homeLiveGrid.innerHTML = subset
       .map(
         (j) => `
-        <a class="mini-job-card" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">
+        <a class="mini-job-card" href="${escapeHtml(safeHttpUrl(j.url))}" target="_blank" rel="noopener noreferrer">
           <div class="company-head-row">
             ${buildCompanyAvatarHtml(j.company, true)}
             <div style="min-width:0;flex:1;">
@@ -580,7 +605,7 @@
     coursesList.innerHTML = state.courses
       .map(
         (c) => `
-        <a class="course-card" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">
+        <a class="course-card" href="${escapeHtml(safeHttpUrl(c.url))}" target="_blank" rel="noopener noreferrer">
           <div class="course-top">
             <span class="course-skill-tag">${escapeHtml(c.target_skill)}</span>
             <span class="course-cost-tag">${escapeHtml(c.cost || "Gratuito")}</span>
@@ -597,7 +622,7 @@
     externalLinks.innerHTML = state.externalLinks
       .map(
         (link) => `
-        <a class="external-link-card" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">
+        <a class="external-link-card" href="${escapeHtml(safeHttpUrl(link.url))}" target="_blank" rel="noopener noreferrer">
           <span>${escapeHtml(link.portal)}</span>
           <span>↗</span>
         </a>`
@@ -815,7 +840,7 @@
               <div class="pill-list">${(j.missing_skills || []).slice(0, 5).map((s) => `<span class="pill missing">${escapeHtml(s)}</span>`).join("") || `<span class="pill matched">Zero lacunas!</span>`}</div>
             </div>
             <div class="studio-toolbar-row" style="margin-top:auto;">
-              <a href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-small" style="flex:1;">Candidatar-se ↗</a>
+              <a href="${escapeHtml(safeHttpUrl(j.url))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-small" style="flex:1;">Candidatar-se ↗</a>
             </div>
           </div>`;
       })
@@ -831,6 +856,7 @@
       if (sourceFilter?.value && sourceFilter.value !== "all") count++;
       if (minScoreFilter?.value && minScoreFilter.value !== "0") count++;
       if (trackerFilter?.value) count++;
+      if (excludeQueryInput?.value.trim()) count++;
       activeFilterCount.textContent = String(count);
       activeFilterCount.classList.toggle("hidden", count === 0);
     }
@@ -975,7 +1001,7 @@
                 <button type="button" class="btn btn-secondary btn-small" data-detail-id="${escapeHtml(job.id)}">
                   Ver Detalhes
                 </button>
-                <a class="btn btn-primary btn-small" href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">
+                <a class="btn btn-primary btn-small" href="${escapeHtml(safeHttpUrl(job.url))}" target="_blank" rel="noopener noreferrer">
                   Candidatar ↗
                 </a>
               </div>
@@ -1035,7 +1061,7 @@
     modalPitch.textContent = job.pitch_suggestion || "";
     copyPitchBtn.textContent = "Copiar Mensagem";
     modalStatusSelect.value = state.tracker[job.id] || "";
-    modalApplyBtn.href = job.url || "#";
+    modalApplyBtn.href = safeHttpUrl(job.url);
 
     // Reseta para aba Visão Geral
     document.querySelectorAll("[data-job-tab]").forEach((b) => b.classList.toggle("active", b.dataset.jobTab === "overview"));
@@ -1156,6 +1182,7 @@
             }),
           });
           const d = await r.json();
+          if (!state.activeJob || state.activeJob.id !== job.id) return;
           const ta = document.getElementById("modalCoverLetterText");
           if (ta && d.cover_letter) ta.value = d.cover_letter;
         } catch {}
@@ -1204,6 +1231,7 @@
       })
         .then((r) => r.json())
         .then((d) => {
+          if (!state.activeJob || state.activeJob.id !== job.id) return;
           const box = document.getElementById("flaskQaBankBox");
           if (!box || !Array.isArray(d.qa_bank)) return;
           box.innerHTML = d.qa_bank
@@ -1387,9 +1415,13 @@
 
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
+    e.stopPropagation();
     dropzone.classList.remove("dragover");
-    const file = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) analyzeUpload({ file });
+    globalDragDepth = 0;
+    globalDropOverlay?.classList.add("hidden");
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.name.toLowerCase().endsWith(".pdf")) analyzeUpload({ file });
+    else if (file) showToast("Envie um arquivo em formato .PDF para análise.");
   });
 
   newUploadBtn.addEventListener("click", () => {
@@ -1397,6 +1429,7 @@
     uploadSection.classList.remove("hidden");
     pdfInput.value = "";
     queryInput.value = "";
+    if (excludeQueryInput) excludeQueryInput.value = "";
     modalityFilter.value = "";
     jobSeniorityFilter.value = "";
     sourceFilter.value = "all";
@@ -1407,6 +1440,11 @@
     compareDescInput.value = "";
     compareResult.innerHTML = "";
     compareResult.classList.add("hidden");
+    state.compareIds = [];
+    state.applySelectedIds = [];
+    state.batchPackets = [];
+    renderCompareDock();
+    renderApplyBatchDock();
     clearError();
   });
 
@@ -1582,7 +1620,10 @@
   }
 
   async function openImproveModal() {
-    if (!state.profile || !state.resumeTextSnippet) return;
+    if (!state.profile || !state.resumeTextSnippet) {
+      showToast("Analise ou cole seu currículo primeiro para abrir o Editor ATS.");
+      return;
+    }
     improveModal.classList.remove("hidden");
     if (atsResumeEditor) {
       atsResumeEditor.value = state.resumeTextSnippet;
@@ -1611,7 +1652,11 @@
     if (!atsResumeEditor) return;
     const content = escapeHtml(atsResumeEditor.value).replaceAll("\n", "<br/>");
     const win = window.open("", "_blank", "width=850,height=950");
-    if (!win) return;
+    if (!win) {
+      showToast("Permita pop-ups no navegador para imprimir/salvar o PDF.");
+      return;
+    }
+    try { win.opener = null; } catch {}
     win.document.write(
       `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo Otimizado ATS</title>` +
       `<style>body{font-family:Arial,Helvetica,sans-serif;max-width:780px;margin:32px auto;padding:0 24px;line-height:1.5;color:#111827;font-size:13px;}@media print{body{margin:0;}}</style>` +
@@ -2204,6 +2249,7 @@
     { icon: "10", label: "Comparar currículo com vaga colada", cat: "ATS", run: () => compareModal?.classList.remove("hidden") },
     { icon: "11", label: "Visualizar em Pipeline Kanban", cat: "Visão", run: () => setViewMode("kanban") },
     { icon: "12", label: "Visualizar em Grade de vagas", cat: "Visão", run: () => setViewMode("grid") },
+    { icon: "12b", label: "Visualizar em Lista compacta", cat: "Visão", run: () => setViewMode("list") },
     { icon: "13", label: "Executar busca profunda", cat: "Busca", run: () => deepSearchBtn?.click() },
     { icon: "14", label: "Exportar vagas filtradas (.CSV)", cat: "Exportar", run: () => exportCsvBtn?.click() },
     { icon: "15", label: "Abrir Central de Segurança", cat: "Segurança", run: () => securityGuardBtn?.click() },
@@ -2306,19 +2352,23 @@
   }
 
   async function downloadBackendTailoredDoc(packet, fmt = "pdf") {
-    const r = await fetch("/api/applications/export-pdf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content_text: packet.tailored_resume_text,
-        filename: packet.filename_slug || "curriculo_adaptado",
-        format: fmt,
-      }),
-    });
-    if (r.ok) {
-      downloadBlob(await r.blob(), `${packet.filename_slug || "curriculo_adaptado"}.${fmt}`);
-    } else {
-      showToast("Erro ao exportar documento adaptado.");
+    try {
+      const r = await fetch("/api/applications/export-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content_text: packet.tailored_resume_text,
+          filename: packet.filename_slug || "curriculo_adaptado",
+          format: fmt,
+        }),
+      });
+      if (r.ok) {
+        downloadBlob(await r.blob(), `${packet.filename_slug || "curriculo_adaptado"}.${fmt}`);
+      } else {
+        showToast("Erro ao exportar documento adaptado.");
+      }
+    } catch {
+      showToast("Falha de rede ao exportar documento adaptado.");
     }
   }
 
@@ -2421,7 +2471,8 @@
       syncEdits();
       await downloadBackendTailoredDoc(p, "pdf");
       try { await navigator.clipboard.writeText(p.cover_letter); } catch {}
-      if (p.url) window.open(p.url, "_blank", "noopener,noreferrer");
+      const targetUrl = safeHttpUrl(p.url);
+      if (targetUrl !== "#") window.open(targetUrl, "_blank", "noopener,noreferrer");
       state.batchSubmittedIds.add(p.job_id);
       setJobStatus(p.job_id, "Candidatada");
       try {
@@ -2776,8 +2827,12 @@
     a4PrintPdfBtn.addEventListener("click", () => {
       const sheet = renderVisualA4Html(a4SourceEditor?.value || "", { template: a4TemplateSelect?.value, accent: state.a4Accent, density: a4DensitySelect?.value });
       const win = window.open("", "_blank", "width=900,height=1020");
-      if (!win) return;
-      win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo A4 ATS</title><style>@page{size:A4;margin:14mm;}body{margin:0;background:#fff;color:#111827;font-family:Inter,Segoe UI,Arial,sans-serif;}.a4-sheet{--a4-accent:${state.a4Accent};font-size:11pt;line-height:1.48;}.a4-sheet.tpl-classic_harvard{font-family:Georgia,serif;}.a4-header{border-bottom:2px solid var(--a4-accent);padding-bottom:10px;margin-bottom:14px;}.a4-name{margin:0 0 4px;font-size:19pt;}.a4-sub{font-size:9.5pt;color:#475569;}.a4-sec-title{font-size:10.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--a4-accent);border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:10px 0 6px;}.a4-role-line{font-weight:700;margin-top:6px;}ul{margin:4px 0 6px 18px;}</style></head><body>${sheet}<script>window.onload=function(){window.print();};</script></body></html>`);
+      if (!win) {
+        showToast("Permita pop-ups no navegador para salvar o currículo A4 em PDF.");
+        return;
+      }
+      try { win.opener = null; } catch {}
+      win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo A4 ATS</title><style>@page{size:A4;margin:14mm;}body{margin:0;background:#fff;color:#111827;font-family:Inter,Segoe UI,Arial,sans-serif;}.a4-sheet{--a4-accent:${escapeHtml(state.a4Accent)};font-size:11pt;line-height:1.48;}.a4-sheet.tpl-classic_harvard{font-family:Georgia,serif;}.a4-header{border-bottom:2px solid var(--a4-accent);padding-bottom:10px;margin-bottom:14px;}.a4-name{margin:0 0 4px;font-size:19pt;}.a4-sub{font-size:9.5pt;color:#475569;}.a4-sec-title{font-size:10.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--a4-accent);border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:10px 0 6px;}.a4-role-line{font-weight:700;margin-top:6px;}ul{margin:4px 0 6px 18px;}</style></head><body>${sheet}<script>window.onload=function(){window.print();};</script></body></html>`);
       win.document.close();
     });
   }
@@ -2791,17 +2846,29 @@
   }
   if (xyzQuantizeBtn) {
     xyzQuantizeBtn.addEventListener("click", async () => {
-      const r = await fetch("/api/copilot/quantize-bullet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bullet: xyzSingleInput?.value || "", lang: xyzLangSelect?.value || "pt" }) });
-      const d = await r.json();
-      if (d.result) renderXyzCards([d.result]);
+      const bullet = xyzSingleInput?.value?.trim() || "";
+      if (!bullet) { showToast("Digite um tópico para otimizar com a fórmula XYZ."); return; }
+      try {
+        const r = await fetch("/api/copilot/quantize-bullet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bullet, lang: xyzLangSelect?.value || "pt" }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Erro ao otimizar tópico.");
+        if (d.result) renderXyzCards([d.result]);
+      } catch (err) {
+        showToast(err.message || "Falha ao otimizar tópico.");
+      }
     });
   }
   if (xyzAuditResumeBtn) {
     xyzAuditResumeBtn.addEventListener("click", async () => {
       const txt = (a4SourceEditor?.value || state.resumeTextSnippet || FLASK_SAMPLE_TEXT).trim();
-      const r = await fetch("/api/copilot/quantize-bullet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: txt, lang: xyzLangSelect?.value || "pt" }) });
-      const d = await r.json();
-      if (Array.isArray(d.bullets)) renderXyzCards(d.bullets);
+      try {
+        const r = await fetch("/api/copilot/quantize-bullet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: txt, lang: xyzLangSelect?.value || "pt" }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Erro ao auditar currículo.");
+        if (Array.isArray(d.bullets)) renderXyzCards(d.bullets);
+      } catch (err) {
+        showToast(err.message || "Falha ao auditar tópicos do currículo.");
+      }
     });
   }
   if (xyzOutputList) {

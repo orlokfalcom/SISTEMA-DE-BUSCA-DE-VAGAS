@@ -204,12 +204,14 @@ def api_prepare_batch_applications():
     payload = request.get_json(silent=True) or {}
     resume_text = str(payload.get("resume_text") or "").strip()
     jobs = payload.get("jobs")
-    if not isinstance(jobs, list) or not jobs:
-        return jsonify({"error": "Selecione pelo menos 1 vaga para preparar candidaturas."}), 400
+    valid_jobs = [j for j in jobs if isinstance(j, dict)] if isinstance(jobs, list) else []
+    if not valid_jobs:
+        return jsonify({"error": "Selecione pelo menos 1 vaga válida para preparar candidaturas."}), 400
     if len(resume_text) < 20:
         return jsonify({"error": "Analise ou cole um currículo antes de adaptar candidaturas."}), 400
 
-    skills = [str(s).strip() for s in (payload.get("skills") or []) if str(s).strip()]
+    raw_skills = payload.get("skills")
+    skills = [str(s).strip() for s in raw_skills if str(s).strip()] if isinstance(raw_skills, list) else []
     seniority = str(payload.get("seniority") or "Pleno").strip()
     candidate_name = str(payload.get("candidate_name") or "").strip()
     salary_expectation = str(payload.get("salary_expectation") or "").strip()
@@ -218,7 +220,7 @@ def api_prepare_batch_applications():
         resume_text=resume_text,
         candidate_skills=skills,
         candidate_seniority=seniority,
-        jobs=jobs,
+        jobs=valid_jobs,
         candidate_name=candidate_name,
         salary_expectation=salary_expectation,
     )
@@ -334,9 +336,10 @@ def get_language_preference():
 @app.post("/api/preferences/language")
 def set_language_preference():
     import json as _json
+    import re as _re
     data = request.get_json(silent=True) or {}
     lang = str(data.get("preferred_language") or "").strip()
-    if not lang or len(lang) > 12:
+    if not lang or len(lang) > 12 or not _re.match(r"^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,4})?$", lang):
         return jsonify({"error": "Código de idioma inválido."}), 400
     os.makedirs(os.path.dirname(PREFS_FILE), exist_ok=True)
     prefs = _load_user_prefs()

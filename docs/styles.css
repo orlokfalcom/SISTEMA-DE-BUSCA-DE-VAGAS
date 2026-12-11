@@ -3392,6 +3392,10 @@ mark.match-hl {
   font-size: 0.67rem;
 }
 
+[data-theme="light"] .company-avatar {
+  filter: brightness(0.72) saturate(1.25);
+}
+
 /* Clickable Job Titles & Subtle Left Score Indicator Bar */
 .job-card {
   overflow: hidden;

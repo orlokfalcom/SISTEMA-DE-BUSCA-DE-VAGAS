@@ -127,6 +127,30 @@ class BatchApplicationEngineTestCase(unittest.TestCase):
         history = hist_resp.get_json()["history"]
         self.assertTrue(any(h["company"] == "Stone" for h in history))
 
+    def test_edge_cases_malformed_jobs_and_submission_channel_preserved(self):
+        bad_resp = self.client.post(
+            "/api/applications/prepare-batch",
+            json={"resume_text": SAMPLE_CV, "jobs": ["invalid-not-a-dict", 123]},
+        )
+        self.assertEqual(bad_resp.status_code, 400)
+
+        sub = self.client.post(
+            "/api/applications/submit",
+            json={
+                "job_id": "email-job-1",
+                "title": "Dev Python",
+                "company": "Acme",
+                "submission_channel": "email_and_portal",
+                "ats_coverage_before": "not-an-int",
+                "matched_skills": "Python",
+            },
+        )
+        self.assertEqual(sub.status_code, 200)
+        rec = sub.get_json()["record"]
+        self.assertEqual(rec["channel"], "email_and_portal")
+        self.assertEqual(rec["ats_coverage_before"], 0)
+        self.assertEqual(rec["matched_skills"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
