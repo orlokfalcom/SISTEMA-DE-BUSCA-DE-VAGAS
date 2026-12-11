@@ -59,11 +59,20 @@ async function empFetch(url, options = {}) {
 document.querySelectorAll("[data-emp-tab]").forEach((tabBtn) => {
   tabBtn.addEventListener("click", () => {
     const target = tabBtn.dataset.empTab;
-    document.querySelectorAll("[data-emp-tab]").forEach((b) => b.classList.toggle("btn-primary", b === tabBtn));
+    document.querySelectorAll("[data-emp-tab]").forEach((b) => {
+      b.classList.toggle("active", b === tabBtn);
+      b.classList.toggle("btn-primary", b === tabBtn && b.classList.contains("btn"));
+    });
     document.querySelectorAll("[data-emp-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.empPanel !== target));
     if (target === "tracker") refreshDashboard();
   });
 });
+
+if (empModal) {
+  empModal.addEventListener("click", (e) => {
+    if (e.target === empModal) empModal.classList.add("hidden");
+  });
+}
 
 if (empBtn && empModal) {
   empBtn.addEventListener("click", () => {
@@ -233,7 +242,15 @@ async function refreshDashboard() {
     if (r.ok) {
       const d = await r.json();
       const k = d.kpis;
-      kpiBox.innerHTML = `Oportunidades: <strong>${k.total_opportunities}</strong> · CVs Gerados: <strong>${k.cvs_generated}</strong> · Candidaturas: <strong>${k.applications_sent}</strong> · Entrevistas: <strong>${k.interviews}</strong> · Média ATS: <strong>${k.avg_ats_score}</strong> · Taxa Entrevista: <strong>${d.learning_insights.interview_rate_pct}%</strong>`;
+      kpiBox.innerHTML = `
+        <div class="metric-tile-grid">
+          <div class="metric-tile"><span>Oportunidades</span><strong>${k.total_opportunities}</strong></div>
+          <div class="metric-tile"><span>CVs Gerados</span><strong>${k.cvs_generated}</strong></div>
+          <div class="metric-tile"><span>Candidaturas</span><strong>${k.applications_sent}</strong></div>
+          <div class="metric-tile"><span>Entrevistas</span><strong>${k.interviews}</strong></div>
+          <div class="metric-tile"><span>Média ATS</span><strong>${k.avg_ats_score}</strong></div>
+          <div class="metric-tile"><span>Taxa Entrevista</span><strong>${d.learning_insights.interview_rate_pct}%</strong></div>
+        </div>`;
       listBox.innerHTML = (d.opportunities || []).map((o) => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid rgba(148,163,184,0.2);border-radius:8px;margin-bottom:6px;font-size:0.8rem;">
           <div><strong>${escHtml(o.title)}</strong> — ${escHtml(o.company)}<br/><span class="hint">Status: ${escHtml(o.status)}</span></div>

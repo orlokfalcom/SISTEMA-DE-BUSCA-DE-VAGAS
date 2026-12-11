@@ -147,6 +147,10 @@ function collectManualProfile() {
   };
 }
 
+function escHtmlLi(s) {
+  return String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
 function renderVersions(versions = []) {
   if (!liVersionsList) return;
   if (!versions.length) {
@@ -154,9 +158,9 @@ function renderVersions(versions = []) {
     return;
   }
   liVersionsList.innerHTML = versions.map((v) => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid rgba(148,163,184,0.2);border-radius:8px;margin-bottom:6px;font-size:0.8rem;">
-      <div><strong>${v.title}</strong><br/><span class="hint">${v.version_type} · ${v.created_by} · ${String(v.created_at || "").slice(0, 19)}</span></div>
-      <button type="button" class="btn btn-secondary btn-small" data-restore-id="${v.id}">Restaurar</button>
+    <div class="sec-incident-row" style="margin-bottom:6px;">
+      <div><strong>${escHtmlLi(v.title)}</strong><div class="hint">${escHtmlLi(v.version_type)} · ${escHtmlLi(v.created_by)} · ${escHtmlLi(String(v.created_at || "").slice(0, 19))}</div></div>
+      <button type="button" class="btn btn-secondary btn-xs" data-restore-id="${escHtmlLi(v.id)}">Restaurar</button>
     </div>
   `).join("");
   liVersionsList.querySelectorAll("[data-restore-id]").forEach((btn) => {
@@ -186,6 +190,9 @@ if (linkedinCvBtn && linkedinCvModal) {
 }
 if (closeLinkedinCvBtn && linkedinCvModal) {
   closeLinkedinCvBtn.addEventListener("click", () => linkedinCvModal.classList.add("hidden"));
+  linkedinCvModal.addEventListener("click", (e) => {
+    if (e.target === linkedinCvModal) linkedinCvModal.classList.add("hidden");
+  });
 }
 
 if (liLoadPdfBtn && liPdfFileInput) {

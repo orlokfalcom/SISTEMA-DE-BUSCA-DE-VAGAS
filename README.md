@@ -12,7 +12,14 @@ Plataforma web responsiva com processamento **100% privado no navegador** (módu
 - `docs/js/storage.js`, `docs/js/ats.js`, `docs/js/app.js` — Persistência local (`IndexedDB` / `localStorage`), editor ATS com debounce e renderização incremental (`IntersectionObserver`).
 - Documentação matemática e pesos default: [`docs/MATHEMATICS.md`](docs/MATHEMATICS.md).
 
-## Principais Recursos
+## Principais Recursos (VagaPulse AI 4.0 — Global Career Studio)
+- **Estúdio Visual A4 de Currículos ao Vivo** *(inspirado em Kickresume, Enhancv e Rezi)*: preview em papel A4 em tempo real com 4 templates ATS-safe (`Executive Modern`, `Silicon Valley Tech`, `Classic Harvard`, `Minimalist Clean`), paletas de cores, controle de densidade e exportação PDF A4 perfeita.
+- **Bullet Quantizer — Fórmula Google XYZ & STAR** *(inspirado em Enhancv e Rezi)*: audita tópicos passivos do currículo e reescreve no formato *"Alcançou [X], medido por [Y], executando [Z]"* com placeholders seguros `[X%]` (zero alucinação).
+- **Simulador de 5 Motores ATS Corporativos** *(inspirado em Jobscan)*: simula pontuação e diagnósticos individuais em **Workday**, **Greenhouse**, **Gupy**, **Lever** e **Taleo**.
+- **Gerador Coeso de Carta de Apresentação (Cover Letter)** *(inspirado em Kickresume e Teal)*: cria cartas sob medida por vaga com escolha de tom (`Executivo`, `Técnico`, `Entusiasmado`, `Formal`), extensão e idioma (`PT`, `EN`, `ES`).
+- **Application Copilot Vault, Q&A & Warm Referral Paths** *(inspirado em Simplify e Huntr)*: banco de respostas prontas em 1 clique por vaga, cofre local de links/pretensão, notas CRM por vaga no Kanban e buscas diretas para Tech Recruiters, Hiring Managers e pedidos de indicação.
+- **Inteligência Salarial (P25 / Mediana / P75) & Script de Negociação** *(inspirado em Levels.fyi)*: estimativas mensais em BRL e remoto internacional em USD com roteiro pronto para negociação.
+- **Busca Zero-Ruído com Exclusão Negativa & Buscas Salvas** *(inspirado em Hiring.cafe)*: exclua termos indesejados (`-PHP`, `-Presencial`), salve presets de busca e compare até 3 vagas lado a lado com pipeline visual Kanban e tema Claro/Escuro.
 - **Busca Profunda Multi-Fonte (Empresas + Portais):**
   - **Páginas de Carreiras Diretas (Brasil):** Nubank, Stone, VTEX, QuintoAndar, EBANX, Wellhub (Gympass), Brex e Bosch Brasil.
   - **Páginas de Carreiras Diretas (Globais):** OpenAI, Cloudflare, GitLab, Elastic, Datadog, MongoDB, Canonical, Okta, Zscaler, Databricks, Notion, Supabase e Vanta.

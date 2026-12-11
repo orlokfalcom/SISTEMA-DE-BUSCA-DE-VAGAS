@@ -807,36 +807,38 @@ def build_ats_improvement_plan(
     }
 
 
-def parse_resume_pdf(file_stream: BinaryIO, filename: str = "curriculo.pdf") -> ResumeProfile:
-    """Pipeline completo de leitura, extração e auditoria ATS do currículo em PDF."""
-    raw_text, pages = extract_text_from_pdf(file_stream)
-    if not raw_text:
+def parse_resume_text(raw_text: str, filename: str = "curriculo_texto.txt", pages: int | None = None) -> ResumeProfile:
+    """Pipeline completo de extração e auditoria ATS a partir de texto bruto de currículo."""
+    cleaned = str(raw_text or "").strip()
+    if len(cleaned) < 25:
         raise ValueError(
-            "Não foi possível extrair texto deste PDF. Verifique se o arquivo não é apenas uma imagem escaneada."
+            "Cole um currículo com pelo menos 25 caracteres para que o motor ATS consiga extrair seu perfil."
         )
 
-    skills = extract_skills(raw_text)
-    years = estimate_experience_years(raw_text)
-    seniority = detect_seniority(raw_text, years)
-    roles = suggest_roles(skills, raw_text)
-    languages = detect_languages(raw_text)
-    education = detect_education(raw_text)
-    country = detect_country(raw_text)
+    word_count = len(cleaned.split())
+    estimated_pages = max(1, min(6, round(word_count / 420) or 1)) if pages is None else max(1, int(pages))
 
-    email_match = re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", raw_text)
-    phone_match = re.search(r"(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})[-.\s]?\d{4}", raw_text)
-    linkedin_match = re.search(r"(?:https?://)?(?:www\.)?linkedin\.com/in/[a-zA-Z0-9\-_%]+", raw_text, flags=re.IGNORECASE)
-    github_match = re.search(r"(?:https?://)?(?:www\.)?github\.com/[a-zA-Z0-9\-_]+", raw_text, flags=re.IGNORECASE)
+    skills = extract_skills(cleaned)
+    years = estimate_experience_years(cleaned)
+    seniority = detect_seniority(cleaned, years)
+    roles = suggest_roles(skills, cleaned)
+    languages = detect_languages(cleaned)
+    education = detect_education(cleaned)
+    country = detect_country(cleaned)
+
+    email_match = re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", cleaned)
+    phone_match = re.search(r"(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})[-.\s]?\d{4}", cleaned)
+    linkedin_match = re.search(r"(?:https?://)?(?:www\.)?linkedin\.com/in/[a-zA-Z0-9\-_%]+", cleaned, flags=re.IGNORECASE)
+    github_match = re.search(r"(?:https?://)?(?:www\.)?github\.com/[a-zA-Z0-9\-_]+", cleaned, flags=re.IGNORECASE)
 
     email = email_match.group(0) if email_match else None
     phone = phone_match.group(0).strip() if phone_match else None
     linkedin = linkedin_match.group(0) if linkedin_match else None
     github = github_match.group(0) if github_match else None
 
-    word_count = len(raw_text.split())
     ats_audit = evaluate_ats_readiness(
-        raw_text=raw_text,
-        pages=pages,
+        raw_text=cleaned,
+        pages=estimated_pages,
         word_count=word_count,
         skills=skills,
         email=email,
@@ -845,15 +847,15 @@ def parse_resume_pdf(file_stream: BinaryIO, filename: str = "curriculo.pdf") -> 
         github=github,
     )
 
-    clean_excerpt = re.sub(r"\s+", " ", raw_text).strip()[:320]
-    if len(raw_text) > 320:
+    clean_excerpt = re.sub(r"\s+", " ", cleaned).strip()[:320]
+    if len(cleaned) > 320:
         clean_excerpt += "..."
 
     return ResumeProfile(
         filename=filename,
-        char_count=len(raw_text),
+        char_count=len(cleaned),
         word_count=word_count,
-        pages=pages,
+        pages=estimated_pages,
         skills=skills,
         suggested_roles=roles,
         seniority=seniority,
@@ -867,8 +869,18 @@ def parse_resume_pdf(file_stream: BinaryIO, filename: str = "curriculo.pdf") -> 
         country=country,
         ats_audit=ats_audit,
         summary_excerpt=clean_excerpt,
-        raw_text=raw_text,
+        raw_text=cleaned,
     )
+
+
+def parse_resume_pdf(file_stream: BinaryIO, filename: str = "curriculo.pdf") -> ResumeProfile:
+    """Pipeline completo de leitura, extração e auditoria ATS do currículo em PDF."""
+    raw_text, pages = extract_text_from_pdf(file_stream)
+    if not raw_text:
+        raise ValueError(
+            "Não foi possível extrair texto deste PDF. Verifique se o arquivo não é apenas uma imagem escaneada."
+        )
+    return parse_resume_text(raw_text, filename=filename, pages=pages)
 
 
 def generate_sample_resume_pdf() -> bytes:

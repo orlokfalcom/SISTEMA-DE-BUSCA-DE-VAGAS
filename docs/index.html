@@ -25,9 +25,10 @@
 
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
+
   <nav class="topbar">
     <div class="topbar-inner">
-      <div class="brand-lockup">
+      <a href="#uploadSection" class="brand-lockup" id="brandHomeLink">
         <span class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -37,15 +38,26 @@
           </svg>
         </span>
         <strong>VagaPulse <span class="accent">AI</span></strong>
-        <span class="brand-tag">Career Intelligence</span>
-      </div>
-      <div class="topbar-meta">
+        <span class="brand-tag">Career Intelligence 4.0</span>
+      </a>
+
+      <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"
+        aria-expanded="false">☰</button>
+
+      <div class="topbar-meta" id="topbarMeta">
         <a href="#featuresSection" class="topbar-link" data-i18n="navFeatures">Recursos</a>
         <a href="#liveFeedSection" class="topbar-link" data-i18n="navLiveFeed">Vagas ao Vivo</a>
+
+        <button type="button" class="cmd-trigger-btn" id="cmdPaletteBtn" title="Abrir Paleta de Comandos (Ctrl+K)">
+          <span>⌘ Comandos</span>
+          <span class="kbd-badge">Ctrl K</span>
+        </button>
+
         <div class="lang-picker-wrap" id="langPickerWrap">
-          <!-- <button type="button" class="select-input lang-picker-btn" id="langPickerBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Selecionar idioma">
-            🇧🇷 Português (PT) ▾
-          </button>-->
+          <button type="button" class="select-input lang-picker-btn" id="langPickerBtn" aria-haspopup="listbox"
+            aria-expanded="false" aria-label="Selecionar idioma">
+            🇧🇷 Português ▾
+          </button>
           <div class="lang-picker-popover hidden" id="langPickerPopover" role="dialog" aria-label="Pesquisar idioma">
             <input type="search" id="langSearchInput" class="text-input lang-search-input"
               placeholder="Buscar idioma ou código (ex: ja, ar, Deutsch)..." aria-label="Buscar idioma" />
@@ -59,21 +71,40 @@
             <option value="ja">🇯🇵 日本語 (JA)</option>
           </select>
         </div>
-        <button type="button" class="topbar-status" id="employabilityBtn"
-          title="Inteligência de Empregabilidade AI (Simulador ATS, Skills Gap, Versões e Tracker)" style="cursor:pointer;">🧠 Empregabilidade AI</button>
-        <button type="button" class="topbar-status" id="linkedinCvBtn"
-          title="Carregar Perfil em PDF e Construtor Inteligente de Currículos" style="cursor:pointer;"> linkedin &amp;
-          CV Builder</button>
-        <button type="button" class="topbar-status" id="securityGuardBtn"
-          title="IA Autônoma de Segurança — Clique para baixar o relatório de incidentes" style="cursor:pointer;">🛡️ IA
-          Guard: Ativo (0)</button>
-        <span class="topbar-status"><span class="pulse-dot"></span> <span data-i18n="navPrivacyBadge">100% no
-            Navegador</span></span>
+
+        <button type="button" class="topbar-status topbar-accent" id="careerCopilotBtn"
+          title="Visual A4 Resume Studio, Bullet Quantizer XYZ, 5 Motores ATS (Workday/Gupy/Greenhouse) &amp; Salários">
+          🚀 Career Studio 4.0
+        </button>
+
+        <button type="button" class="topbar-status topbar-accent" id="employabilityBtn"
+          title="Inteligência de Empregabilidade AI (Simulador ATS, Skills Gap, Versões e Tracker)">
+          🧠 Empregabilidade AI
+        </button>
+
+        <button type="button" class="topbar-status topbar-accent" id="linkedinCvBtn"
+          title="Carregar Perfil em PDF e Construtor Inteligente de Currículos">
+          📄 LinkedIn &amp; CV Builder
+        </button>
+
+        <button type="button" class="topbar-status topbar-guard" id="securityGuardBtn"
+          title="Central de Segurança AI — Clique para inspecionar incidentes e auditoria">
+          🛡️ IA Guard: Ativo (0)
+        </button>
+
+        <span class="topbar-status topbar-live-badge">
+          <span class="pulse-dot"></span>
+          <span data-i18n="navPrivacyBadge">100% no Navegador</span>
+        </span>
+
+        <button type="button" class="icon-btn" id="themeToggleBtn" title="Alternar tema Claro / Escuro"
+          aria-label="Alternar tema Claro / Escuro">☀️</button>
       </div>
     </div>
   </nav>
+
   <div class="app-shell">
-    <!-- Seção Inicial (Landing + Upload) -->
+    <!-- Seção Inicial (Landing + Upload Studio Dual-Mode) -->
     <section class="landing-shell" id="uploadSection">
       <div class="hero-split">
         <div class="hero-copy">
@@ -84,8 +115,8 @@
           <h1 data-i18n="heroTitle">Transforme seu currículo em <span class="accent-gradient">oportunidades reais</span>
             de alto impacto.</h1>
           <p class="hero-subtitle" data-i18n="heroSubtitle">
-            Envie seu PDF para varrer vagas em tempo real, diagnosticar e editar seu currículo para sistemas ATS e
-            receber trilhas de cursos recomendados — tudo com privacidade local.
+            Envie seu PDF ou cole o texto do currículo para varrer vagas em tempo real, diagnosticar e editar para
+            sistemas ATS, detectar vagas falsas e gerenciar suas candidaturas em Kanban — tudo com privacidade local.
           </p>
 
           <div class="hero-kpis">
@@ -109,31 +140,54 @@
         </div>
 
         <div class="upload-panel">
-          <div class="dropzone" id="dropzone" tabindex="0" role="button"
-            aria-label="Selecionar ou arrastar arquivo PDF">
-            <div class="dropzone-icon-wrap" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="12" y1="18" x2="12" y2="12" />
-                <polyline points="9 15 12 12 15 15" />
-              </svg>
+          <div class="upload-studio-card">
+            <div class="upload-mode-tabs" role="tablist" aria-label="Modo de envio do currículo">
+              <button type="button" class="upload-mode-tab active" data-upload-mode="pdf" role="tab"
+                aria-selected="true">📄 Enviar Currículo PDF</button>
+              <button type="button" class="upload-mode-tab" data-upload-mode="text" role="tab"
+                aria-selected="false">📝 Colar Texto do Currículo</button>
             </div>
-            <h2 data-i18n="dropTitle">Envie seu currículo em PDF</h2>
-            <p data-i18n="dropSubtitle">Arraste e solte aqui ou clique para selecionar (processamento local)</p>
-            <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden />
-            <div class="upload-actions">
-              <button type="button" class="btn btn-primary btn-glow" id="chooseFileBtn"
-                data-i18n="chooseFileBtn">Analisar Meu Currículo PDF</button>
-              <button type="button" class="btn btn-secondary hidden" id="sampleBtn">Testar com Exemplo</button>
-              <button type="button" class="btn btn-ghost hidden" id="downloadSampleBtn">Baixar PDF Exemplo</button>
+
+            <div id="pdfUploadPane">
+              <div class="dropzone" id="dropzone" tabindex="0" role="button"
+                aria-label="Selecionar ou arrastar arquivo PDF">
+                <div class="dropzone-icon-wrap" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="12" y1="18" x2="12" y2="12" />
+                    <polyline points="9 15 12 12 15 15" />
+                  </svg>
+                </div>
+                <h2 data-i18n="dropTitle">Envie seu currículo em PDF</h2>
+                <p data-i18n="dropSubtitle">Arraste e solte aqui ou clique para selecionar (processamento local)</p>
+                <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden />
+                <div class="upload-actions">
+                  <button type="button" class="btn btn-primary btn-glow" id="chooseFileBtn"
+                    data-i18n="chooseFileBtn">Analisar Meu Currículo PDF</button>
+                  <button type="button" class="btn btn-secondary btn-small" id="sampleBtn">⚡ Testar com Exemplo</button>
+                  <button type="button" class="btn btn-ghost btn-small" id="downloadSampleBtn">⬇ PDF Exemplo</button>
+                </div>
+              </div>
             </div>
+
+            <div id="textUploadPane" class="paste-resume-pane hidden">
+              <textarea id="pasteResumeInput" class="textarea-input paste-resume-textarea"
+                placeholder="Cole aqui o texto completo do seu currículo (Resumo, Experiências, Habilidades, Formação, Contatos)..."></textarea>
+              <div class="studio-toolbar-row">
+                <button type="button" class="btn btn-primary btn-glow" id="analyzePastedTextBtn">🚀 Analisar Texto &amp;
+                  Buscar Vagas</button>
+                <button type="button" class="btn btn-secondary btn-small" id="fillSampleTextBtn">✨ Preencher
+                  Exemplo</button>
+              </div>
+            </div>
+
             <div class="upload-options">
               <label class="checkbox-label">
                 <input type="checkbox" id="includeLiveCheck" checked />
                 <span data-i18n="includeLiveLabel">Incluir vagas ao vivo da internet (Remotive, Arbeitnow, Jobicy,
-                  RemoteOK e GitHub BR)</span>
+                  RemoteOK, Himalayas e GitHub BR)</span>
               </label>
               <label class="checkbox-label">
                 <input type="checkbox" id="deepSearchCheck" checked />
@@ -146,7 +200,7 @@
           <div class="status-banner hidden" id="statusBanner"></div>
           <div class="loader hidden" id="loader">
             <div class="spinner"></div>
-            <span data-i18n="loaderText">Lendo seu PDF, auditando qualidade ATS e executando busca profunda na
+            <span data-i18n="loaderText">Lendo seu currículo, auditando qualidade ATS e executando busca profunda na
               internet...</span>
           </div>
         </div>
@@ -156,7 +210,7 @@
       <div class="trust-strip">
         <span class="trust-label" data-i18n="trustLabel">Portais integrados &amp; busca direta em carreiras</span>
         <div class="trust-logos">
-          <span>Remotive</span><span>Jobicy</span><span>Arbeitnow</span><span>RemoteOK</span><span>GitHub
+          <span>Remotive</span><span>Jobicy</span><span>Arbeitnow</span><span>RemoteOK</span><span>Himalayas</span><span>GitHub
             BR</span><span>LinkedIn</span><span>Gupy</span><span>Catho</span><span>Glassdoor</span><span>Indeed</span><span>Wellfound</span>
         </div>
       </div>
@@ -172,9 +226,9 @@
             </svg>
           </div>
           <div>
-            <strong data-i18n="feat1Title">Busca Profunda Multi-Fonte</strong>
-            <p data-i18n="feat1Desc">Varredura paralela em APIs abertas com prioridade geográfica para o seu país e
-              links diretos para 14 portais.</p>
+            <strong data-i18n="feat1Title">Busca Profunda &amp; Antifraude 2.0</strong>
+            <p data-i18n="feat1Desc">Varredura paralela em APIs abertas e ATS diretos com escudo antifraude, detecção de
+              ghost jobs e prioridade geográfica.</p>
           </div>
         </div>
         <div class="feature-item">
@@ -185,9 +239,9 @@
             </svg>
           </div>
           <div>
-            <strong data-i18n="feat2Title">Editor de Currículo ATS ao Vivo</strong>
-            <p data-i18n="feat2Desc">Corrija placeholders, métricas e formatação em tela dividida com score recalculado
-              em tempo real e exportação PDF.</p>
+            <strong data-i18n="feat2Title">Editor ATS &amp; Smart CV Builder</strong>
+            <p data-i18n="feat2Desc">Corrija métricas, formatação e adapte o currículo para cada vaga em tempo real com
+              exportação PDF, DOCX e TXT.</p>
           </div>
         </div>
         <div class="feature-item">
@@ -197,9 +251,9 @@
             </svg>
           </div>
           <div>
-            <strong data-i18n="feat3Title">Matching Explicável TF-IDF</strong>
-            <p data-i18n="feat3Desc">Pontuação transparente por habilidades exatas, ecossistema relacionado, semântica
-              textual e aderência de senioridade.</p>
+            <strong data-i18n="feat3Title">Matching Híbrido + Pesos Calibráveis</strong>
+            <p data-i18n="feat3Desc">Skills exatas, grafo de competências, MiniLM/BM25, ajuste de pesos por sliders e
+              comparador lado a lado de até 3 vagas.</p>
           </div>
         </div>
         <div class="feature-item">
@@ -210,14 +264,14 @@
             </svg>
           </div>
           <div>
-            <strong data-i18n="feat4Title">Skill Gap &amp; Trilhas de Cursos</strong>
-            <p data-i18n="feat4Desc">Identifica automaticamente competências mais pedidas pelo mercado e recomenda
-              cursos gratuitos para elevar seu perfil.</p>
+            <strong data-i18n="feat4Title">Kanban, Skill Gap &amp; Entrevista STAR</strong>
+            <p data-i18n="feat4Desc">Pipeline visual de candidaturas, lacunas de mercado, cursos gratuitos e roteiro
+              personalizado de entrevista para cada vaga.</p>
           </div>
         </div>
       </div>
 
-      <!-- Feed Automático de Vagas Recentes ao Abrir a Página -->
+      <!-- Feed Automático de Vagas Recentes -->
       <div class="live-feed-card" id="liveFeedSection">
         <div class="live-feed-header">
           <div>
@@ -227,19 +281,32 @@
           <div class="live-feed-controls">
             <span class="live-status-pill" id="homeLiveStatus" data-i18n="homeLiveLoading">Carregando vagas...</span>
             <button type="button" class="btn btn-secondary btn-small" id="homeRefreshBtn"
-              data-i18n="homeRefreshBtn">Atualizar Agora</button>
+              data-i18n="homeRefreshBtn">🔄 Atualizar Agora</button>
           </div>
         </div>
-        <div class="live-feed-grid" id="homeLiveGrid"></div>
+        <div class="home-feed-chips" id="homeFeedChips">
+          <button type="button" class="quick-chip active" data-home-filter="all">Todas</button>
+          <button type="button" class="quick-chip" data-home-filter="remote">🏠 Remoto</button>
+          <button type="button" class="quick-chip" data-home-filter="brazil">🇧🇷 Brasil</button>
+          <button type="button" class="quick-chip" data-home-filter="tech">💻 Tech &amp; IA</button>
+        </div>
+        <div class="live-feed-grid" id="homeLiveGrid">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
       </div>
     </section>
 
-    <!-- Painel de Resultados -->
+    <!-- Painel de Resultados (Executive Workspace) -->
     <main class="results-layout hidden" id="resultsSection">
       <aside class="profile-panel">
         <div class="panel-header">
           <h3 data-i18n="profileTitle">Perfil Extraído</h3>
-          <button type="button" class="btn-link" id="newUploadBtn" data-i18n="newUploadBtn">Trocar PDF</button>
+          <button type="button" class="btn-link" id="newUploadBtn" data-i18n="newUploadBtn">Trocar Currículo</button>
         </div>
 
         <div class="file-meta" id="fileMeta"></div>
@@ -258,7 +325,7 @@
           </div>
           <ul class="ats-checks" id="atsChecks"></ul>
           <button type="button" class="btn btn-primary btn-small" id="openImproveBtn" data-i18n="openImproveBtn"
-            style="width:100%;margin-top:10px;">
+            style="width:100%;margin-top:12px;">
             ✨ Aprimorar Currículo (ATS)
           </button>
         </div>
@@ -302,16 +369,14 @@
         <!-- Skill Gap de Mercado -->
         <div class="profile-block" id="skillGapBlock">
           <span class="meta-label" data-i18n="skillGapLabel">Skill Gap (Mais Pedidas nas Top Vagas)</span>
-          <p class="helper-text" data-i18n="skillGapHelper">Clique em uma skill para adicioná-la se você já a domina:
-          </p>
+          <p class="helper-text" data-i18n="skillGapHelper">Clique em uma skill para adicioná-la se você já a domina:</p>
           <div class="gap-list" id="skillGapList"></div>
         </div>
 
         <!-- Cursos Recomendados -->
         <div class="profile-block" id="coursesBlock">
           <span class="meta-label" data-i18n="coursesLabel">🎓 Cursos Recomendados para Aprimorar o Currículo</span>
-          <p class="helper-text" data-i18n="coursesHelper">Sugestões práticas para fechar lacunas e elevar seu match:
-          </p>
+          <p class="helper-text" data-i18n="coursesHelper">Sugestões práticas para fechar lacunas e elevar seu match:</p>
           <div class="course-list" id="coursesList"></div>
         </div>
 
@@ -328,172 +393,172 @@
 
       <!-- Coluna Principal -->
       <section class="jobs-column">
+        <!-- Executive KPI Strip -->
+        <div class="exec-kpi-strip" id="execKpiStrip"></div>
+
+        <!-- Toolbar Superior -->
         <div class="toolbar-top">
           <div class="live-sync-group">
             <span class="live-status-pill" id="resultsLiveStatus">🟢 Atualizado agora</span>
-            <label class="checkbox-label" style="font-size:0.78rem;">
+            <label class="checkbox-label">
               <input type="checkbox" id="autoRefreshCheck" checked />
               <span data-i18n="autoRefreshLabel">Auto-atualizar (5 min)</span>
             </label>
             <button type="button" class="btn btn-ghost btn-small" id="manualRefreshBtn" data-i18n="manualRefreshBtn"
-              title="Buscar novas vagas agora ignorando cache">
-              🔄 Atualizar
-            </button>
+              title="Buscar novas vagas agora ignorando cache">🔄 Atualizar</button>
           </div>
           <button type="button" class="btn btn-primary btn-small" id="deepSearchBtn" data-i18n="deepSearchBtn">
-            🌐 Executar Busca Profunda na Internet
+            🌐 Busca Profunda
           </button>
           <button type="button" class="btn btn-primary btn-small" id="openImproveTopBtn" data-i18n="openImproveTopBtn">
-            ✨ Aprimorar Currículo (ATS)
+            ✨ Editor ATS
           </button>
           <button type="button" class="btn btn-secondary btn-small" id="openCompareBtn" data-i18n="openCompareBtn">
-            ⚡ Comparar com Vaga Colada (ATS)
+            ⚡ Simulador Vaga Colada
+          </button>
+          <button type="button" class="btn btn-secondary btn-small" id="openWeightTunerBtn"
+            title="Calibrar pesos do algoritmo de matching em tempo real">
+            🎛️ Pesos IA
           </button>
           <button type="button" class="btn btn-secondary btn-small" id="exportCsvBtn" data-i18n="exportCsvBtn">
-            ⬇ Exportar Vagas (CSV)
+            ⬇ CSV
           </button>
           <button type="button" class="btn btn-ghost btn-small" id="resetWeightsBtn"
-            title="Restaurar pesos padrão do ranking" data-i18n="resetWeightsBtn">
-            ↺ Pesos Padrão
-          </button>
+            title="Restaurar pesos padrão do ranking" data-i18n="resetWeightsBtn">↺ Reset</button>
         </div>
 
-        <div class="filters-bar">
-          <input type="text" id="queryInput" class="text-input search-input" data-i18n-placeholder="queryPlaceholder"
-            placeholder="Filtrar por cargo, empresa, cidade ou tecnologia..." />
-          <select id="modalityFilter" class="select-input">
-            <option value="" data-i18n="allModalities">Todas modalidades</option>
-            <option value="Remoto" data-i18n="modRemote">Remoto</option>
-            <option value="Híbrido" data-i18n="modHybrid">Híbrido</option>
-            <option value="Presencial" data-i18n="modOnsite">Presencial</option>
-          </select>
-          <select id="jobSeniorityFilter" class="select-input">
-            <option value="" data-i18n="allSeniorities">Todas senioridades</option>
-            <option value="Estágio" data-i18n="senIntern">Estágio</option>
-            <option value="Júnior" data-i18n="senJunior">Júnior</option>
-            <option value="Pleno" data-i18n="senMid">Pleno</option>
-            <option value="Sênior" data-i18n="senSenior">Sênior</option>
-            <option value="Especialista" data-i18n="senSpec">Especialista</option>
-          </select>
-          <select id="languageFilter" class="select-input">
-            <option value="" data-i18n="allLanguages">Todos idiomas</option>
-            <option value="pt">🇧🇷 Português (PT)</option>
-            <option value="en">🇺🇸 English (EN)</option>
-            <option value="fr">🇫🇷 Français (FR)</option>
-            <option value="es">🇪🇸 Español (ES)</option>
-            <option value="ja">🇯🇵 日本語 (JA)</option>
-            <option value="de">🇩🇪 Deutsch (DE)</option>
-            <option value="it">🇮🇹 Italiano (IT)</option>
-            <option value="zh-CN">🇨🇳 中文简体 (ZH)</option>
-            <option value="zh-TW">🇹🇼 中文繁體 (ZH-TW)</option>
-            <option value="ko">🇰🇷 한국어 (KO)</option>
-            <option value="ru">🇷🇺 Русский (RU)</option>
-            <option value="ar">🇸🇦 العربية (AR)</option>
-            <option value="hi">🇮🇳 हिन्दी (HI)</option>
-            <option value="nl">🇳🇱 Nederlands (NL)</option>
-            <option value="pl">🇵🇱 Polski (PL)</option>
-            <option value="tr">🇹🇷 Türkçe (TR)</option>
-            <option value="uk">🇺🇦 Українська (UK)</option>
-            <option value="sv">🇸🇪 Svenska (SV)</option>
-            <option value="no">🇳🇴 Norsk (NO)</option>
-            <option value="da">🇩🇰 Dansk (DA)</option>
-            <option value="fi">🇫🇮 Suomi (FI)</option>
-            <option value="cs">Čeština (CS)</option>
-            <option value="el">Ελληνικά (EL)</option>
-            <option value="he">עברית (HE)</option>
-            <option value="th">ไทย (TH)</option>
-            <option value="vi">Tiếng Việt (VI)</option>
-            <option value="id">Bahasa Indonesia (ID)</option>
-            <option value="ms">Bahasa Melayu (MS)</option>
-            <option value="ro">Română (RO)</option>
-            <option value="hu">Magyar (HU)</option>
-            <option value="bg">Български (BG)</option>
-            <option value="hr">Hrvatski (HR)</option>
-            <option value="sk">Slovenčina (SK)</option>
-            <option value="sl">Slovenščina (SL)</option>
-            <option value="lt">Lietuvių (LT)</option>
-            <option value="lv">Latviešu (LV)</option>
-            <option value="et">Eesti (ET)</option>
-            <option value="ca">Català (CA)</option>
-            <option value="gl">Galego (GL)</option>
-            <option value="eu">Euskara (EU)</option>
-            <option value="af">Afrikaans (AF)</option>
-            <option value="sw">Kiswahili (SW)</option>
-            <option value="tl">Tagalog (TL)</option>
-            <option value="fa">فارسی (FA)</option>
-            <option value="ur">اردو (UR)</option>
-            <option value="bn">বাংলা (BN)</option>
-            <option value="ta">தமிழ் (TA)</option>
-            <option value="te">తెలుగు (TE)</option>
-            <option value="mr">मराठी (MR)</option>
-            <option value="pa">ਪੰਜਾਬੀ (PA)</option>
-          </select>
-          <select id="sectorFilter" class="select-input">
-            <option value="" data-i18n="allSectors">Todas áreas/setores</option>
-            <option value="Cibersegurança" data-i18n="secCyber">Cibersegurança</option>
-            <option value="Dados & IA" data-i18n="secData">Dados &amp; IA</option>
-            <option value="Engenharia de Software" data-i18n="secEng">Engenharia de Software</option>
-            <option value="DevOps & Cloud" data-i18n="secDevops">DevOps &amp; Cloud</option>
-            <option value="QA & Qualidade" data-i18n="secQa">QA &amp; Qualidade</option>
-            <option value="Produto & Design" data-i18n="secProd">Produto &amp; Design</option>
-            <option value="Negócios & Operações" data-i18n="secBiz">Negócios &amp; Operações</option>
-          </select>
-          <input type="text" id="locationFilter" class="text-input" style="min-width:140px;"
-            data-i18n-placeholder="locationPlaceholder" placeholder="Localização (ex: Brasil, SP)..." />
-          <select id="sourceFilter" class="select-input">
-            <option value="all" data-i18n="allSources">Todas as fontes</option>
-            <option value="local" data-i18n="srcLocal">Somente Base Brasil</option>
-            <option value="live" data-i18n="srcLive">Somente APIs Ao Vivo</option>
-          </select>
-          <select id="minScoreFilter" class="select-input">
-            <option value="0" data-i18n="allScores">Qualquer match</option>
-            <option value="60" data-i18n="scoreMidHigh">Média + Alta (≥ 60%)</option>
-            <option value="80" data-i18n="scoreHighOnly">Somente Alta (≥ 80%)</option>
-          </select>
-          <select id="fraudFilter" class="select-input" title="Filtro anti-golpes e vagas falsas">
-            <option value="hide_scam" data-i18n="fraudHideScam">🛡️ Ocultar vagas falsas</option>
-            <option value="verified_only" data-i18n="fraudVerifiedOnly">🛡️ Somente verificadas</option>
-            <option value="all" data-i18n="fraudShowAll">Mostrar todas (incl. suspeitas)</option>
-          </select>
-          <select id="recencyFilter" class="select-input" title="Filtrar vagas por data de publicação">
-            <option value="" data-i18n="recencyAll">Qualquer data</option>
-            <option value="48h" data-i18n="recency48h">⚡ Últimas 48h</option>
-            <option value="7d" data-i18n="recency7d">🕒 Últimos 7 dias</option>
-            <option value="30d" data-i18n="recency30d">📅 Últimos 30 dias</option>
-          </select>
-          <select id="sortFilter" class="select-input">
-            <option value="match" data-i18n="sortMatch">Ordenar: Maior Match</option>
-            <option value="salary" data-i18n="sortSalary">Ordenar: Maior Salário</option>
-            <option value="recent" data-i18n="sortRecent">Ordenar: Mais Recentes</option>
-          </select>
-          <select id="trackerFilter" class="select-input">
-            <option value="" data-i18n="trackerAll">Todas (Rastreador)</option>
-            <option value="any_tracked" data-i18n="trackerTracked">★ Todas Rastreadas</option>
-            <option value="Salva" data-i18n="trackerSaved">☆ Salva</option>
-            <option value="Candidatada" data-i18n="trackerApplied">📨 Candidatada</option>
-            <option value="Entrevista" data-i18n="trackerInterview">💬 Entrevista</option>
-            <option value="Proposta" data-i18n="trackerOffer">🎉 Proposta</option>
-          </select>
-          <button type="button" class="btn btn-ghost btn-small" id="clearFiltersBtn" data-i18n="clearFiltersBtn"
-            title="Limpar todos os filtros">
-            ✕ Limpar
-          </button>
+        <!-- Smart Filter Studio -->
+        <div class="filter-studio">
+          <div class="filter-primary-row">
+            <div class="search-box-wrap">
+              <span class="search-box-icon" aria-hidden="true">🔎</span>
+              <input type="text" id="queryInput" class="text-input search-input" data-i18n-placeholder="queryPlaceholder"
+                placeholder="Filtrar por cargo, empresa, cidade ou tecnologia..." />
+              <span class="kbd-badge search-box-kbd">/</span>
+            </div>
+
+            <select id="sortFilter" class="select-input" aria-label="Ordenação">
+              <option value="match" data-i18n="sortMatch">Ordenar: Maior Match</option>
+              <option value="salary" data-i18n="sortSalary">Ordenar: Maior Salário</option>
+              <option value="recent" data-i18n="sortRecent">Ordenar: Mais Recentes</option>
+            </select>
+
+            <div class="view-switcher" role="group" aria-label="Modo de visualização">
+              <button type="button" class="view-switch-btn active" data-view-mode="grid">⊞ Grade</button>
+              <button type="button" class="view-switch-btn" data-view-mode="kanban">📋 Kanban</button>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-small" id="toggleAdvFiltersBtn" aria-expanded="false">
+              ⚙️ Filtros <span class="filter-count-badge hidden" id="activeFilterCount">0</span>
+            </button>
+          </div>
+
+          <div class="quick-chips-row" id="quickFilterChips">
+            <button type="button" class="quick-chip" data-quick-chip="fresh48h">⚡ Últimas 48h</button>
+            <button type="button" class="quick-chip" data-quick-chip="remote">🏠 Remoto</button>
+            <button type="button" class="quick-chip" data-quick-chip="highMatch">🎯 Match ≥ 80%</button>
+            <button type="button" class="quick-chip" data-quick-chip="verified">🛡️ Verificadas</button>
+            <button type="button" class="quick-chip" data-quick-chip="tracked">★ Rastreadas</button>
+            <input type="text" id="excludeQueryInput" class="text-input exclude-input" style="padding:5px 10px;font-size:0.76rem;"
+              placeholder="🚫 Excluir (ex: PHP, Presencial)..." title="Filtro negativo estilo Hiring.cafe: separa termos por vírgula para excluir vagas indesejadas" />
+            <button type="button" class="btn btn-secondary btn-xs" id="saveSearchBtn" title="Salvar combinação atual de filtros">💾 Salvar Busca</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="clearFiltersBtn" data-i18n="clearFiltersBtn"
+              title="Limpar todos os filtros">✕ Limpar</button>
+          </div>
+          <div class="saved-searches-row hidden" id="savedSearchesRow"></div>
+
+          <div class="filters-bar hidden" id="advancedFiltersDrawer">
+            <select id="modalityFilter" class="select-input">
+              <option value="" data-i18n="allModalities">Todas modalidades</option>
+              <option value="Remoto" data-i18n="modRemote">Remoto</option>
+              <option value="Híbrido" data-i18n="modHybrid">Híbrido</option>
+              <option value="Presencial" data-i18n="modOnsite">Presencial</option>
+            </select>
+            <select id="jobSeniorityFilter" class="select-input">
+              <option value="" data-i18n="allSeniorities">Todas senioridades</option>
+              <option value="Estágio" data-i18n="senIntern">Estágio</option>
+              <option value="Júnior" data-i18n="senJunior">Júnior</option>
+              <option value="Pleno" data-i18n="senMid">Pleno</option>
+              <option value="Sênior" data-i18n="senSenior">Sênior</option>
+              <option value="Especialista" data-i18n="senSpec">Especialista</option>
+            </select>
+            <select id="languageFilter" class="select-input">
+              <option value="" data-i18n="allLanguages">Todos idiomas</option>
+              <option value="pt">🇧🇷 Português (PT)</option>
+              <option value="en">🇺🇸 English (EN)</option>
+              <option value="es">🇪🇸 Español (ES)</option>
+              <option value="fr">🇫🇷 Français (FR)</option>
+            </select>
+            <select id="sectorFilter" class="select-input">
+              <option value="" data-i18n="allSectors">Todas áreas/setores</option>
+              <option value="Cibersegurança" data-i18n="secCyber">Cibersegurança</option>
+              <option value="Dados & IA" data-i18n="secData">Dados &amp; IA</option>
+              <option value="Engenharia de Software" data-i18n="secEng">Engenharia de Software</option>
+              <option value="DevOps & Cloud" data-i18n="secDevops">DevOps &amp; Cloud</option>
+              <option value="QA & Qualidade" data-i18n="secQa">QA &amp; Qualidade</option>
+              <option value="Produto & Design" data-i18n="secProd">Produto &amp; Design</option>
+              <option value="Negócios & Operações" data-i18n="secBiz">Negócios &amp; Operações</option>
+            </select>
+            <input type="text" id="locationFilter" class="text-input" data-i18n-placeholder="locationPlaceholder"
+              placeholder="Localização (ex: Brasil, SP)..." />
+            <select id="sourceFilter" class="select-input">
+              <option value="all" data-i18n="allSources">Todas as fontes</option>
+              <option value="local" data-i18n="srcLocal">Somente Base Brasil</option>
+              <option value="live" data-i18n="srcLive">Somente APIs Ao Vivo</option>
+            </select>
+            <select id="minScoreFilter" class="select-input">
+              <option value="0" data-i18n="allScores">Qualquer match</option>
+              <option value="60" data-i18n="scoreMidHigh">Média + Alta (≥ 60%)</option>
+              <option value="80" data-i18n="scoreHighOnly">Somente Alta (≥ 80%)</option>
+            </select>
+            <select id="fraudFilter" class="select-input" title="Filtro anti-golpes e vagas falsas">
+              <option value="hide_scam" data-i18n="fraudHideScam">🛡️ Ocultar vagas falsas</option>
+              <option value="verified_only" data-i18n="fraudVerifiedOnly">🛡️ Somente verificadas</option>
+              <option value="all" data-i18n="fraudShowAll">Mostrar todas (incl. suspeitas)</option>
+            </select>
+            <select id="recencyFilter" class="select-input" title="Filtrar vagas por data de publicação">
+              <option value="" data-i18n="recencyAll">Qualquer data</option>
+              <option value="48h" data-i18n="recency48h">⚡ Últimas 48h</option>
+              <option value="7d" data-i18n="recency7d">🕒 Últimos 7 dias</option>
+              <option value="30d" data-i18n="recency30d">📅 Últimos 30 dias</option>
+            </select>
+            <select id="trackerFilter" class="select-input">
+              <option value="" data-i18n="trackerAll">Todas (Rastreador)</option>
+              <option value="any_tracked" data-i18n="trackerTracked">★ Todas Rastreadas</option>
+              <option value="Salva" data-i18n="trackerSaved">☆ Salva</option>
+              <option value="Candidatada" data-i18n="trackerApplied">📨 Candidatada</option>
+              <option value="Entrevista" data-i18n="trackerInterview">💬 Entrevista</option>
+              <option value="Proposta" data-i18n="trackerOffer">🎉 Proposta</option>
+            </select>
+          </div>
         </div>
 
         <div class="telemetry-bar" id="telemetryBar"></div>
-        <div class="telemetry-bar" id="conversionFunnelBar" style="margin-top:-4px;"></div>
+        <div class="telemetry-bar" id="conversionFunnelBar"></div>
         <div class="results-summary" id="resultsSummary"></div>
         <div class="sources-strip" id="sourcesStrip"></div>
 
+        <!-- Grade de Vagas -->
         <div class="jobs-grid" id="jobsGrid"></div>
         <div class="list-sentinel hidden" id="listSentinel"></div>
+
+        <!-- Pipeline Kanban de Candidaturas -->
+        <div class="kanban-board hidden" id="kanbanBoard"></div>
       </section>
     </main>
   </div>
 
-  <!-- Modal de Detalhes da Vaga -->
+  <!-- Dock Flutuante de Comparação de Vagas (até 3) -->
+  <div class="compare-dock hidden" id="compareDock" role="region" aria-label="Comparador de vagas selecionadas">
+    <strong style="font-size:0.82rem;">⚖️ Comparar (<span id="compareDockCount">0</span>/3)</strong>
+    <div class="compare-dock-chips" id="compareDockChips"></div>
+    <button type="button" class="btn btn-primary btn-small" id="openCompareMatrixBtn">Comparar Lado a Lado</button>
+    <button type="button" class="btn btn-ghost btn-xs" id="clearCompareDockBtn">Limpar</button>
+  </div>
+
+  <!-- Modal de Detalhes da Vaga (Com Abas Executivas) -->
   <div class="modal-overlay hidden" id="jobModal" role="dialog" aria-modal="true">
-    <div class="modal-card">
+    <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
           <span class="source-tag" id="modalSource"></span>
@@ -502,31 +567,71 @@
         </div>
         <button type="button" class="modal-close" id="closeModalBtn" aria-label="Fechar">✕</button>
       </div>
+
+      <div class="modal-tabs" id="jobModalTabs" role="tablist">
+        <button type="button" class="modal-tab-btn active" data-job-tab="overview">📊 Visão Geral &amp; Match</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="tailor">✨ Currículo sob Medida</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="coverletter">✉️ Carta de Apresentação</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="copilot">⚡ Copilot Q&amp;A &amp; CRM</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="outreach">🤝 Recrutador &amp; Indicação</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="interview">🎤 Entrevista STAR</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="fraud">🛡️ Antifraude 2.0</button>
+      </div>
+
       <div class="modal-body">
-        <div class="modal-meta-row" id="modalMeta"></div>
-        <p class="modal-reason" id="modalReason"></p>
+        <div data-job-panel="overview" class="emp-panel">
+          <div class="modal-meta-row" id="modalMeta"></div>
+          <p class="modal-reason" id="modalReason"></p>
 
-        <h4 data-i18n="modalBreakdownTitle">Detalhamento Transparente do Match (Explicabilidade)</h4>
-        <div class="breakdown-grid" id="modalBreakdown"></div>
+          <h4 data-i18n="modalBreakdownTitle">Detalhamento Transparente do Match (Explicabilidade)</h4>
+          <div class="breakdown-grid" id="modalBreakdown"></div>
 
-        <h4 data-i18n="modalDescTitle">Descrição da Vaga</h4>
-        <p class="modal-description" id="modalDescription"></p>
+          <h4 data-i18n="modalMatchedTitle">Habilidades Compatíveis (Exatas &amp; Relacionadas)</h4>
+          <div class="pill-list" id="modalMatchedSkills"></div>
 
-        <h4 data-i18n="modalMatchedTitle">Habilidades Compatíveis (Exatas &amp; Relacionadas)</h4>
-        <div class="pill-list" id="modalMatchedSkills"></div>
+          <h4 data-i18n="modalMissingTitle">Habilidades para Desenvolver / Destacar</h4>
+          <div class="pill-list" id="modalMissingSkills"></div>
 
-        <h4 data-i18n="modalMissingTitle">Habilidades para Desenvolver / Destacar</h4>
-        <div class="pill-list" id="modalMissingSkills"></div>
-
-        <h4 data-i18n="modalPitchTitle">Sugestão de Mensagem / Pitch para o Recrutador</h4>
-        <div class="pitch-box">
-          <p id="modalPitch"></p>
-          <button type="button" class="btn btn-secondary btn-small" id="copyPitchBtn" data-i18n="copyPitchBtn">Copiar
-            Mensagem</button>
+          <h4 data-i18n="modalDescTitle">Descrição da Vaga</h4>
+          <p class="modal-description" id="modalDescription"></p>
         </div>
 
-        <div id="modalConversionKit" style="margin-top:14px;display:flex;flex-direction:column;gap:12px;"></div>
+        <div data-job-panel="tailor" class="emp-panel hidden">
+          <div id="modalTailorPanel"></div>
+        </div>
+
+        <div data-job-panel="coverletter" class="emp-panel hidden">
+          <div id="modalCoverLetterPanel"></div>
+        </div>
+
+        <div data-job-panel="copilot" class="emp-panel hidden">
+          <div id="modalCopilotPanel"></div>
+        </div>
+
+        <div data-job-panel="outreach" class="emp-panel hidden">
+          <h4 data-i18n="modalPitchTitle">Sugestão de Mensagem / Pitch para o Recrutador</h4>
+          <div class="pitch-box">
+            <p id="modalPitch"></p>
+            <div>
+              <button type="button" class="btn btn-secondary btn-small" id="copyPitchBtn" data-i18n="copyPitchBtn">Copiar
+                Mensagem</button>
+            </div>
+          </div>
+          <div id="modalOutreachPanel"></div>
+        </div>
+
+        <div data-job-panel="interview" class="emp-panel hidden">
+          <div id="modalInterviewPanel"></div>
+        </div>
+
+        <div data-job-panel="fraud" class="emp-panel hidden">
+          <div id="modalFraudPanel"></div>
+        </div>
+
+        <!-- Compat container kept for legacy references -->
+        <div id="modalConversionKit" class="hidden"></div>
       </div>
+
       <div class="modal-footer">
         <select id="modalStatusSelect" class="select-input">
           <option value="" data-i18n="modalNoStatus">Sem status</option>
@@ -539,6 +644,110 @@
           data-i18n="modalApplyBtn">
           Candidatar-se na Vaga ↗
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Matriz Comparativa Lado a Lado -->
+  <div class="modal-overlay hidden" id="compareMatrixModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-editor" style="height:auto;max-height:90vh;">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Decisão Inteligente de Carreira</span>
+          <h3>⚖️ Matriz Comparativa de Vagas Lado a Lado</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeCompareMatrixBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="compare-matrix-grid" id="compareMatrixBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Calibrador Interativo de Pesos do Matching -->
+  <div class="modal-overlay hidden" id="weightTunerModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Motor Híbrido Explicável · Calibração em Tempo Real</span>
+          <h3>🎛️ Calibrar Pesos do Algoritmo de Matching</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeWeightTunerBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="studio-toolbar-row">
+          <button type="button" class="quick-chip" data-weight-preset="balanced">⚖️ Equilibrado</button>
+          <button type="button" class="quick-chip" data-weight-preset="skills">🛠️ Foco Skills Exatas</button>
+          <button type="button" class="quick-chip" data-weight-preset="semantic">🧠 Foco Semântico/IA</button>
+          <button type="button" class="quick-chip" data-weight-preset="seniority">🎯 Foco Senioridade &amp; Cargo</button>
+        </div>
+
+        <div class="weight-slider-row">
+          <label for="wExactSlider">Skills Exatas</label>
+          <input type="range" id="wExactSlider" min="5" max="65" value="42" />
+          <strong id="wExactVal">42%</strong>
+        </div>
+        <div class="weight-slider-row">
+          <label for="wRelatedSlider">Grafo Relacionado</label>
+          <input type="range" id="wRelatedSlider" min="5" max="50" value="13" />
+          <strong id="wRelatedVal">13%</strong>
+        </div>
+        <div class="weight-slider-row">
+          <label for="wSemanticSlider">Semântica (MiniLM/BM25)</label>
+          <input type="range" id="wSemanticSlider" min="5" max="55" value="22" />
+          <strong id="wSemanticVal">22%</strong>
+        </div>
+        <div class="weight-slider-row">
+          <label for="wSenioritySlider">Aderência Senioridade</label>
+          <input type="range" id="wSenioritySlider" min="5" max="45" value="13" />
+          <strong id="wSeniorityVal">13%</strong>
+        </div>
+        <div class="weight-slider-row">
+          <label for="wRoleSlider">Cargo &amp; Setor</label>
+          <input type="range" id="wRoleSlider" min="5" max="45" value="10" />
+          <strong id="wRoleVal">10%</strong>
+        </div>
+        <p class="hint">Os pesos são normalizados automaticamente para 100% ao aplicar e persistem no seu navegador.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-small" id="weightResetModalBtn">↺ Restaurar Padrão</button>
+        <button type="button" class="btn btn-primary btn-small" id="applyWeightsBtn">✅ Aplicar e Re-ranquear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Paleta de Comandos (Ctrl+K) -->
+  <div class="modal-overlay hidden" id="cmdPaletteModal" role="dialog" aria-modal="true"
+    aria-label="Paleta de Comandos">
+    <div class="modal-card cmd-modal-card">
+      <div class="cmd-search-bar">
+        <span aria-hidden="true">⌘</span>
+        <input type="text" id="cmdPaletteInput" placeholder="Digite um comando, ferramenta ou ação..."
+          autocomplete="off" />
+        <span class="kbd-badge">ESC</span>
+      </div>
+      <div class="cmd-list" id="cmdPaletteList"></div>
+    </div>
+  </div>
+
+  <!-- Modal Central de Segurança AI -->
+  <div class="modal-overlay hidden" id="securityModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Autonomous Cyber Defense · OWASP · MITRE ATT&amp;CK</span>
+          <h3>🛡️ Central de Segurança AI Guard</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeSecurityModalBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="metric-tile-grid" id="securityMetricsGrid"></div>
+        <h4>Histórico de Eventos &amp; Proteções Recentes</h4>
+        <div class="sec-incident-list" id="securityIncidentsList"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-small" id="downloadSecurityAuditBtn">⬇ Baixar Relatório de
+          Auditoria (.MD)</button>
       </div>
     </div>
   </div>
@@ -593,7 +802,7 @@
               </button>
               <button type="button" class="btn btn-secondary btn-small" id="editorPrintPdfBtn"
                 data-i18n="editorPrintPdfBtn">
-                🖨️ Salvar PDF
+                🖨️ Imprimir PDF
               </button>
             </div>
           </div>
@@ -630,28 +839,26 @@
       <div class="modal-header">
         <div>
           <span class="source-tag">Importação PDF · LGPD · ATS PDF &amp; DOCX</span>
-          <h3>📄 Carregar Perfil em PDF &amp; Smart CV Builder</h3>
+          <h3>📄 LinkedIn &amp; Smart CV Builder</h3>
         </div>
         <button type="button" class="modal-close" id="closeLinkedinCvBtn" aria-label="Fechar">✕</button>
       </div>
-      <div style="padding:14px 18px;max-height:76vh;overflow-y:auto;display:grid;gap:14px;">
-        <div class="pitch-box" style="margin:0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div class="studio-body">
+        <div class="pitch-box">
+          <div class="studio-toolbar-row" style="justify-content:space-between;">
             <strong id="liStatusBadge">📄 Pronto para importar perfil em PDF</strong>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input type="file" id="liPdfFileInput" accept=".pdf,application/pdf"
-                style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;" />
-              <label for="liPdfFileInput" class="btn btn-primary btn-small" id="liLoadPdfBtn" role="button" tabindex="0"
-                style="cursor:pointer;">📄 Carregar Perfil em PDF</label>
-              <button type="button" class="btn btn-secondary btn-small" id="liEraseDataBtn">🗑️ Excluir Dados
+            <div class="studio-toolbar-row">
+              <input type="file" id="liPdfFileInput" accept=".pdf,application/pdf" class="sr-only" />
+              <label for="liPdfFileInput" class="btn btn-primary btn-small" id="liLoadPdfBtn" role="button" tabindex="0">
+                📄 Carregar Perfil em PDF
+              </label>
+              <button type="button" class="btn btn-danger-soft btn-small" id="liEraseDataBtn">🗑️ Excluir Dados
                 (LGPD)</button>
             </div>
           </div>
-          <p class="hint" style="margin-top:8px;">Envie o PDF do seu perfil (ex.: <strong>Salvar como PDF</strong> do
-            LinkedIn ou seu currículo atual). O processamento é feito com segurança para preencher seus dados, otimizar
-            para ATS e exportar em PDF ou DOCX.</p>
-          <div
-            style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin-top:8px;font-size:0.8rem;">
+          <p class="hint">Envie o PDF do seu perfil (ex.: <strong>Salvar como PDF</strong> do LinkedIn ou seu currículo
+            atual). O processamento preenche seus dados, otimiza para ATS e exporta em PDF, DOCX, TXT ou JSON.</p>
+          <div class="consent-grid">
             <label><input type="checkbox" id="consent_B_import_profile" checked /> Importação dos dados do PDF</label>
             <label><input type="checkbox" id="consent_C_job_matching" checked /> Análise de compatibilidade com
               vagas</label>
@@ -660,29 +867,27 @@
             <label><input type="checkbox" id="consent_E_profile_storage" checked /> Armazenamento local sob seu
               controle</label>
           </div>
-          <p id="liPrivacyBox" class="hint" style="margin-top:6px;"></p>
-          <div id="liConnectionMessage" class="hidden"
-            style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.4);font-size:0.82rem;line-height:1.45;">
-          </div>
+          <p id="liPrivacyBox" class="hint"></p>
+          <div id="liConnectionMessage" class="status-callout hidden"></div>
         </div>
 
-        <form id="liProfileForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">
+        <form id="liProfileForm" class="studio-form-grid">
           <input type="text" id="liNameInput" class="text-input" placeholder="Nome profissional" />
           <input type="text" id="liHeadlineInput" class="text-input"
             placeholder="Título profissional (ex: Engenheiro de Dados)" />
           <input type="email" id="liEmailInput" class="text-input" placeholder="E-mail profissional" />
           <input type="text" id="liSkillsInput" class="text-input" placeholder="Competências (ex: Python, SQL, AWS)" />
-          <textarea id="liSummaryInput" class="resume-editor-textarea" style="min-height:64px;grid-column:1/-1;"
+          <textarea id="liSummaryInput" class="resume-editor-textarea span-all" style="min-height:74px;"
             placeholder="Resumo profissional"></textarea>
-          <textarea id="liExpInput" class="resume-editor-textarea" style="min-height:64px;"
+          <textarea id="liExpInput" class="resume-editor-textarea" style="min-height:84px;"
             placeholder="Experiências (1 por linha)"></textarea>
-          <textarea id="liEduInput" class="resume-editor-textarea" style="min-height:64px;"
+          <textarea id="liEduInput" class="resume-editor-textarea" style="min-height:84px;"
             placeholder="Formação e certificações (1 por linha)"></textarea>
-          <textarea id="liTargetJobInput" class="resume-editor-textarea" style="min-height:54px;grid-column:1/-1;"
+          <textarea id="liTargetJobInput" class="resume-editor-textarea span-all" style="min-height:64px;"
             placeholder="(Opcional) Cole aqui o título ou descrição da vaga alvo para direcionar o currículo automaticamente..."></textarea>
         </form>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="studio-toolbar-row">
           <select id="liTemplateSelect" class="select-input">
             <option value="complete">Currículo Profissional Completo</option>
             <option value="executive">Currículo Executivo</option>
@@ -717,25 +922,25 @@
         </div>
 
         <p id="liAnalysisBox" class="hint"></p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+        <div class="studio-grid-2">
           <div>
-            <strong style="font-size:0.8rem;">📄 Currículo Original / Base</strong>
-            <textarea id="liOriginalPreview" class="resume-editor-textarea" style="min-height:150px;margin-top:4px;" readonly
-              placeholder="O texto original do PDF ou rascunho aparecerá aqui para comparação..."></textarea>
+            <span class="meta-label">📄 Currículo Original / Base</span>
+            <textarea id="liOriginalPreview" class="resume-editor-textarea" style="min-height:170px;margin-top:6px;"
+              readonly placeholder="O texto original do PDF ou rascunho aparecerá aqui para comparação..."></textarea>
           </div>
           <div>
-            <strong style="font-size:0.8rem;">✨ Currículo Otimizado para ATS</strong>
-            <textarea id="liCvPreview" class="resume-editor-textarea" style="min-height:150px;margin-top:4px;"
+            <span class="meta-label">✨ Currículo Otimizado para ATS</span>
+            <textarea id="liCvPreview" class="resume-editor-textarea" style="min-height:170px;margin-top:6px;"
               placeholder="Prévia do currículo gerado para revisão..."></textarea>
           </div>
         </div>
 
         <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <strong style="font-size:0.85rem;">🕘 Histórico de Versões</strong>
-            <button type="button" class="btn btn-secondary btn-small" id="liClearHistoryBtn">🗑️ Limpar Histórico</button>
+          <div class="studio-toolbar-row" style="justify-content:space-between;margin-bottom:8px;">
+            <span class="meta-label">🕘 Histórico de Versões</span>
+            <button type="button" class="btn btn-secondary btn-xs" id="liClearHistoryBtn">🗑️ Limpar Histórico</button>
           </div>
-          <div id="liVersionsList" style="margin-top:6px;"></div>
+          <div id="liVersionsList"></div>
         </div>
       </div>
     </div>
@@ -751,47 +956,65 @@
         </div>
         <button type="button" class="modal-close" id="closeEmployabilityBtn" aria-label="Fechar">✕</button>
       </div>
-      <div style="padding:14px 18px;max-height:78vh;overflow-y:auto;display:grid;gap:12px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-small" data-emp-tab="simulator">1. Simulador ATS</button>
-          <button type="button" class="btn btn-secondary btn-small" data-emp-tab="skills-gap">2. Análise de Competências</button>
-          <button type="button" class="btn btn-secondary btn-small" data-emp-tab="opportunities">3. Currículos por Oportunidade</button>
-          <button type="button" class="btn btn-secondary btn-small" data-emp-tab="tracker">4. Acompanhamento de Candidaturas</button>
-        </div>
 
-        <div data-emp-panel="simulator" style="display:grid;gap:8px;">
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab-btn active" data-emp-tab="simulator">1. Simulador ATS</button>
+        <button type="button" class="modal-tab-btn" data-emp-tab="skills-gap">2. Análise de Competências</button>
+        <button type="button" class="modal-tab-btn" data-emp-tab="opportunities">3. Currículos por Oportunidade</button>
+        <button type="button" class="modal-tab-btn" data-emp-tab="tracker">4. Acompanhamento &amp; KPIs</button>
+      </div>
+
+      <div class="studio-body">
+        <div data-emp-panel="simulator" class="emp-panel">
           <input type="file" id="empSimFileInput" accept=".pdf,.docx" class="text-input" />
-          <textarea id="empSimTextInput" class="resume-editor-textarea" style="min-height:80px;" placeholder="Ou cole o texto do currículo para simular a leitura ATS..."></textarea>
-          <textarea id="empSimJobInput" class="resume-editor-textarea" style="min-height:60px;" placeholder="(Opcional) Descrição da vaga para comparar leitura..."></textarea>
-          <label style="font-size:0.82rem;"><input type="checkbox" id="empSimAutoFixChk" checked /> Gerar versão corrigida automaticamente se houver falhas</label>
-          <button type="button" class="btn btn-primary btn-small" id="empSimRunBtn">🔍 Simular Leitura ATS</button>
-          <div id="empSimOutput" class="pitch-box" style="margin:0;font-size:0.82rem;"></div>
+          <textarea id="empSimTextInput" class="resume-editor-textarea" style="min-height:95px;"
+            placeholder="Ou cole o texto do currículo para simular a leitura ATS..."></textarea>
+          <textarea id="empSimJobInput" class="resume-editor-textarea" style="min-height:70px;"
+            placeholder="(Opcional) Descrição da vaga para comparar leitura..."></textarea>
+          <label class="checkbox-label">
+            <input type="checkbox" id="empSimAutoFixChk" checked />
+            <span>Gerar versão corrigida automaticamente se houver falhas estruturais</span>
+          </label>
+          <div>
+            <button type="button" class="btn btn-primary btn-small" id="empSimRunBtn">🔍 Simular Leitura ATS</button>
+          </div>
+          <div id="empSimOutput" class="pitch-box"></div>
         </div>
 
-        <div data-emp-panel="skills-gap" class="hidden" style="display:grid;gap:8px;">
-          <textarea id="empGapJobInput" class="resume-editor-textarea" style="min-height:80px;" placeholder="Cole a descrição da vaga para analisar lacunas profissionais..."></textarea>
-          <button type="button" class="btn btn-primary btn-small" id="empGapRunBtn">📊 Analisar Lacunas (Skills Gap)</button>
-          <div id="empGapOutput" class="pitch-box" style="margin:0;font-size:0.82rem;"></div>
+        <div data-emp-panel="skills-gap" class="emp-panel hidden">
+          <textarea id="empGapJobInput" class="resume-editor-textarea" style="min-height:95px;"
+            placeholder="Cole a descrição da vaga para analisar lacunas profissionais..."></textarea>
+          <div>
+            <button type="button" class="btn btn-primary btn-small" id="empGapRunBtn">📊 Analisar Lacunas (Skills
+              Gap)</button>
+          </div>
+          <div id="empGapOutput" class="pitch-box"></div>
         </div>
 
-        <div data-emp-panel="opportunities" class="hidden" style="display:grid;gap:8px;">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;">
+        <div data-emp-panel="opportunities" class="emp-panel hidden">
+          <div class="studio-form-grid">
             <input type="text" id="empMasterName" class="text-input" placeholder="Seu Nome (Perfil Mestre)" />
             <input type="email" id="empMasterEmail" class="text-input" placeholder="Seu E-mail" />
             <input type="text" id="empMasterSkills" class="text-input" placeholder="Competências (ex: Python, SQL, AWS)" />
             <input type="text" id="empOppCompany" class="text-input" placeholder="Empresa da Oportunidade" />
             <input type="text" id="empOppTitle" class="text-input" placeholder="Cargo da Oportunidade" />
           </div>
-          <textarea id="empMasterExp" class="resume-editor-textarea" style="min-height:56px;" placeholder="Experiências do Perfil Mestre (1 por linha)"></textarea>
-          <textarea id="empOppDesc" class="resume-editor-textarea" style="min-height:64px;" placeholder="Descrição da oportunidade..."></textarea>
-          <button type="button" class="btn btn-primary btn-small" id="empOppGenBtn">✨ Cadastrar Oportunidade &amp; Gerar Currículo Versionado</button>
-          <div id="empOppOutput" style="font-size:0.82rem;"></div>
+          <textarea id="empMasterExp" class="resume-editor-textarea" style="min-height:70px;"
+            placeholder="Experiências do Perfil Mestre (1 por linha)"></textarea>
+          <textarea id="empOppDesc" class="resume-editor-textarea" style="min-height:80px;"
+            placeholder="Descrição da oportunidade..."></textarea>
+          <div>
+            <button type="button" class="btn btn-primary btn-small" id="empOppGenBtn">✨ Cadastrar Oportunidade &amp;
+              Gerar Currículo Versionado</button>
+          </div>
+          <div id="empOppOutput"></div>
         </div>
 
-        <div data-emp-panel="tracker" class="hidden" style="display:grid;gap:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div id="empKpiBox" class="pitch-box" style="margin:0;font-size:0.84rem;flex:1;">Carregando indicadores...</div>
-            <button type="button" class="btn btn-secondary btn-small" id="empClearHistoryBtn">🗑️ Limpar Histórico</button>
+        <div data-emp-panel="tracker" class="emp-panel hidden">
+          <div class="studio-toolbar-row" style="justify-content:space-between;">
+            <div id="empKpiBox" class="pitch-box" style="flex:1;">Carregando indicadores...</div>
+            <button type="button" class="btn btn-danger-soft btn-small" id="empClearHistoryBtn">🗑️ Limpar
+              Histórico</button>
           </div>
           <div id="empOppList"></div>
         </div>
@@ -799,12 +1022,133 @@
     </div>
   </div>
 
+  <!-- Modal Global Career Copilot Studio 4.0 (Visual A4 · XYZ Quantizer · 5 ATS Engines · Salary & Vault) -->
+  <div class="modal-overlay hidden" id="careerCopilotModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-editor">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Teal · Rezi · Kickresume · Enhancv · Jobscan · Simplify · Levels.fyi Benchmark</span>
+          <h3>🚀 Career Studio 4.0 — Currículo Visual A4, Quantizer XYZ, 5 Motores ATS &amp; Salários</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeCareerCopilotBtn" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab-btn active" data-studio-tab="a4">📄 Estúdio Visual A4</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="xyz">⚡ Bullet Quantizer (Google XYZ)</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="ats5">🎯 Simulador 5 Motores ATS</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="salary">💰 Salários &amp; Vault Copilot</button>
+      </div>
+
+      <div class="studio-body">
+        <!-- Aba 1: Visual A4 Live Resume Studio -->
+        <div data-studio-panel="a4" class="emp-panel">
+          <div class="studio-toolbar-row" style="justify-content:space-between;">
+            <div class="studio-toolbar-row">
+              <select id="a4TemplateSelect" class="select-input">
+                <option value="executive_modern">Executive Modern (ATS-Safe)</option>
+                <option value="silicon_tech">Silicon Valley Tech (FAANG/Rezi)</option>
+                <option value="classic_harvard">Classic Harvard (Serif)</option>
+                <option value="minimal_split">Minimalist Clean (Workday-Safe)</option>
+              </select>
+              <select id="a4DensitySelect" class="select-input">
+                <option value="compact">Densidade: Compacta (1 pág.)</option>
+                <option value="balanced" selected>Densidade: Equilibrada</option>
+                <option value="spacious">Densidade: Espaçosa</option>
+              </select>
+              <div class="swatch-row" id="a4AccentSwatches" aria-label="Cor de destaque">
+                <button type="button" class="color-swatch active" data-a4-color="#4f46e5" style="background:#4f46e5;" title="Indigo"></button>
+                <button type="button" class="color-swatch" data-a4-color="#0284c7" style="background:#0284c7;" title="Ocean Blue"></button>
+                <button type="button" class="color-swatch" data-a4-color="#059669" style="background:#059669;" title="Emerald"></button>
+                <button type="button" class="color-swatch" data-a4-color="#0f172a" style="background:#0f172a;" title="Obsidian Slate"></button>
+                <button type="button" class="color-swatch" data-a4-color="#9f1239" style="background:#9f1239;" title="Executive Burgundy"></button>
+              </div>
+            </div>
+            <div class="studio-toolbar-row">
+              <button type="button" class="btn btn-primary btn-small" id="a4PrintPdfBtn">🖨️ Exportar PDF A4 Perfeito</button>
+              <button type="button" class="btn btn-secondary btn-small" id="a4SyncToSearchBtn">✅ Aplicar na Busca</button>
+            </div>
+          </div>
+          <div class="studio-grid-2" style="align-items:start;">
+            <div>
+              <span class="meta-label">Editor Estruturado (Atualiza a Folha A4 ao Vivo)</span>
+              <textarea id="a4SourceEditor" class="resume-editor-textarea" style="min-height:58vh;margin-top:6px;"
+                placeholder="Digite ou edite seu currículo aqui para ver o preview A4 em tempo real..."></textarea>
+            </div>
+            <div>
+              <span class="meta-label">Preview Visual A4 em Tempo Real (100% Legível por ATS)</span>
+              <div class="a4-preview-stage" id="a4PreviewStage" style="margin-top:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 2: Google XYZ Bullet Quantizer -->
+        <div data-studio-panel="xyz" class="emp-panel hidden">
+          <div class="pitch-box">
+            <strong>⚡ Fórmula Google XYZ: "Alcançou [X], medido por [Y], executando [Z]"</strong>
+            <p class="hint">Transforme tópicos passivos em conquistas quantificadas com placeholders seguros <code>[X%]</code> — zero invenção de experiência.</p>
+            <div class="studio-toolbar-row">
+              <input type="text" id="xyzSingleInput" class="text-input" style="flex:1;min-width:240px;"
+                placeholder="Ex: Responsável por manter APIs em Python e ajudar o time no PostgreSQL..." />
+              <select id="xyzLangSelect" class="select-input">
+                <option value="pt">🇧🇷 Português</option>
+                <option value="en">🇺🇸 English</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-small" id="xyzQuantizeBtn">⚡ Quantizar Tópico</button>
+              <button type="button" class="btn btn-secondary btn-small" id="xyzAuditResumeBtn">🔍 Auditar Meu Currículo</button>
+            </div>
+          </div>
+          <div id="xyzOutputList" class="emp-panel"></div>
+        </div>
+
+        <!-- Aba 3: Simulador de 5 Motores ATS Corporativos -->
+        <div data-studio-panel="ats5" class="emp-panel hidden">
+          <div class="pitch-box">
+            <strong>🎯 Simulação Multi-ATS Corporativo (Workday · Greenhouse · Gupy · Lever · Taleo)</strong>
+            <p class="hint">Avalie como os 5 maiores sistemas de triagem do mundo interpretam seu currículo atual (opcionalmente comparado a uma vaga alvo).</p>
+            <textarea id="ats5JobDescInput" class="textarea-input" rows="3"
+              placeholder="(Opcional) Cole aqui a descrição da vaga para medir cobertura exata de palavras-chave nos 5 motores ATS..."></textarea>
+            <div>
+              <button type="button" class="btn btn-primary btn-small" id="runAts5MatrixBtn">🎯 Executar Simulação nos 5 Motores ATS</button>
+            </div>
+          </div>
+          <div id="ats5OutputBox" class="emp-panel"></div>
+        </div>
+
+        <!-- Aba 4: Inteligência Salarial & Application Copilot Vault -->
+        <div data-studio-panel="salary" class="emp-panel hidden">
+          <div class="pitch-box">
+            <div class="studio-toolbar-row" style="justify-content:space-between;">
+              <strong>💰 Benchmark Salarial de Mercado (P25 · Mediana · P75) &amp; Script de Negociação</strong>
+              <button type="button" class="btn btn-secondary btn-xs" id="refreshSalaryBenchBtn">🔄 Recalcular Benchmark</button>
+            </div>
+            <div id="salaryBenchOutput"></div>
+          </div>
+
+          <div class="pitch-box">
+            <div class="studio-toolbar-row" style="justify-content:space-between;">
+              <strong>🔐 Cofre Application Copilot (Simplify-Style — Cópia em 1 Clique para Formulários)</strong>
+              <button type="button" class="btn btn-primary btn-xs" id="saveVaultBtn">💾 Salvar Cofre Local</button>
+            </div>
+            <div class="studio-form-grid">
+              <input type="text" id="vaultLinkedin" class="text-input" placeholder="URL do LinkedIn" />
+              <input type="text" id="vaultGithub" class="text-input" placeholder="URL do GitHub / Portfólio" />
+              <input type="text" id="vaultSalaryExpect" class="text-input" placeholder="Pretensão Salarial (ex: R$ 11.500 - R$ 14.000)" />
+              <input type="text" id="vaultAvailability" class="text-input" placeholder="Disponibilidade (ex: Imediata / 15 dias)" />
+            </div>
+            <div class="studio-toolbar-row" id="vaultQuickCopyBar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- App Modular ES (PDF.js é carregado sob demanda ao enviar currículo) -->
+  <!-- App Modular ES (PDF.js carregado sob demanda ao enviar currículo) -->
   <script type="module" src="./js/app.js"></script>
-  <script type="module" src="./js/linkedin_cv.js?v=6"></script>
-  <script type="module" src="./js/employability.js?v=2"></script>
+  <script type="module" src="./js/linkedin_cv.js?v=7"></script>
+  <script type="module" src="./js/employability.js?v=3"></script>
 </body>
 
 </html>

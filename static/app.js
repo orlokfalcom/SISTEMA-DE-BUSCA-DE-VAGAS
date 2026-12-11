@@ -10,7 +10,16 @@
     sources: {},
     externalLinks: [],
     tracker: JSON.parse(localStorage.getItem("vagamatch_tracker") || "{}"),
+    trackerDates: JSON.parse(localStorage.getItem("vagamatch_tracker_dates") || "{}"),
     activeJob: null,
+    viewMode: "grid",
+    compareIds: [],
+    homeRawJobs: [],
+    homeFilter: "all",
+    jobNotes: JSON.parse(localStorage.getItem("vagamatch_job_notes") || "{}"),
+    savedSearches: JSON.parse(localStorage.getItem("vagamatch_saved_searches") || "[]"),
+    vault: JSON.parse(localStorage.getItem("vagamatch_copilot_vault") || "{}"),
+    a4Accent: "#4f46e5",
   };
 
   // Elements
@@ -112,6 +121,85 @@
   let latestAtsPlan = null;
   let editorDebounce = null;
 
+  // Extreme 3.0 DOM Elements
+  const execKpiStrip = document.getElementById("execKpiStrip");
+  const kanbanBoard = document.getElementById("kanbanBoard");
+  const compareDock = document.getElementById("compareDock");
+  const compareDockCount = document.getElementById("compareDockCount");
+  const compareDockChips = document.getElementById("compareDockChips");
+  const openCompareMatrixBtn = document.getElementById("openCompareMatrixBtn");
+  const clearCompareDockBtn = document.getElementById("clearCompareDockBtn");
+  const compareMatrixModal = document.getElementById("compareMatrixModal");
+  const closeCompareMatrixBtn = document.getElementById("closeCompareMatrixBtn");
+  const compareMatrixBody = document.getElementById("compareMatrixBody");
+
+  const cmdPaletteBtn = document.getElementById("cmdPaletteBtn");
+  const cmdPaletteModal = document.getElementById("cmdPaletteModal");
+  const cmdPaletteInput = document.getElementById("cmdPaletteInput");
+  const cmdPaletteList = document.getElementById("cmdPaletteList");
+
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+  const topbarMeta = document.getElementById("topbarMeta");
+  const toggleAdvFiltersBtn = document.getElementById("toggleAdvFiltersBtn");
+  const advancedFiltersDrawer = document.getElementById("advancedFiltersDrawer");
+  const activeFilterCount = document.getElementById("activeFilterCount");
+
+  const pdfUploadPane = document.getElementById("pdfUploadPane");
+  const textUploadPane = document.getElementById("textUploadPane");
+  const pasteResumeInput = document.getElementById("pasteResumeInput");
+  const analyzePastedTextBtn = document.getElementById("analyzePastedTextBtn");
+  const fillSampleTextBtn = document.getElementById("fillSampleTextBtn");
+
+  const modalTailorPanel = document.getElementById("modalTailorPanel");
+  const modalCoverLetterPanel = document.getElementById("modalCoverLetterPanel");
+  const modalCopilotPanel = document.getElementById("modalCopilotPanel");
+  const modalOutreachPanel = document.getElementById("modalOutreachPanel");
+  const modalInterviewPanel = document.getElementById("modalInterviewPanel");
+
+  // Career Studio 4.0 Elements
+  const excludeQueryInput = document.getElementById("excludeQueryInput");
+  const saveSearchBtn = document.getElementById("saveSearchBtn");
+  const savedSearchesRow = document.getElementById("savedSearchesRow");
+  const careerCopilotBtn = document.getElementById("careerCopilotBtn");
+  const careerCopilotModal = document.getElementById("careerCopilotModal");
+  const closeCareerCopilotBtn = document.getElementById("closeCareerCopilotBtn");
+  const a4TemplateSelect = document.getElementById("a4TemplateSelect");
+  const a4DensitySelect = document.getElementById("a4DensitySelect");
+  const a4SourceEditor = document.getElementById("a4SourceEditor");
+  const a4PreviewStage = document.getElementById("a4PreviewStage");
+  const a4PrintPdfBtn = document.getElementById("a4PrintPdfBtn");
+  const a4SyncToSearchBtn = document.getElementById("a4SyncToSearchBtn");
+  const xyzSingleInput = document.getElementById("xyzSingleInput");
+  const xyzLangSelect = document.getElementById("xyzLangSelect");
+  const xyzQuantizeBtn = document.getElementById("xyzQuantizeBtn");
+  const xyzAuditResumeBtn = document.getElementById("xyzAuditResumeBtn");
+  const xyzOutputList = document.getElementById("xyzOutputList");
+  const ats5JobDescInput = document.getElementById("ats5JobDescInput");
+  const runAts5MatrixBtn = document.getElementById("runAts5MatrixBtn");
+  const ats5OutputBox = document.getElementById("ats5OutputBox");
+  const salaryBenchOutput = document.getElementById("salaryBenchOutput");
+  const refreshSalaryBenchBtn = document.getElementById("refreshSalaryBenchBtn");
+  const saveVaultBtn = document.getElementById("saveVaultBtn");
+  const vaultQuickCopyBar = document.getElementById("vaultQuickCopyBar");
+
+  const securityGuardBtn = document.getElementById("securityGuardBtn");
+  const securityModal = document.getElementById("securityModal");
+  const closeSecurityModalBtn = document.getElementById("closeSecurityModalBtn");
+  const securityMetricsGrid = document.getElementById("securityMetricsGrid");
+  const securityIncidentsList = document.getElementById("securityIncidentsList");
+  const securityScaBox = document.getElementById("securityScaBox");
+  const refreshSecurityBtn = document.getElementById("refreshSecurityBtn");
+  const runScaScanBtn = document.getElementById("runScaScanBtn");
+
+  const linkedinCvBtn = document.getElementById("linkedinCvBtn");
+  const linkedinCvModal = document.getElementById("linkedinCvModal");
+  const closeLinkedinCvBtn = document.getElementById("closeLinkedinCvBtn");
+
+  const employabilityBtn = document.getElementById("employabilityBtn");
+  const employabilityModal = document.getElementById("employabilityModal");
+  const closeEmployabilityBtn = document.getElementById("closeEmployabilityBtn");
+
   function showError(msg) {
     statusBanner.textContent = msg;
     statusBanner.className = "status-banner error";
@@ -138,13 +226,16 @@
 
   function persistTracker() {
     localStorage.setItem("vagamatch_tracker", JSON.stringify(state.tracker));
+    localStorage.setItem("vagamatch_tracker_dates", JSON.stringify(state.trackerDates));
   }
 
   function setJobStatus(jobId, status) {
     if (!status) {
       delete state.tracker[jobId];
+      delete state.trackerDates[jobId];
     } else {
       state.tracker[jobId] = status;
+      state.trackerDates[jobId] = Date.now();
     }
     persistTracker();
     renderJobs();
@@ -159,24 +250,36 @@
       .replaceAll("'", "&#39;");
   }
 
-  async function analyzeUpload({ file = null, useSample = false }) {
+  async function analyzeUpload({ file = null, useSample = false, rawTextOverride = null }) {
     clearError();
     setLoading(true);
 
-    const formData = new FormData();
-    if (useSample) {
-      formData.append("use_sample", "true");
-    } else if (file) {
-      formData.append("file", file);
-    }
-    formData.append("include_live", includeLiveCheck.checked ? "true" : "false");
-    formData.append("deep_search", deepSearchCheck && deepSearchCheck.checked ? "true" : "false");
-
     try {
-      const resp = await fetch("/api/analyze", {
-        method: "POST",
-        body: formData,
-      });
+      let resp;
+      if (typeof rawTextOverride === "string" && rawTextOverride.trim()) {
+        resp = await fetch("/api/analyze-text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            resume_text: rawTextOverride.trim(),
+            include_live: includeLiveCheck.checked,
+            deep_search: Boolean(deepSearchCheck && deepSearchCheck.checked),
+          }),
+        });
+      } else {
+        const formData = new FormData();
+        if (useSample) {
+          formData.append("use_sample", "true");
+        } else if (file) {
+          formData.append("file", file);
+        }
+        formData.append("include_live", includeLiveCheck.checked ? "true" : "false");
+        formData.append("deep_search", deepSearchCheck && deepSearchCheck.checked ? "true" : "false");
+        resp = await fetch("/api/analyze", {
+          method: "POST",
+          body: formData,
+        });
+      }
       const data = await resp.json();
       if (!resp.ok) {
         throw new Error(data.error || "Erro ao analisar o currículo.");
@@ -281,6 +384,35 @@
     }
   }
 
+  function renderHomeFilteredCards() {
+    if (!homeLiveGrid) return;
+    let list = state.homeRawJobs || [];
+    const f = state.homeFilter || "all";
+    if (f === "remote") {
+      list = list.filter((j) => /remot/i.test(`${j.modality || ""} ${j.location || ""}`));
+    } else if (f === "brazil") {
+      list = list.filter((j) => /brasil|brazil|s[aã]o paulo|rio de janeiro|base brasil|github br/i.test(`${j.location || ""} ${j.geo_label || ""} ${j.source || ""}`));
+    } else if (f === "tech") {
+      list = list.filter((j) => /python|react|node|ia|ai|cloud|devops|data|dados|security|engineer|dev/i.test(`${j.title || ""} ${(j.skills || []).join(" ")}`));
+    }
+    const subset = list.slice(0, 6);
+    if (!subset.length) {
+      homeLiveGrid.innerHTML = `<div class="empty-state" style="padding:24px;">Nenhuma oportunidade nesta categoria no momento.</div>`;
+      return;
+    }
+    homeLiveGrid.innerHTML = subset
+      .map(
+        (j) => `
+        <a class="mini-job-card" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">
+          <span class="source-tag">${escapeHtml(j.source)}</span>
+          <strong>${escapeHtml(j.title)}</strong>
+          <span class="mini-job-meta">${escapeHtml(j.company)} · ${escapeHtml(j.geo_label || j.location)} · ${escapeHtml(j.modality)}</span>
+          ${j.salary && j.salary !== "A combinar" ? `<span class="mini-job-meta" style="color:var(--success);font-weight:600;">💰 ${escapeHtml(j.salary)}</span>` : ""}
+        </a>`
+      )
+      .join("");
+  }
+
   async function loadHomeLiveJobs(forceRefresh = false) {
     if (!homeLiveGrid) return;
     if (homeLiveStatus) homeLiveStatus.textContent = "🔄 Carregando vagas ao vivo...";
@@ -288,20 +420,10 @@
       const resp = await fetch(`/api/live-jobs?force_refresh=${forceRefresh ? "true" : "false"}`);
       const data = await resp.json();
       if (!resp.ok) throw new Error("Falha ao carregar feed.");
-      const jobs = data.jobs || [];
+      state.homeRawJobs = data.jobs || [];
       const ts = data.updated_at || new Date().toLocaleTimeString("pt-BR");
-      if (homeLiveStatus) homeLiveStatus.textContent = `🟢 ${data.total_jobs || jobs.length} vagas · Atualizado às ${ts}`;
-      homeLiveGrid.innerHTML = jobs
-        .slice(0, 6)
-        .map(
-          (j) => `
-          <a class="mini-job-card" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">
-            <span class="source-tag">${escapeHtml(j.source)}</span>
-            <strong>${escapeHtml(j.title)}</strong>
-            <span class="mini-job-meta">${escapeHtml(j.company)} · ${escapeHtml(j.geo_label || j.location)} · ${escapeHtml(j.modality)}</span>
-          </a>`
-        )
-        .join("");
+      if (homeLiveStatus) homeLiveStatus.textContent = `🟢 ${data.total_jobs || state.homeRawJobs.length} vagas · Atualizado às ${ts}`;
+      renderHomeFilteredCards();
       if (forceRefresh) showToast("🟢 Vagas recentes atualizadas!");
     } catch {
       if (homeLiveStatus) homeLiveStatus.textContent = "⚠️ Indisponível no momento";
@@ -388,9 +510,9 @@
     skillGapList.innerHTML = state.skillGaps
       .map(
         (g) => `
-        <button type="button" class="gap-item" data-add-gap="${escapeHtml(g.skill)}" title="Clique para adicionar ao seu perfil">
+        <button type="button" class="gap-item" style="--gap-pct:${Math.min(100, Number(g.demand_pct) || 0)}%;" data-add-gap="${escapeHtml(g.skill)}" title="Clique para adicionar ao seu perfil">
           <span>+ ${escapeHtml(g.skill)}</span>
-          <span class="gap-pct">em ${g.demand_pct}% das top vagas</span>
+          <span class="gap-pct">${g.demand_pct}%</span>
         </button>`
       )
       .join("");
@@ -437,15 +559,242 @@
   }
 
   function getFilteredJobs() {
+    let list = state.jobs;
     const tFilter = trackerFilter.value;
-    if (!tFilter) return state.jobs;
-    if (tFilter === "any_tracked") {
-      return state.jobs.filter((j) => Boolean(state.tracker[j.id]));
+    if (tFilter === "any_tracked") list = list.filter((j) => Boolean(state.tracker[j.id]));
+    else if (tFilter) list = list.filter((j) => state.tracker[j.id] === tFilter);
+
+    const exclRaw = excludeQueryInput ? excludeQueryInput.value.trim() : "";
+    if (exclRaw) {
+      const terms = exclRaw.split(/[,;]+/).map((s) => s.trim().toLowerCase()).filter((s) => s.length >= 2);
+      if (terms.length) {
+        list = list.filter((j) => {
+          const hay = `${j.title || ""} ${j.company || ""} ${j.modality || ""} ${j.location || ""} ${j.seniority || ""} ${(j.skills || []).join(" ")} ${j.description || ""}`.toLowerCase();
+          return !terms.some((term) => hay.includes(term));
+        });
+      }
     }
-    return state.jobs.filter((j) => state.tracker[j.id] === tFilter);
+    return list;
+  }
+
+  function buildRadialGaugeHtml(score, bandCss = "score-mid", label = "") {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+    const r = 21;
+    const c = 2 * Math.PI * r;
+    const offset = c * (1 - pct / 100);
+    return `
+      <div class="radial-gauge" title="Compatibilidade: ${pct}%">
+        <svg viewBox="0 0 52 52" aria-hidden="true">
+          <circle class="radial-gauge-track" cx="26" cy="26" r="${r}"></circle>
+          <circle class="radial-gauge-fill ${escapeHtml(bandCss)}" cx="26" cy="26" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+        </svg>
+        <div class="radial-gauge-text">
+          <strong>${pct}%</strong>
+          ${label ? `<small>${escapeHtml(label)}</small>` : ""}
+        </div>
+      </div>`;
+  }
+
+  function renderExecKpis() {
+    if (!execKpiStrip) return;
+    const visible = getFilteredJobs();
+    const highCount = visible.filter((j) => Number(j.match_score || 0) >= 75).length;
+    const remoteCount = visible.filter((j) => /remot/i.test(j.modality || "")).length;
+    const remotePct = visible.length ? Math.round((remoteCount / visible.length) * 100) : 0;
+    const salaries = visible.map((j) => Number(j.salary_numeric || 0)).filter((v) => v > 0);
+    const topSal = salaries.length ? Math.max(...salaries) : 0;
+    const topSalFmt = topSal > 0 ? (topSal >= 1000 ? `${Math.round(topSal / 1000)}k` : String(topSal)) : "A combinar";
+
+    const atsVal = state.profile?.ats_audit?.score ?? 0;
+    const atsLvl = state.profile?.ats_audit?.level || "—";
+    const atsBand = atsVal >= 85 ? "score-high" : atsVal >= 65 ? "score-mid" : "score-low";
+    const tracked = Object.values(state.tracker);
+    const applied = tracked.filter((s) => s === "Candidatada" || s === "Entrevista" || s === "Proposta").length;
+    const interviews = tracked.filter((s) => s === "Entrevista" || s === "Proposta").length;
+    const conv = applied ? Math.round((interviews / applied) * 100) : 0;
+
+    execKpiStrip.innerHTML = `
+      <div class="exec-kpi-card">
+        <div class="exec-kpi-meta">
+          <span class="exec-kpi-label">Oportunidades</span>
+          <strong class="exec-kpi-value">${visible.length}</strong>
+          <span class="exec-kpi-sub">🎯 ${highCount} Alta compatibilidade (≥75%)</span>
+        </div>
+        <div class="exec-kpi-icon">🎯</div>
+      </div>
+      <div class="exec-kpi-card" id="kpiAtsCardBtn" style="cursor:pointer;" title="Clique para abrir o Editor ATS">
+        <div class="exec-kpi-meta">
+          <span class="exec-kpi-label">Score ATS</span>
+          <strong class="exec-kpi-value">${atsVal}/100</strong>
+          <span class="exec-kpi-sub">${escapeHtml(atsLvl)} · Clique p/ editar</span>
+        </div>
+        ${buildRadialGaugeHtml(atsVal, atsBand)}
+      </div>
+      <div class="exec-kpi-card">
+        <div class="exec-kpi-meta">
+          <span class="exec-kpi-label">Mercado &amp; Remoto</span>
+          <strong class="exec-kpi-value">${remotePct}% Remoto</strong>
+          <span class="exec-kpi-sub">💰 Teto salarial: ${escapeHtml(topSalFmt)}</span>
+        </div>
+        <div class="exec-kpi-icon">🌍</div>
+      </div>
+      <div class="exec-kpi-card">
+        <div class="exec-kpi-meta">
+          <span class="exec-kpi-label">Funil Kanban</span>
+          <strong class="exec-kpi-value">${conv}% conv.</strong>
+          <span class="exec-kpi-sub">★ ${tracked.length} rastreadas · 💬 ${interviews} entrevistas</span>
+        </div>
+        <div class="exec-kpi-icon">📈</div>
+      </div>`;
+    const kpiAtsBtn = document.getElementById("kpiAtsCardBtn");
+    if (kpiAtsBtn) kpiAtsBtn.addEventListener("click", openImproveModal);
+  }
+
+  function renderKanban() {
+    if (!kanbanBoard) return;
+    const stages = [
+      { key: "Salva", label: "☆ Salva", next: "Candidatada", nextLabel: "Candidatar →" },
+      { key: "Candidatada", label: "📨 Candidatada", next: "Entrevista", nextLabel: "Entrevista →" },
+      { key: "Entrevista", label: "💬 Entrevista", next: "Proposta", nextLabel: "Proposta →" },
+      { key: "Proposta", label: "🎉 Proposta", next: null, nextLabel: null },
+    ];
+    const allJobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+    const now = Date.now();
+    kanbanBoard.innerHTML = stages
+      .map((st) => {
+        const colJobs = Object.entries(state.tracker)
+          .filter(([, v]) => v === st.key)
+          .map(([id]) => allJobsMap.get(id))
+          .filter(Boolean);
+        const cardsHtml = colJobs.length
+          ? colJobs
+              .map((j) => {
+                const dt = state.trackerDates[j.id];
+                const daysAgo = dt ? Math.floor((now - dt) / 86400000) : 0;
+                const followUpDue = st.key === "Candidatada" && daysAgo >= 5;
+                return `
+                  <div class="kanban-card">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                      <span class="kanban-card-title">${escapeHtml(j.title)}</span>
+                      <span class="score-badge ${scoreClass(j.match_score)}" style="min-width:46px;padding:3px 6px;font-size:0.74rem;">${j.match_score}%</span>
+                    </div>
+                    <div class="kanban-card-sub">${escapeHtml(j.company)} · ${escapeHtml(j.modality)}</div>
+                    ${state.jobNotes[j.id] ? `<div class="hint" style="font-size:0.71rem;color:var(--accent);">📝 ${escapeHtml(state.jobNotes[j.id].slice(0, 72))}</div>` : ""}
+                    ${followUpDue ? `<span class="tag-warn" style="font-size:0.7rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">⏰ Follow-up (${daysAgo}d)</span>` : ""}
+                    <div class="kanban-card-actions">
+                      <button type="button" class="btn btn-secondary btn-xs" data-detail-id="${escapeHtml(j.id)}">Detalhes</button>
+                      ${st.next ? `<button type="button" class="btn btn-primary btn-xs" data-kanban-move="${escapeHtml(j.id)}" data-kanban-stage="${st.next}">${st.nextLabel}</button>` : ""}
+                      <button type="button" class="btn btn-ghost btn-xs" data-kanban-move="${escapeHtml(j.id)}" data-kanban-stage="" title="Remover">✕</button>
+                    </div>
+                  </div>`;
+              })
+              .join("")
+          : `<div class="kanban-empty">Nenhuma vaga em "${st.label}".</div>`;
+        return `<div class="kanban-col"><div class="kanban-col-header"><span class="kanban-col-title">${st.label}</span><span class="kanban-col-count">${colJobs.length}</span></div>${cardsHtml}</div>`;
+      })
+      .join("");
+  }
+
+  function renderCompareDock() {
+    if (!compareDock || !compareDockChips || !compareDockCount) return;
+    const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+    state.compareIds = state.compareIds.filter((id) => jobsMap.has(id));
+    compareDockCount.textContent = String(state.compareIds.length);
+    if (!state.compareIds.length) {
+      compareDock.classList.add("hidden");
+      return;
+    }
+    compareDock.classList.remove("hidden");
+    compareDockChips.innerHTML = state.compareIds
+      .map((id) => {
+        const j = jobsMap.get(id);
+        return `<span class="pill role">${escapeHtml(j.company)} (${j.match_score}%) <button type="button" class="pill-remove" data-remove-compare="${escapeHtml(id)}">×</button></span>`;
+      })
+      .join("");
+  }
+
+  function toggleCompareJob(jobId) {
+    const idx = state.compareIds.indexOf(jobId);
+    if (idx >= 0) state.compareIds.splice(idx, 1);
+    else {
+      if (state.compareIds.length >= 3) {
+        showToast("⚠️ Limite de 3 vagas para comparação simultânea.");
+        return;
+      }
+      state.compareIds.push(jobId);
+    }
+    renderCompareDock();
+    renderJobs();
+  }
+
+  function openCompareMatrixModal() {
+    if (!compareMatrixModal || !compareMatrixBody) return;
+    const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+    const selected = state.compareIds.map((id) => jobsMap.get(id)).filter(Boolean);
+    if (selected.length < 2) {
+      showToast("Selecione pelo menos 2 vagas (botão ⚖️) para comparar lado a lado.");
+      return;
+    }
+    const bestScore = Math.max(...selected.map((j) => Number(j.match_score || 0)));
+    compareMatrixBody.innerHTML = selected
+      .map((j) => {
+        const isWinner = Number(j.match_score || 0) === bestScore;
+        return `
+          <div class="compare-col-card ${isWinner ? "winner" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                ${isWinner ? `<span class="pill matched" style="margin-bottom:6px;">🏆 Melhor Match</span><br/>` : ""}
+                <strong style="font-size:0.96rem;color:var(--text-strong);">${escapeHtml(j.title)}</strong>
+                <div class="hint">${escapeHtml(j.company)} · ${escapeHtml(j.source)}</div>
+              </div>
+              ${buildRadialGaugeHtml(j.match_score, scoreClass(j.match_score))}
+            </div>
+            <div class="compare-metric-row"><span>Modalidade</span><strong>${escapeHtml(j.modality)}</strong></div>
+            <div class="compare-metric-row"><span>Localização</span><strong>${escapeHtml(j.location)}</strong></div>
+            <div class="compare-metric-row"><span>Senioridade</span><strong>${escapeHtml(j.seniority)}</strong></div>
+            <div class="compare-metric-row"><span>Salário</span><strong>${escapeHtml(j.salary || "A combinar")}</strong></div>
+            <div>
+              <span class="meta-label">Skills Compatíveis (${(j.matched_skills || []).length})</span>
+              <div class="pill-list">${(j.matched_skills || []).slice(0, 6).map((s) => `<span class="pill matched">✓ ${escapeHtml(s)}</span>`).join("") || `<span class="hint">—</span>`}</div>
+            </div>
+            <div>
+              <span class="meta-label">Lacunas (${(j.missing_skills || []).length})</span>
+              <div class="pill-list">${(j.missing_skills || []).slice(0, 5).map((s) => `<span class="pill missing">${escapeHtml(s)}</span>`).join("") || `<span class="pill matched">Zero lacunas!</span>`}</div>
+            </div>
+            <div class="studio-toolbar-row" style="margin-top:auto;">
+              <a href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-small" style="flex:1;">Candidatar-se ↗</a>
+            </div>
+          </div>`;
+      })
+      .join("");
+    compareMatrixModal.classList.remove("hidden");
+  }
+
+  function updateFilterUI() {
+    if (activeFilterCount) {
+      let count = 0;
+      if (modalityFilter?.value) count++;
+      if (jobSeniorityFilter?.value) count++;
+      if (sourceFilter?.value && sourceFilter.value !== "all") count++;
+      if (minScoreFilter?.value && minScoreFilter.value !== "0") count++;
+      if (trackerFilter?.value) count++;
+      activeFilterCount.textContent = String(count);
+      activeFilterCount.classList.toggle("hidden", count === 0);
+    }
+    const chipState = {
+      remote: modalityFilter?.value === "Remoto",
+      highMatch: minScoreFilter?.value === "75",
+      companies: sourceFilter?.value === "companies",
+      tracked: trackerFilter?.value === "any_tracked",
+    };
+    document.querySelectorAll("[data-quick-chip]").forEach((c) => c.classList.toggle("active", Boolean(chipState[c.dataset.quickChip])));
   }
 
   function renderJobs() {
+    renderExecKpis();
+    renderKanban();
+    renderCompareDock();
+    updateFilterUI();
     const visibleJobs = getFilteredJobs();
     const liveTotal =
       (state.sources.company_sites_br || 0) +
@@ -512,17 +861,22 @@
           .map((s) => `<span class="pill missing">${escapeHtml(s)}</span>`)
           .join("");
 
+        const isBookmarked = Boolean(currentStatus);
+        const isCompared = state.compareIds.includes(job.id);
         return `
-          <article class="job-card">
+          <article class="job-card ${isCompared ? "is-compared" : ""}">
             <div class="job-card-top">
-              <div>
+              <div class="job-card-head-left">
                 <span class="source-tag">${escapeHtml(job.source)}</span>
                 <h3 class="job-title">${escapeHtml(job.title)}</h3>
                 <div class="job-company">${escapeHtml(job.company)}</div>
               </div>
-              <div class="score-badge ${scoreClass(job.match_score)}">
-                ${job.match_score}%
-                <small>MATCH</small>
+              <div class="job-card-head-right">
+                ${buildRadialGaugeHtml(job.match_score, scoreClass(job.match_score), "MATCH")}
+                <div class="card-quick-tools">
+                  <button type="button" class="mini-action-btn ${isBookmarked ? "bookmarked" : ""}" data-bookmark-id="${escapeHtml(job.id)}" title="Salvar/Remover dos favoritos">${isBookmarked ? "★" : "☆"}</button>
+                  <button type="button" class="mini-action-btn ${isCompared ? "active" : ""}" data-compare-id="${escapeHtml(job.id)}" title="Comparar lado a lado (até 3)">⚖️</button>
+                </div>
               </div>
             </div>
 
@@ -548,7 +902,7 @@
                 <option value="Entrevista" ${currentStatus === "Entrevista" ? "selected" : ""}>💬 Entrevista</option>
                 <option value="Proposta" ${currentStatus === "Proposta" ? "selected" : ""}>🎉 Proposta</option>
               </select>
-              <div style="display:flex;gap:8px;">
+              <div class="card-actions-right">
                 <button type="button" class="btn btn-secondary btn-small" data-detail-id="${escapeHtml(job.id)}">
                   Ver Detalhes
                 </button>
@@ -613,6 +967,213 @@
     copyPitchBtn.textContent = "Copiar Mensagem";
     modalStatusSelect.value = state.tracker[job.id] || "";
     modalApplyBtn.href = job.url || "#";
+
+    // Reseta para aba Visão Geral
+    document.querySelectorAll("[data-job-tab]").forEach((b) => b.classList.toggle("active", b.dataset.jobTab === "overview"));
+    document.querySelectorAll("[data-job-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.jobPanel !== "overview"));
+
+    if (modalTailorPanel) {
+      const topMatched = (job.matched_skills || []).slice(0, 6).join(", ") || state.skills.slice(0, 5).join(", ");
+      const tailoredDraft = [
+        `RESUMO DIRECIONADO (${job.title} - ${job.company})`,
+        `Profissional ${state.seniority} com foco em ${job.title} na ${job.company}. Experiência prática em ${topMatched}, orientada a métricas, escalabilidade e impacto no negócio.`,
+        "",
+        `COMPETÊNCIAS PRIORITÁRIAS`,
+        [...(job.matched_skills || []), ...(job.related_skills || []), ...state.skills].filter((v, i, a) => a.indexOf(v) === i).slice(0, 12).join(" · "),
+        "",
+        state.resumeTextSnippet || "",
+      ].join("\n").trim();
+      modalTailorPanel.innerHTML = `
+        <div class="pitch-box">
+          <h4>✨ Currículo Direcionado para ${escapeHtml(job.title)} (${escapeHtml(job.company)})</h4>
+          <textarea id="flaskTailoredText" class="resume-editor-textarea" style="min-height:210px;">${escapeHtml(tailoredDraft)}</textarea>
+          <div class="studio-toolbar-row">
+            <button type="button" class="btn btn-primary btn-small" id="flaskSendTailorToEditorBtn">📝 Abrir no Editor ATS</button>
+            <button type="button" class="btn btn-secondary btn-small" id="flaskCopyTailorBtn">📋 Copiar</button>
+          </div>
+        </div>`;
+      document.getElementById("flaskCopyTailorBtn")?.addEventListener("click", async () => {
+        const val = document.getElementById("flaskTailoredText")?.value || "";
+        try { await navigator.clipboard.writeText(val); showToast("📋 Currículo direcionado copiado!"); } catch {}
+      });
+      document.getElementById("flaskSendTailorToEditorBtn")?.addEventListener("click", () => {
+        const val = document.getElementById("flaskTailoredText")?.value || "";
+        closeModal();
+        openImproveModal();
+        if (atsResumeEditor) {
+          atsResumeEditor.value = val;
+          updateEditorStats(val);
+          refreshImprovePlan(val, true);
+        }
+      });
+    }
+
+    if (modalOutreachPanel) {
+      const q = encodeURIComponent(`recruiter OR "talent acquisition" "${job.company}"`);
+      const qMgr = encodeURIComponent(`manager OR head OR lead "${job.company}"`);
+      const qEmp = encodeURIComponent(job.company);
+      const note = `Olá! Vi a vaga de ${job.title} na ${job.company}. Atuo como ${state.seniority} com ${(job.matched_skills || state.skills).slice(0, 3).join(", ")} e adoraria trocar uma ideia sobre como posso contribuir.`;
+      const refTpl = `Olá! Tudo bem? Vi a vaga aberta de ${job.title} na ${job.company} e notei que você atua aí. Tenho experiência como ${state.seniority} com ${(job.matched_skills || state.skills).slice(0, 3).join(", ")}. Você teria 2 min para comentar sobre o time ou quem lidera essa contratação?`;
+      modalOutreachPanel.innerHTML = `
+        <div class="pitch-box">
+          <h4>🤝 Abordagem Direta ao Recrutador</h4>
+          <p>${escapeHtml(note.slice(0, 295))}</p>
+          <div class="studio-toolbar-row">
+            <a href="https://www.linkedin.com/search/results/people/?keywords=${q}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-small">🔎 Tech Recruiters ↗</a>
+            <button type="button" class="btn btn-secondary btn-small" id="flaskCopyOutreachBtn">📋 Copiar Nota</button>
+          </div>
+        </div>
+        <div class="pitch-box">
+          <h4>🧭 Caminhos Quentes &amp; Indicação (Warm Path)</h4>
+          <p>${escapeHtml(refTpl)}</p>
+          <div class="studio-toolbar-row">
+            <a href="https://www.linkedin.com/search/results/people/?keywords=${qMgr}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs">🧭 Hiring Managers ↗</a>
+            <a href="https://www.linkedin.com/search/results/people/?keywords=${qEmp}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs">🤝 Pessoas na Empresa ↗</a>
+            <button type="button" class="btn btn-primary btn-xs" id="flaskCopyRefBtn">📋 Copiar Pedido de Indicação</button>
+          </div>
+        </div>`;
+      document.getElementById("flaskCopyOutreachBtn")?.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(note.slice(0, 295)); showToast("✓ Nota de conexão copiada!"); } catch {}
+      });
+      document.getElementById("flaskCopyRefBtn")?.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(refTpl); showToast("🤝 Mensagem de indicação copiada!"); } catch {}
+      });
+    }
+
+    if (modalCoverLetterPanel) {
+      modalCoverLetterPanel.innerHTML = `
+        <div class="pitch-box">
+          <h4>✉️ Carta de Apresentação Coesa (Motor IA Backend)</h4>
+          <div class="studio-toolbar-row">
+            <select id="clToneSel" class="select-input">
+              <option value="executivo">Tom: Executivo</option>
+              <option value="tecnico">Tom: Técnico &amp; Direto</option>
+              <option value="entusiasmado">Tom: Entusiasmado / Startup</option>
+              <option value="formal">Tom: Formal Corporativo</option>
+            </select>
+            <select id="clLenSel" class="select-input">
+              <option value="curta">Extensão: Curta</option>
+              <option value="media" selected>Extensão: Média</option>
+              <option value="completa">Extensão: Completa</option>
+            </select>
+            <select id="clLangSel" class="select-input">
+              <option value="pt">🇧🇷 Português</option>
+              <option value="en">🇺🇸 English</option>
+              <option value="es">🇪🇸 Español</option>
+            </select>
+          </div>
+          <textarea id="modalCoverLetterText" class="resume-editor-textarea" style="min-height:220px;">Gerando carta sob medida...</textarea>
+          <div class="studio-toolbar-row">
+            <button type="button" class="btn btn-primary btn-small" id="copyCoverLetterBtn">📋 Copiar Carta</button>
+            <button type="button" class="btn btn-secondary btn-small" id="dlCoverLetterTxtBtn">⬇ Baixar .TXT</button>
+          </div>
+        </div>`;
+      const fetchCover = async () => {
+        const candName = (state.resumeTextSnippet.split(/\r?\n/)[0] || "Profissional").split("-")[0].trim().slice(0, 60);
+        try {
+          const r = await fetch("/api/copilot/cover-letter", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              candidate_name: candName,
+              seniority: state.seniority,
+              skills: job.matched_skills?.length ? job.matched_skills : state.skills,
+              job_title: job.title,
+              company: job.company,
+              job_description: job.description || "",
+              tone: document.getElementById("clToneSel")?.value || "executivo",
+              length: document.getElementById("clLenSel")?.value || "media",
+              lang: document.getElementById("clLangSel")?.value || "pt",
+            }),
+          });
+          const d = await r.json();
+          const ta = document.getElementById("modalCoverLetterText");
+          if (ta && d.cover_letter) ta.value = d.cover_letter;
+        } catch {}
+      };
+      fetchCover();
+      ["clToneSel", "clLenSel", "clLangSel"].forEach((id) => document.getElementById(id)?.addEventListener("change", fetchCover));
+      document.getElementById("copyCoverLetterBtn")?.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(document.getElementById("modalCoverLetterText")?.value || ""); showToast("✉️ Carta copiada!"); } catch {}
+      });
+      document.getElementById("dlCoverLetterTxtBtn")?.addEventListener("click", () => {
+        const val = document.getElementById("modalCoverLetterText")?.value || "";
+        downloadBlob(new Blob([val], { type: "text/plain;charset=utf-8;" }), "carta_apresentacao.txt");
+      });
+    }
+
+    if (modalCopilotPanel) {
+      const savedNote = state.jobNotes[job.id] || "";
+      modalCopilotPanel.innerHTML = `
+        <div class="crm-notes-box">
+          <div class="studio-toolbar-row" style="justify-content:space-between;">
+            <strong>📝 Notas CRM desta Vaga (Visíveis no Kanban)</strong>
+            <button type="button" class="btn btn-primary btn-xs" id="saveJobNoteBtn">💾 Salvar Nota</button>
+          </div>
+          <textarea id="modalJobNoteInput" class="textarea-input" rows="2" placeholder="Ex: Entrevista dia 15 · Contato RH · Faixa salarial discutida...">${escapeHtml(savedNote)}</textarea>
+        </div>
+        <h4>⚡ Respostas Prontas para Formulários (Simplify-Style)</h4>
+        <div id="flaskQaBankBox" class="emp-panel"><span class="hint">Carregando respostas personalizadas...</span></div>`;
+      document.getElementById("saveJobNoteBtn")?.addEventListener("click", () => {
+        const v = document.getElementById("modalJobNoteInput")?.value?.trim() || "";
+        if (v) state.jobNotes[job.id] = v;
+        else delete state.jobNotes[job.id];
+        localStorage.setItem("vagamatch_job_notes", JSON.stringify(state.jobNotes));
+        renderKanban();
+        showToast("📝 Nota CRM salva!");
+      });
+      fetch("/api/copilot/application-qa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          job_title: job.title,
+          company: job.company,
+          seniority: state.seniority,
+          skills: job.matched_skills?.length ? job.matched_skills : state.skills,
+          salary_script: state.vault?.salaryExpect || "",
+        }),
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          const box = document.getElementById("flaskQaBankBox");
+          if (!box || !Array.isArray(d.qa_bank)) return;
+          box.innerHTML = d.qa_bank
+            .map(
+              (qa, i) => `
+            <div class="qa-card">
+              <div class="qa-card-head">
+                <strong>${escapeHtml(qa.question)}</strong>
+                <button type="button" class="btn btn-secondary btn-xs" data-f-copy-qa="${i}">📋 Copiar</button>
+              </div>
+              <p>${escapeHtml(qa.answer)}</p>
+            </div>`
+            )
+            .join("");
+          box.querySelectorAll("[data-f-copy-qa]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const ans = d.qa_bank[Number(btn.getAttribute("data-f-copy-qa"))]?.answer || "";
+              try { await navigator.clipboard.writeText(ans); btn.textContent = "✓ Copiado"; setTimeout(() => { btn.textContent = "📋 Copiar"; }, 1400); } catch {}
+            });
+          });
+        })
+        .catch(() => {});
+    }
+
+    if (modalInterviewPanel) {
+      const topSkills = (job.matched_skills || state.skills).slice(0, 2).join(" e ") || "sua stack principal";
+      const gap = (job.missing_skills || [])[0] || "arquitetura escalável";
+      modalInterviewPanel.innerHTML = `
+        <div class="pitch-box">
+          <h4>🎤 Preparação de Entrevista (Método STAR)</h4>
+          <ul style="margin:4px 0 0 18px;font-size:0.85rem;line-height:1.65;display:grid;gap:8px;">
+            <li><strong>[Técnica]</strong> Conte um projeto recente onde você aplicou <strong>${escapeHtml(topSkills)}</strong> em produção. Qual métrica melhorou?</li>
+            <li><strong>[Gap / Aprendizado]</strong> A vaga menciona <strong>${escapeHtml(gap)}</strong>. Como você estruturaria um plano rápido de entrega nessa tecnologia?</li>
+            <li><strong>[Comportamental STAR]</strong> Descreva um gargalo crítico ou incidente que você resolveu sob pressão com o time.</li>
+            <li><strong>[Negócio]</strong> Por que o momento da <strong>${escapeHtml(job.company)}</strong> faz sentido para o seu próximo passo como ${escapeHtml(state.seniority)}?</li>
+          </ul>
+        </div>`;
+    }
+
     jobModal.classList.remove("hidden");
   }
 
@@ -842,6 +1403,7 @@
       minScoreFilter.value = "0";
       sortFilter.value = "match";
       trackerFilter.value = "";
+      if (excludeQueryInput) excludeQueryInput.value = "";
       triggerResearch(true);
       showToast("Filtros limpos");
     });
@@ -865,6 +1427,18 @@
     const detailBtn = e.target.closest("[data-detail-id]");
     if (detailBtn) {
       openJobModal(detailBtn.getAttribute("data-detail-id"));
+      return;
+    }
+    const bookmarkBtn = e.target.closest("[data-bookmark-id]");
+    if (bookmarkBtn) {
+      const id = bookmarkBtn.getAttribute("data-bookmark-id");
+      setJobStatus(id, state.tracker[id] ? "" : "Salva");
+      showToast(state.tracker[id] ? "★ Vaga salva no pipeline!" : "Removida dos salvos");
+      return;
+    }
+    const compareBtn = e.target.closest("[data-compare-id]");
+    if (compareBtn) {
+      toggleCompareJob(compareBtn.getAttribute("data-compare-id"));
     }
   });
 
@@ -1139,13 +1713,769 @@
     });
   }
 
+  // =========================================================================
+  // Extreme 3.0 Flask Modules: Theme, Upload Tabs, Kanban, Compare Matrix,
+  // Command Palette, Cyber Defense, LinkedIn CV Builder & Employability AI
+  // =========================================================================
+  function getCsrfToken() {
+    const m = document.cookie.match(/(?:^|;\s*)vp_csrf=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  async function secureApiFetch(url, options = {}) {
+    const isForm = options.body instanceof FormData;
+    const headers = {
+      ...(isForm ? {} : { "Content-Type": "application/json" }),
+      "X-Requested-With": "XMLHttpRequest",
+      ...(getCsrfToken() ? { "X-CSRF-Token": getCsrfToken() } : {}),
+      ...(options.headers || {}),
+    };
+    return fetch(url, { credentials: "same-origin", ...options, headers });
+  }
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Theme Toggle
+  function applyTheme(theme) {
+    const next = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("vagapulse_theme", next); } catch {}
+    if (themeToggleBtn) themeToggleBtn.textContent = next === "light" ? "🌙" : "☀️";
+  }
+  try { applyTheme(localStorage.getItem("vagapulse_theme") || "dark"); } catch { applyTheme("dark"); }
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      applyTheme((document.documentElement.getAttribute("data-theme") || "dark") === "light" ? "dark" : "light");
+    });
+  }
+  if (mobileMenuBtn && topbarMeta) {
+    mobileMenuBtn.addEventListener("click", () => {
+      const open = topbarMeta.classList.toggle("open");
+      mobileMenuBtn.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  // Upload Mode Tabs + Paste Text
+  document.querySelectorAll("[data-upload-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.uploadMode;
+      document.querySelectorAll("[data-upload-mode]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", String(b === btn));
+      });
+      if (pdfUploadPane) pdfUploadPane.classList.toggle("hidden", mode !== "pdf");
+      if (textUploadPane) textUploadPane.classList.toggle("hidden", mode !== "text");
+    });
+  });
+  if (fillSampleTextBtn && pasteResumeInput) {
+    fillSampleTextBtn.addEventListener("click", () => {
+      pasteResumeInput.value = [
+        "MARIANA SILVA - DESENVOLVEDORA FULL STACK PLENO",
+        "Email: mariana.silva@exemplo.com.br | Tel: (11) 98765-4321 | linkedin.com/in/marianasilva",
+        "Sao Paulo - SP | Disponivel para Remoto e Hibrido",
+        "",
+        "RESUMO PROFISSIONAL",
+        "Desenvolvedora Full Stack com 4 anos de experiencia em Python, FastAPI, Django, React, TypeScript, PostgreSQL, Docker e AWS.",
+        "",
+        "EXPERIENCIA PROFISSIONAL",
+        "Desenvolvedora Full Stack Pleno - TechBrasil Solucoes (2022 - 2026)",
+        "- Desenvolveu APIs REST em Python (FastAPI) atendendo 80 mil usuarios.",
+        "- Otimizou consultas PostgreSQL e cache Redis, reduzindo latencia em 42%.",
+        "- Automatizou pipelines CI/CD com GitHub Actions, Docker e AWS.",
+        "",
+        "FORMACAO ACADEMICA",
+        "Bacharelado em Ciencia da Computacao (2018 - 2022)",
+        "IDIOMAS: Portugues (Nativo) | Ingles (Avancado)",
+      ].join("\n");
+      showToast("✨ Currículo de exemplo preenchido!");
+    });
+  }
+  if (analyzePastedTextBtn && pasteResumeInput) {
+    analyzePastedTextBtn.addEventListener("click", () => {
+      const txt = pasteResumeInput.value.trim();
+      if (txt.length < 25) { showError("Cole pelo menos 25 caracteres do seu currículo."); return; }
+      analyzeUpload({ rawTextOverride: txt });
+    });
+  }
+
+  // Home Feed Chips & Job Modal Tabs
+  document.querySelectorAll("[data-home-filter]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.homeFilter = chip.dataset.homeFilter || "all";
+      document.querySelectorAll("[data-home-filter]").forEach((c) => c.classList.toggle("active", c === chip));
+      renderHomeFilteredCards();
+    });
+  });
+  document.querySelectorAll("[data-job-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.jobTab;
+      document.querySelectorAll("[data-job-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("[data-job-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.jobPanel !== target));
+    });
+  });
+
+  // Smart Filter Studio + View Switcher
+  if (toggleAdvFiltersBtn && advancedFiltersDrawer) {
+    toggleAdvFiltersBtn.addEventListener("click", () => {
+      const hidden = advancedFiltersDrawer.classList.toggle("hidden");
+      toggleAdvFiltersBtn.setAttribute("aria-expanded", String(!hidden));
+    });
+  }
+  document.querySelectorAll("[data-quick-chip]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const k = chip.dataset.quickChip;
+      if (k === "remote" && modalityFilter) modalityFilter.value = modalityFilter.value === "Remoto" ? "" : "Remoto";
+      if (k === "highMatch" && minScoreFilter) minScoreFilter.value = minScoreFilter.value === "75" ? "0" : "75";
+      if (k === "companies" && sourceFilter) sourceFilter.value = sourceFilter.value === "companies" ? "all" : "companies";
+      if (k === "tracked" && trackerFilter) {
+        trackerFilter.value = trackerFilter.value === "any_tracked" ? "" : "any_tracked";
+        renderJobs();
+        return;
+      }
+      triggerResearch(true);
+    });
+  });
+
+  function setViewMode(mode) {
+    state.viewMode = mode === "kanban" ? "kanban" : "grid";
+    document.querySelectorAll("[data-view-mode]").forEach((b) => b.classList.toggle("active", b.dataset.viewMode === state.viewMode));
+    if (jobsGrid) jobsGrid.classList.toggle("hidden", state.viewMode !== "grid");
+    if (kanbanBoard) kanbanBoard.classList.toggle("hidden", state.viewMode !== "kanban");
+    if (state.viewMode === "kanban") renderKanban();
+  }
+  document.querySelectorAll("[data-view-mode]").forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode)));
+  if (kanbanBoard) {
+    kanbanBoard.addEventListener("click", (e) => {
+      const det = e.target.closest("[data-detail-id]");
+      if (det) { openJobModal(det.getAttribute("data-detail-id")); return; }
+      const mv = e.target.closest("[data-kanban-move]");
+      if (mv) { setJobStatus(mv.getAttribute("data-kanban-move"), mv.getAttribute("data-kanban-stage")); showToast("📋 Pipeline Kanban atualizado!"); }
+    });
+  }
+
+  // Compare Dock & Matrix
+  if (compareDockChips) {
+    compareDockChips.addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-remove-compare]");
+      if (rm) toggleCompareJob(rm.getAttribute("data-remove-compare"));
+    });
+  }
+  if (openCompareMatrixBtn) openCompareMatrixBtn.addEventListener("click", openCompareMatrixModal);
+  if (clearCompareDockBtn) clearCompareDockBtn.addEventListener("click", () => { state.compareIds = []; renderCompareDock(); renderJobs(); });
+  if (closeCompareMatrixBtn && compareMatrixModal) {
+    closeCompareMatrixBtn.addEventListener("click", () => compareMatrixModal.classList.add("hidden"));
+    compareMatrixModal.addEventListener("click", (e) => { if (e.target === compareMatrixModal) compareMatrixModal.classList.add("hidden"); });
+  }
+
+  // Cyber Defense Command Center (/api/security/dashboard & /api/security/sca)
+  async function loadSecurityDashboard() {
+    if (!securityMetricsGrid || !securityIncidentsList) return;
+    securityMetricsGrid.innerHTML = `<div class="metric-tile"><span>Status</span><strong>Carregando...</strong></div>`;
+    try {
+      const resp = await fetch("/api/security/dashboard");
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Acesso restrito ao painel de segurança.");
+      const chainValid = data.forensic_chain?.valid !== false;
+      securityMetricsGrid.innerHTML = `
+        <div class="metric-tile"><span>Defesa AI</span><strong style="color:var(--success);">Ativa</strong></div>
+        <div class="metric-tile"><span>Total Eventos</span><strong>${data.total_events ?? 0}</strong></div>
+        <div class="metric-tile"><span>Bloqueios</span><strong style="color:var(--danger);">${data.blocked_events ?? 0}</strong></div>
+        <div class="metric-tile"><span>Cadeia Forense</span><strong style="color:${chainValid ? "var(--success)" : "var(--danger)"};">${chainValid ? "Íntegra ✓" : "Alerta"}</strong></div>
+      `;
+      const recent = (data.recent_events || []).slice(-10).reverse();
+      securityIncidentsList.innerHTML = recent.length
+        ? recent.map((ev) => `<div class="sec-incident-row"><div><strong>${escapeHtml((ev.categories || []).join(", ") || ev.event_type || "Evento")}</strong><div class="hint">${escapeHtml(ev.path || "/")} · IP ${escapeHtml(ev.ip || "—")}</div></div><span class="prio-badge ${ev.blocked ? "prio-high" : "prio-mid"}">Risco ${ev.risk_score ?? 0}</span></div>`).join("")
+        : `<div class="empty-state" style="padding:18px;">✅ Nenhum incidente crítico registrado.</div>`;
+    } catch (err) {
+      securityMetricsGrid.innerHTML = `<div class="status-callout">${escapeHtml(err.message)}</div>`;
+      securityIncidentsList.innerHTML = "";
+    }
+  }
+  if (securityGuardBtn && securityModal) {
+    securityGuardBtn.addEventListener("click", () => { securityModal.classList.remove("hidden"); loadSecurityDashboard(); });
+    closeSecurityModalBtn?.addEventListener("click", () => securityModal.classList.add("hidden"));
+    securityModal.addEventListener("click", (e) => { if (e.target === securityModal) securityModal.classList.add("hidden"); });
+    refreshSecurityBtn?.addEventListener("click", loadSecurityDashboard);
+    runScaScanBtn?.addEventListener("click", async () => {
+      if (!securityScaBox) return;
+      securityScaBox.classList.remove("hidden");
+      securityScaBox.textContent = "Executando scanner SCA / SBOM de dependências...";
+      try {
+        const r = await fetch("/api/security/sca");
+        const d = await r.json();
+        securityScaBox.innerHTML = `<strong>📦 Scanner SCA/SBOM:</strong> ${d.total_packages ?? 0} pacotes inventariados · Alertas: <strong>${(d.findings || []).length}</strong>`;
+      } catch {
+        securityScaBox.textContent = "Não foi possível consultar o scanner SCA.";
+      }
+    });
+  }
+
+  // LinkedIn & Smart CV Builder (/api/cv/*)
+  if (linkedinCvBtn && linkedinCvModal) {
+    linkedinCvBtn.addEventListener("click", async () => {
+      linkedinCvModal.classList.remove("hidden");
+      try { await fetch("/api/linkedin/config"); } catch {}
+      if (state.profile) {
+        const sk = document.getElementById("liSkillsInput");
+        if (sk && !sk.value) sk.value = state.skills.join(", ");
+        const em = document.getElementById("liEmailInput");
+        if (em && !em.value && state.profile.email) em.value = state.profile.email;
+      }
+    });
+    closeLinkedinCvBtn?.addEventListener("click", () => linkedinCvModal.classList.add("hidden"));
+    linkedinCvModal.addEventListener("click", (e) => { if (e.target === linkedinCvModal) linkedinCvModal.classList.add("hidden"); });
+
+    document.getElementById("liGenerateCvBtn")?.addEventListener("click", async () => {
+      const msgBox = document.getElementById("liConnectionMessage");
+      const preview = document.getElementById("liCvPreview");
+      const manual = {
+        name: document.getElementById("liNameInput")?.value?.trim() || "Profissional",
+        headline: document.getElementById("liHeadlineInput")?.value?.trim() || state.seniority,
+        email: document.getElementById("liEmailInput")?.value?.trim() || "",
+        summary: document.getElementById("liSummaryInput")?.value?.trim() || "",
+        technical_skills: (document.getElementById("liSkillsInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean),
+        experiences: (document.getElementById("liExpInput")?.value || "").split(/\n/).filter(Boolean).map((line) => ({ role: line, company: "Histórico", responsibilities: line })),
+        education: (document.getElementById("liEduInput")?.value || "").split(/\n/).filter(Boolean),
+      };
+      const targetJob = document.getElementById("liTargetJobInput")?.value?.trim() || "";
+      try {
+        const r = await secureApiFetch("/api/cv/generate", {
+          method: "POST",
+          body: JSON.stringify({
+            manual_data: manual,
+            template: document.getElementById("liTemplateSelect")?.value || "complete",
+            language: document.getElementById("liLanguageSelect")?.value || "pt",
+            job_context: targetJob ? { title: "Vaga Alvo", description: targetJob } : null,
+          }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "Erro ao gerar currículo.");
+        if (preview) preview.value = data.generated?.content_text || "";
+        if (msgBox) { msgBox.classList.remove("hidden"); msgBox.textContent = `✅ Currículo ATS gerado com sucesso! Score estimado: ${data.generated?.ats_score ?? "—"}/100`; }
+      } catch (err) {
+        if (msgBox) { msgBox.classList.remove("hidden"); msgBox.textContent = `⚠️ ${err.message}`; }
+      }
+    });
+
+    const exportCvFormat = async (fmt, ext) => {
+      const text = document.getElementById("liCvPreview")?.value || "";
+      if (!text.trim()) { showToast("Gere um currículo antes de exportar."); return; }
+      if (fmt === "txt") { downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8;" }), `curriculo_ats.${ext}`); return; }
+      const r = await secureApiFetch("/api/cv/export", { method: "POST", body: JSON.stringify({ content_text: text, format: fmt }) });
+      if (r.ok) downloadBlob(await r.blob(), `curriculo_vagapulse_ats.${ext}`);
+      else showToast("Erro ao exportar documento.");
+    };
+    document.getElementById("liExportPdfBtn")?.addEventListener("click", () => exportCvFormat("pdf", "pdf"));
+    document.getElementById("liExportDocxBtn")?.addEventListener("click", () => exportCvFormat("docx", "docx"));
+    document.getElementById("liExportTxtBtn")?.addEventListener("click", () => exportCvFormat("txt", "txt"));
+    document.getElementById("liApplyToSearchBtn")?.addEventListener("click", () => {
+      const txt = document.getElementById("liCvPreview")?.value?.trim() || "";
+      if (txt.length < 25) { showToast("Gere ou cole um currículo primeiro."); return; }
+      linkedinCvModal.classList.add("hidden");
+      analyzeUpload({ rawTextOverride: txt });
+    });
+  }
+
+  // Employability AI (/api/employability/*)
+  async function refreshEmpDashboard() {
+    const kpiBox = document.getElementById("empKpiBox");
+    const listBox = document.getElementById("empOppList");
+    if (!kpiBox || !listBox) return;
+    try {
+      const r = await secureApiFetch("/api/employability/dashboard", { method: "GET" });
+      if (!r.ok) return;
+      const d = await r.json();
+      const k = d.kpis;
+      kpiBox.innerHTML = `
+        <div class="metric-tile-grid">
+          <div class="metric-tile"><span>Oportunidades</span><strong>${k.total_opportunities}</strong></div>
+          <div class="metric-tile"><span>CVs Gerados</span><strong>${k.cvs_generated}</strong></div>
+          <div class="metric-tile"><span>Candidaturas</span><strong>${k.applications_sent}</strong></div>
+          <div class="metric-tile"><span>Entrevistas</span><strong>${k.interviews}</strong></div>
+          <div class="metric-tile"><span>Média ATS</span><strong>${k.avg_ats_score}</strong></div>
+        </div>`;
+      listBox.innerHTML = (d.opportunities || []).map((o) => `
+        <div class="sec-incident-row" style="margin-bottom:6px;">
+          <div><strong>${escapeHtml(o.title)}</strong> — ${escapeHtml(o.company)}<div class="hint">Status: ${escapeHtml(o.status)}</div></div>
+          <button type="button" class="btn btn-secondary btn-xs" data-confirm-apply="${escapeHtml(o.id)}">Confirmar Envio</button>
+        </div>`).join("") || `<p class="hint">Nenhuma oportunidade cadastrada ainda.</p>`;
+      listBox.querySelectorAll("[data-confirm-apply]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await secureApiFetch(`/api/employability/opportunities/${btn.dataset.confirmApply}/status`, {
+            method: "POST",
+            body: JSON.stringify({ status: "Candidatura enviada", confirm_applied: true }),
+          });
+          refreshEmpDashboard();
+        });
+      });
+    } catch {}
+  }
+  if (employabilityBtn && employabilityModal) {
+    employabilityBtn.addEventListener("click", () => { employabilityModal.classList.remove("hidden"); refreshEmpDashboard(); });
+    closeEmployabilityBtn?.addEventListener("click", () => employabilityModal.classList.add("hidden"));
+    employabilityModal.addEventListener("click", (e) => { if (e.target === employabilityModal) employabilityModal.classList.add("hidden"); });
+    document.querySelectorAll("[data-emp-tab]").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        const target = tabBtn.dataset.empTab;
+        document.querySelectorAll("[data-emp-tab]").forEach((b) => b.classList.toggle("active", b === tabBtn));
+        document.querySelectorAll("[data-emp-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.empPanel !== target));
+        if (target === "tracker") refreshEmpDashboard();
+      });
+    });
+    document.getElementById("empSimRunBtn")?.addEventListener("click", async () => {
+      const outBox = document.getElementById("empSimOutput");
+      const file = document.getElementById("empSimFileInput")?.files?.[0];
+      const rawText = document.getElementById("empSimTextInput")?.value || state.resumeTextSnippet || "";
+      const jobDesc = document.getElementById("empSimJobInput")?.value || "";
+      const autoFix = Boolean(document.getElementById("empSimAutoFixChk")?.checked);
+      let resp;
+      if (file) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("job_description", jobDesc);
+        fd.append("auto_fix", String(autoFix));
+        resp = await secureApiFetch("/api/employability/ats-simulate", { method: "POST", body: fd });
+      } else {
+        resp = await secureApiFetch("/api/employability/ats-simulate", {
+          method: "POST",
+          body: JSON.stringify({ raw_text: rawText, job_description: jobDesc, auto_fix: autoFix }),
+        });
+      }
+      const d = await resp.json();
+      if (!resp.ok) { if (outBox) outBox.textContent = d.error || "Erro na simulação."; return; }
+      const s = d.simulation;
+      if (outBox) {
+        outBox.innerHTML = `
+          <strong>Extração ATS: ${s.extraction_pct}% · Integridade: ${s.text_integrity}%</strong>
+          <div><strong>Seções:</strong> ${escapeHtml((s.recognized_sections || []).join(", ") || "Nenhuma")}</div>
+          <div><strong>Palavras-chave:</strong> ${escapeHtml((s.identified_keywords || []).join(", ") || "Nenhuma")}</div>
+          ${(s.structural_issues || []).length ? `<div style="color:var(--warning);"><strong>Alertas:</strong> ${escapeHtml(s.structural_issues.join(" · "))}</div>` : `<div style="color:var(--success);">✓ Sem falhas estruturais.</div>`}
+        `;
+      }
+    });
+    document.getElementById("empGapRunBtn")?.addEventListener("click", async () => {
+      const outBox = document.getElementById("empGapOutput");
+      const skills = (document.getElementById("empMasterSkills")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const r = await secureApiFetch("/api/employability/skills-gap", {
+        method: "POST",
+        body: JSON.stringify({
+          master_profile: { technical_skills: skills.length ? skills : state.skills },
+          job_description: document.getElementById("empGapJobInput")?.value || "",
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok || !outBox) return;
+      const g = d.skills_gap;
+      outBox.innerHTML = `<strong>Aderência Geral: ${g.overall_adherence}/100</strong><div class="hint">Técnica: ${g.indicators.technical}% · Experiência: ${g.indicators.experience}% · Acadêmica: ${g.indicators.academic}%</div>`;
+    });
+    document.getElementById("empOppGenBtn")?.addEventListener("click", async () => {
+      const outBox = document.getElementById("empOppOutput");
+      const master = {
+        name: document.getElementById("empMasterName")?.value || "Profissional",
+        email: document.getElementById("empMasterEmail")?.value || "",
+        technical_skills: (document.getElementById("empMasterSkills")?.value || "").split(",").map((s) => s.trim()).filter(Boolean),
+        experiences: (document.getElementById("empMasterExp")?.value || "").split(/\n/).filter(Boolean),
+      };
+      await secureApiFetch("/api/employability/master-profile", { method: "POST", body: JSON.stringify(master) });
+      const oppR = await secureApiFetch("/api/employability/opportunities", {
+        method: "POST",
+        body: JSON.stringify({
+          company: document.getElementById("empOppCompany")?.value || "Empresa",
+          title: document.getElementById("empOppTitle")?.value || "Vaga Alvo",
+          description: document.getElementById("empOppDesc")?.value || "",
+        }),
+      });
+      if (!oppR.ok) return;
+      const { opportunity } = await oppR.json();
+      const genR = await secureApiFetch(`/api/employability/opportunities/${opportunity.id}/generate-cv`, {
+        method: "POST",
+        body: JSON.stringify({ language: "pt", purpose: "job_tailored" }),
+      });
+      if (genR.ok && outBox) {
+        const g = await genR.json();
+        outBox.innerHTML = `<strong>✅ Versão v${g.version.version_num} gerada (ATS: ${g.version.ats_score}/100)</strong><textarea class="resume-editor-textarea" style="min-height:130px;margin-top:6px;">${escapeHtml(g.version.content_text)}</textarea>`;
+        refreshEmpDashboard();
+      }
+    });
+    document.getElementById("empClearHistoryBtn")?.addEventListener("click", async () => {
+      await secureApiFetch("/api/employability/history", { method: "DELETE" });
+      refreshEmpDashboard();
+      showToast("🗑️ Histórico de Empregabilidade limpo.");
+    });
+  }
+
+  // Command Palette (Ctrl+K)
+  const COMMANDS = [
+    { icon: "📄", label: "Abrir Estúdio Visual A4 de Currículo (Kickresume/Rezi)", cat: "Studio 4.0", run: () => openCareerStudio("a4") },
+    { icon: "⚡", label: "Abrir Bullet Quantizer — Fórmula Google XYZ", cat: "Studio 4.0", run: () => openCareerStudio("xyz") },
+    { icon: "🎯", label: "Simular 5 Motores ATS (Workday, Greenhouse, Gupy, Lever, Taleo)", cat: "Studio 4.0", run: () => openCareerStudio("ats5") },
+    { icon: "💰", label: "Inteligência Salarial (P25/Mediana/P75) & Cofre Copilot", cat: "Studio 4.0", run: () => openCareerStudio("salary") },
+    { icon: "✨", label: "Testar agora com Currículo Exemplo", cat: "Início", run: () => analyzeUpload({ useSample: true }) },
+    { icon: "📝", label: "Colar Texto do Currículo", cat: "Início", run: () => { uploadSection?.classList.remove("hidden"); resultsSection?.classList.add("hidden"); document.querySelector('[data-upload-mode="text"]')?.click(); pasteResumeInput?.focus(); } },
+    { icon: "✨", label: "Abrir Editor de Currículo ATS", cat: "Currículo", run: () => openImproveModal() },
+    { icon: "🧠", label: "Abrir Inteligência de Empregabilidade AI", cat: "IA", run: () => employabilityBtn?.click() },
+    { icon: "📄", label: "Abrir LinkedIn & Smart CV Builder", cat: "Currículo", run: () => linkedinCvBtn?.click() },
+    { icon: "🎯", label: "Simulador: Comparar com Vaga Colada", cat: "IA", run: () => compareModal?.classList.remove("hidden") },
+    { icon: "📋", label: "Alternar para Pipeline Kanban", cat: "Visualização", run: () => setViewMode("kanban") },
+    { icon: "⊞", label: "Alternar para Grade de Vagas", cat: "Visualização", run: () => setViewMode("grid") },
+    { icon: "🌐", label: "Executar Busca Profunda na Internet", cat: "Busca", run: () => deepSearchBtn?.click() },
+    { icon: "⬇", label: "Exportar Vagas Filtradas (.CSV)", cat: "Exportar", run: () => exportCsvBtn?.click() },
+    { icon: "🛡️", label: "Abrir Central de Defesa Cibernética AI", cat: "Segurança", run: () => securityGuardBtn?.click() },
+    { icon: "🌓", label: "Alternar Tema Claro / Escuro", cat: "Aparência", run: () => themeToggleBtn?.click() },
+  ];
+  let cmdActiveIdx = 0;
+  let cmdFiltered = COMMANDS;
+  function renderCmdList(query = "") {
+    if (!cmdPaletteList) return;
+    const q = query.trim().toLowerCase();
+    cmdFiltered = COMMANDS.filter((c) => !q || c.label.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q));
+    cmdActiveIdx = 0;
+    cmdPaletteList.innerHTML = cmdFiltered.length
+      ? cmdFiltered.map((c, i) => `<button type="button" class="cmd-item ${i === 0 ? "active" : ""}" data-cmd-idx="${i}"><span class="cmd-item-left"><span>${c.icon}</span><span>${escapeHtml(c.label)}</span></span><span class="cmd-item-cat">${escapeHtml(c.cat)}</span></button>`).join("")
+      : `<div class="empty-state" style="padding:18px;">Nenhum comando encontrado.</div>`;
+  }
+  function openCmdPalette() {
+    if (!cmdPaletteModal) return;
+    cmdPaletteModal.classList.remove("hidden");
+    if (cmdPaletteInput) { cmdPaletteInput.value = ""; renderCmdList(""); setTimeout(() => cmdPaletteInput.focus(), 20); }
+  }
+  if (cmdPaletteBtn) cmdPaletteBtn.addEventListener("click", openCmdPalette);
+  if (cmdPaletteModal) cmdPaletteModal.addEventListener("click", (e) => { if (e.target === cmdPaletteModal) cmdPaletteModal.classList.add("hidden"); });
+  if (cmdPaletteInput) {
+    cmdPaletteInput.addEventListener("input", () => renderCmdList(cmdPaletteInput.value));
+    cmdPaletteInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); cmdActiveIdx = Math.min(cmdFiltered.length - 1, cmdActiveIdx + 1); cmdPaletteList.querySelectorAll(".cmd-item").forEach((el, i) => el.classList.toggle("active", i === cmdActiveIdx)); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); cmdActiveIdx = Math.max(0, cmdActiveIdx - 1); cmdPaletteList.querySelectorAll(".cmd-item").forEach((el, i) => el.classList.toggle("active", i === cmdActiveIdx)); }
+      else if (e.key === "Enter") { e.preventDefault(); const it = cmdFiltered[cmdActiveIdx]; if (it) { cmdPaletteModal.classList.add("hidden"); it.run(); } }
+    });
+  }
+  if (cmdPaletteList) {
+    cmdPaletteList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cmd-idx]");
+      if (btn) { const it = cmdFiltered[Number(btn.getAttribute("data-cmd-idx"))]; if (it) { cmdPaletteModal.classList.add("hidden"); it.run(); } }
+    });
+  }
+
   document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (cmdPaletteModal && !cmdPaletteModal.classList.contains("hidden")) cmdPaletteModal.classList.add("hidden");
+      else openCmdPalette();
+      return;
+    }
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
+      if (queryInput && resultsSection && !resultsSection.classList.contains("hidden")) { e.preventDefault(); queryInput.focus(); }
+    }
     if (e.key === "Escape") {
       if (!jobModal.classList.contains("hidden")) closeModal();
       if (!compareModal.classList.contains("hidden")) compareModal.classList.add("hidden");
       if (improveModal && !improveModal.classList.contains("hidden")) improveModal.classList.add("hidden");
+      cmdPaletteModal?.classList.add("hidden");
+      securityModal?.classList.add("hidden");
+      compareMatrixModal?.classList.add("hidden");
+      linkedinCvModal?.classList.add("hidden");
+      employabilityModal?.classList.add("hidden");
+      careerCopilotModal?.classList.add("hidden");
     }
   });
+
+  // =========================================================================
+  // VagaPulse AI 4.0 — Career Studio (Visual A4, XYZ Quantizer, 5 ATS, Salary & Vault)
+  // + Negative Exclusion Filter & Saved Searches
+  // =========================================================================
+  const FLASK_SAMPLE_TEXT = [
+    "MARIANA SILVA - DESENVOLVEDORA FULL STACK PLENO",
+    "Email: mariana.silva@exemplo.com.br | Tel: (11) 98765-4321 | linkedin.com/in/marianasilva",
+    "Sao Paulo - SP | Disponivel para Remoto e Hibrido",
+    "",
+    "RESUMO PROFISSIONAL",
+    "Desenvolvedora Full Stack com 4 anos de experiencia em Python, FastAPI, Django, React, TypeScript, PostgreSQL, Docker e AWS.",
+    "",
+    "EXPERIENCIA PROFISSIONAL",
+    "Desenvolvedora Full Stack Pleno - TechBrasil Solucoes (2022 - 2026)",
+    "- Desenvolveu APIs REST em Python (FastAPI) atendendo 80 mil usuarios.",
+    "- Otimizou consultas PostgreSQL e cache Redis, reduzindo latencia em 42%.",
+    "- Responsavel por manter pipelines CI/CD com Docker e AWS.",
+    "",
+    "FORMACAO ACADEMICA",
+    "Bacharelado em Ciencia da Computacao (2018 - 2022)",
+  ].join("\n");
+
+  function renderSavedSearches() {
+    if (!savedSearchesRow) return;
+    if (!state.savedSearches.length) { savedSearchesRow.classList.add("hidden"); return; }
+    savedSearchesRow.classList.remove("hidden");
+    savedSearchesRow.innerHTML =
+      `<span class="meta-label" style="margin-inline-end:4px;">Buscas Salvas:</span>` +
+      state.savedSearches.map((s, idx) => `<span class="pill role"><button type="button" class="btn-link" style="font-size:0.74rem;color:inherit;" data-apply-saved="${idx}">${escapeHtml(s.label)}</button><button type="button" class="pill-remove" data-del-saved="${idx}">×</button></span>`).join("");
+  }
+  renderSavedSearches();
+
+  if (excludeQueryInput) excludeQueryInput.addEventListener("input", renderJobs);
+  if (saveSearchBtn) {
+    saveSearchBtn.addEventListener("click", () => {
+      const parts = [queryInput?.value.trim(), modalityFilter?.value, minScoreFilter?.value !== "0" ? `≥${minScoreFilter.value}%` : "", excludeQueryInput?.value.trim() ? `-${excludeQueryInput.value.trim()}` : ""].filter(Boolean);
+      const label = parts.join(" · ") || `Busca #${state.savedSearches.length + 1}`;
+      state.savedSearches.unshift({ label, query: queryInput?.value || "", exclude: excludeQueryInput?.value || "", modality: modalityFilter?.value || "", minScore: minScoreFilter?.value || "0", source: sourceFilter?.value || "all" });
+      state.savedSearches = state.savedSearches.slice(0, 8);
+      localStorage.setItem("vagamatch_saved_searches", JSON.stringify(state.savedSearches));
+      renderSavedSearches();
+      showToast(`💾 Busca "${label}" salva!`);
+    });
+  }
+  if (savedSearchesRow) {
+    savedSearchesRow.addEventListener("click", (e) => {
+      const ap = e.target.closest("[data-apply-saved]");
+      if (ap) {
+        const s = state.savedSearches[Number(ap.getAttribute("data-apply-saved"))];
+        if (!s) return;
+        if (queryInput) queryInput.value = s.query || "";
+        if (excludeQueryInput) excludeQueryInput.value = s.exclude || "";
+        if (modalityFilter) modalityFilter.value = s.modality || "";
+        if (minScoreFilter) minScoreFilter.value = s.minScore || "0";
+        if (sourceFilter) sourceFilter.value = s.source || "all";
+        triggerResearch(true);
+        showToast(`🔎 Busca "${s.label}" aplicada!`);
+        return;
+      }
+      const del = e.target.closest("[data-del-saved]");
+      if (del) {
+        state.savedSearches.splice(Number(del.getAttribute("data-del-saved")), 1);
+        localStorage.setItem("vagamatch_saved_searches", JSON.stringify(state.savedSearches));
+        renderSavedSearches();
+      }
+    });
+  }
+
+  function renderVisualA4Html(resumeText, { template = "executive_modern", accent = "#4f46e5", density = "balanced" } = {}) {
+    const raw = String(resumeText || "").trim();
+    if (!raw) return `<div class="a4-empty">Digite seu currículo à esquerda para ver a folha A4 ao vivo.</div>`;
+    const lines = raw.split(/\r?\n/);
+    const secRe = /^(RESUMO(?:\s+PROFISSIONAL)?|OBJETIVO|SUMMARY|EXPERI[ÊE]NCIA(?:\s+PROFISSIONAL)?|EXPERIENCE|HABILIDADES(?:\s+T[ÉE]CNICAS)?|COMPET[ÊE]NCIAS|SKILLS|FORMA[ÇC][ÃA]O(?:\s+ACAD[ÊE]MICA)?|EDUCATION|IDIOMAS|LANGUAGES|CERTIFICA[ÇC][ÕO]ES|PROJETOS)$/i;
+    let name = "";
+    const sub = [];
+    const secs = [];
+    let cur = null;
+    for (const rl of lines) {
+      const ln = rl.trim();
+      if (!ln) continue;
+      if (!name) { name = ln; continue; }
+      const ch = ln.replace(/:$/, "").trim();
+      if (secRe.test(ch) || (ch.length >= 4 && ch.length <= 44 && ch === ch.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(ch) && !/[@|•\-*]/.test(ch))) {
+        cur = { title: ch, items: [] }; secs.push(cur); continue;
+      }
+      if (!cur) sub.push(ln); else cur.items.push(ln);
+    }
+    const renderItems = (items) => {
+      const out = []; let inUl = false;
+      for (const it of items) {
+        if (/^[•\-*\u2022]\s+/.test(it)) {
+          if (!inUl) { out.push("<ul>"); inUl = true; }
+          out.push(`<li>${escapeHtml(it.replace(/^[•\-*\u2022]\s+/, ""))}</li>`);
+        } else {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push(/\b(?:19|20)\d{2}\b|\|/.test(it) && it.length < 120 ? `<div class="a4-role-line">${escapeHtml(it)}</div>` : `<p>${escapeHtml(it)}</p>`);
+        }
+      }
+      if (inUl) out.push("</ul>");
+      return out.join("");
+    };
+    return `<div class="a4-sheet tpl-${escapeHtml(template)} density-${escapeHtml(density)}" style="--a4-accent:${escapeHtml(accent)};"><header class="a4-header"><h1 class="a4-name">${escapeHtml(name)}</h1>${sub.map((s) => `<div class="a4-sub">${escapeHtml(s)}</div>`).join("")}</header><div class="a4-body">${secs.map((s) => `<section class="a4-section"><h2 class="a4-sec-title">${escapeHtml(s.title)}</h2><div class="a4-sec-content">${renderItems(s.items)}</div></section>`).join("")}</div></div>`;
+  }
+
+  function updateA4Preview() {
+    if (!a4PreviewStage || !a4SourceEditor) return;
+    a4PreviewStage.innerHTML = renderVisualA4Html(a4SourceEditor.value, {
+      template: a4TemplateSelect?.value || "executive_modern",
+      accent: state.a4Accent || "#4f46e5",
+      density: a4DensitySelect?.value || "balanced",
+    });
+  }
+
+  function renderXyzCards(items) {
+    if (!xyzOutputList) return;
+    if (!items.length) { xyzOutputList.innerHTML = `<div class="empty-state" style="padding:18px;">Nenhum tópico encontrado.</div>`; return; }
+    xyzOutputList.innerHTML = items.map((it, idx) => `
+      <div class="xyz-bullet-card">
+        <div class="mod-card-header"><strong>Tópico #${idx + 1} · Impacto: ${it.impact_score}/100</strong><span class="prio-badge ${it.has_metric ? "prio-low" : "prio-high"}">${it.has_metric ? "✓ Quantificado" : "⚠️ Sem Métrica"}</span></div>
+        <div class="before-after-grid">
+          <div class="ba-box ba-before"><span class="meta-label">❌ Original</span><p>${escapeHtml(it.original)}</p></div>
+          <div class="ba-box ba-after"><span class="meta-label">⚡ Fórmula Google XYZ</span><p>${escapeHtml(it.xyz_version)}</p></div>
+        </div>
+        <div class="hint">${escapeHtml((it.issues || []).join(" · "))}</div>
+        <div class="studio-toolbar-row">
+          <button type="button" class="btn btn-secondary btn-xs" data-copy-xyz="${idx}">📋 Copiar XYZ</button>
+          <button type="button" class="btn btn-primary btn-xs" data-apply-xyz="${idx}">✨ Aplicar no Currículo A4</button>
+        </div>
+      </div>`).join("");
+    xyzOutputList._lastItems = items;
+  }
+
+  async function runAts5Matrix() {
+    if (!ats5OutputBox) return;
+    ats5OutputBox.innerHTML = `<div class="hint">Executando simulação nos 5 motores ATS...</div>`;
+    const txt = (a4SourceEditor?.value || state.resumeTextSnippet || FLASK_SAMPLE_TEXT).trim();
+    try {
+      const r = await fetch("/api/copilot/ats-matrix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume_text: txt, job_description: ats5JobDescInput?.value?.trim() || "" }),
+      });
+      const d = await r.json();
+      const sim = d.matrix;
+      if (!sim) return;
+      ats5OutputBox.innerHTML = `
+        <div class="status-callout"><strong>Média Corporativa Multi-ATS: ${sim.average_score}/100</strong>${sim.matched_job_skills?.length ? ` · Skills da vaga encontradas: <strong>${escapeHtml(sim.matched_job_skills.join(", "))}</strong>` : ""}</div>
+        <div class="ats-engine-grid">${sim.engines.map((e) => {
+          const css = e.score >= 80 ? "score-high" : e.score >= 62 ? "score-mid" : "score-low";
+          return `<div class="ats-engine-card"><div class="ats-engine-card-top"><div><strong>${escapeHtml(e.engine)}</strong><div class="hint" style="font-size:0.7rem;">${escapeHtml(e.market)}</div></div>${buildRadialGaugeHtml(e.score, css)}</div><span class="prio-badge ${e.score >= 80 ? "prio-low" : e.score >= 62 ? "prio-mid" : "prio-high"}" style="align-self:flex-start;">${escapeHtml(e.status)}</span><ul class="ats-engine-checks">${e.checks.map((c) => `<li>• ${escapeHtml(c)}</li>`).join("")}</ul></div>`;
+        }).join("")}</div>`;
+    } catch {}
+  }
+
+  async function renderSalaryAndVault() {
+    if (salaryBenchOutput) {
+      try {
+        const r = await fetch("/api/copilot/salary-benchmark", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role: state.profile?.suggested_roles?.[0] || "Engenheiro de Software",
+            seniority: state.seniority,
+            skills: state.skills,
+            market_salaries: state.jobs.map((j) => Number(j.salary_numeric || 0)),
+          }),
+        });
+        const b = await r.json();
+        const fmt = (v) => `R$ ${Number(v).toLocaleString("pt-BR")}`;
+        salaryBenchOutput.innerHTML = `
+          <div class="salary-range-bar" style="margin-top:8px;">
+            <div class="salary-tier"><span>P25 (Entrada)</span><strong>${fmt(b.p25_monthly)}/mês</strong></div>
+            <div class="salary-tier tier-median"><span>Mediana Mercado</span><strong>${fmt(b.median_monthly)}/mês</strong></div>
+            <div class="salary-tier"><span>P75 (Topo)</span><strong>${fmt(b.p75_monthly)}/mês</strong></div>
+          </div>
+          <div class="hint" style="margin-top:8px;">🌎 Estimativa Remoto Internacional (USD): <strong>US$ ${Number(b.intl_remote_usd_annual_est || 0).toLocaleString("en-US")}/ano</strong> · Prêmio Skills: <strong>+${b.premium_skills_bonus_pct || 0}%</strong></div>
+          <div class="status-callout" style="margin-top:8px;"><strong>Script de Negociação:</strong> ${escapeHtml(b.negotiation_script)}<div style="margin-top:8px;"><button type="button" class="btn btn-secondary btn-xs" id="copySalaryScriptBtn">📋 Copiar Script Salarial</button></div></div>`;
+        document.getElementById("copySalaryScriptBtn")?.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(b.negotiation_script); showToast("💰 Script copiado!"); } catch {}
+        });
+      } catch {}
+    }
+    const fields = [["vaultLinkedin", "linkedin", "🔗 LinkedIn"], ["vaultGithub", "github", "💻 GitHub"], ["vaultSalaryExpect", "salaryExpect", "💰 Pretensão"], ["vaultAvailability", "availability", "📅 Disponibilidade"]];
+    for (const [elId, key] of fields) {
+      const el = document.getElementById(elId);
+      if (el && !el.value) el.value = state.vault[key] || (key === "linkedin" ? state.profile?.linkedin || "" : key === "github" ? state.profile?.github || "" : "");
+    }
+    if (vaultQuickCopyBar) {
+      vaultQuickCopyBar.innerHTML = fields.map(([elId, , lbl]) => `<button type="button" class="btn btn-secondary btn-xs" data-copy-vault-el="${elId}">📋 Copiar ${lbl}</button>`).join("");
+    }
+  }
+
+  function openCareerStudio(tab = "a4") {
+    if (!careerCopilotModal) return;
+    if (a4SourceEditor && !a4SourceEditor.value.trim()) a4SourceEditor.value = (state.resumeTextSnippet || "").trim() || FLASK_SAMPLE_TEXT;
+    document.querySelectorAll("[data-studio-tab]").forEach((b) => b.classList.toggle("active", b.dataset.studioTab === tab));
+    document.querySelectorAll("[data-studio-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.studioPanel !== tab));
+    careerCopilotModal.classList.remove("hidden");
+    if (tab === "a4") updateA4Preview();
+    if (tab === "ats5") runAts5Matrix();
+    if (tab === "salary") renderSalaryAndVault();
+    if (tab === "xyz" && xyzOutputList && !xyzOutputList.childElementCount) xyzAuditResumeBtn?.click();
+  }
+
+  if (careerCopilotBtn) careerCopilotBtn.addEventListener("click", () => openCareerStudio("a4"));
+  if (closeCareerCopilotBtn && careerCopilotModal) {
+    closeCareerCopilotBtn.addEventListener("click", () => careerCopilotModal.classList.add("hidden"));
+    careerCopilotModal.addEventListener("click", (e) => { if (e.target === careerCopilotModal) careerCopilotModal.classList.add("hidden"); });
+  }
+  document.querySelectorAll("[data-studio-tab]").forEach((btn) => btn.addEventListener("click", () => openCareerStudio(btn.dataset.studioTab)));
+  if (a4SourceEditor) a4SourceEditor.addEventListener("input", updateA4Preview);
+  if (a4TemplateSelect) a4TemplateSelect.addEventListener("change", updateA4Preview);
+  if (a4DensitySelect) a4DensitySelect.addEventListener("change", updateA4Preview);
+  document.querySelectorAll("[data-a4-color]").forEach((sw) => {
+    sw.addEventListener("click", () => {
+      state.a4Accent = sw.getAttribute("data-a4-color") || "#4f46e5";
+      document.querySelectorAll("[data-a4-color]").forEach((b) => b.classList.toggle("active", b === sw));
+      updateA4Preview();
+    });
+  });
+  if (a4PrintPdfBtn) {
+    a4PrintPdfBtn.addEventListener("click", () => {
+      const sheet = renderVisualA4Html(a4SourceEditor?.value || "", { template: a4TemplateSelect?.value, accent: state.a4Accent, density: a4DensitySelect?.value });
+      const win = window.open("", "_blank", "width=900,height=1020");
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo A4 ATS</title><style>@page{size:A4;margin:14mm;}body{margin:0;background:#fff;color:#111827;font-family:Inter,Segoe UI,Arial,sans-serif;}.a4-sheet{--a4-accent:${state.a4Accent};font-size:11pt;line-height:1.48;}.a4-sheet.tpl-classic_harvard{font-family:Georgia,serif;}.a4-header{border-bottom:2px solid var(--a4-accent);padding-bottom:10px;margin-bottom:14px;}.a4-name{margin:0 0 4px;font-size:19pt;}.a4-sub{font-size:9.5pt;color:#475569;}.a4-sec-title{font-size:10.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--a4-accent);border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:10px 0 6px;}.a4-role-line{font-weight:700;margin-top:6px;}ul{margin:4px 0 6px 18px;}</style></head><body>${sheet}<script>window.onload=function(){window.print();};</script></body></html>`);
+      win.document.close();
+    });
+  }
+  if (a4SyncToSearchBtn) {
+    a4SyncToSearchBtn.addEventListener("click", () => {
+      const txt = a4SourceEditor?.value?.trim() || "";
+      if (txt.length < 25) return;
+      careerCopilotModal?.classList.add("hidden");
+      analyzeUpload({ rawTextOverride: txt });
+    });
+  }
+  if (xyzQuantizeBtn) {
+    xyzQuantizeBtn.addEventListener("click", async () => {
+      const r = await fetch("/api/copilot/quantize-bullet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bullet: xyzSingleInput?.value || "", lang: xyzLangSelect?.value || "pt" }) });
+      const d = await r.json();
+      if (d.result) renderXyzCards([d.result]);
+    });
+  }
+  if (xyzAuditResumeBtn) {
+    xyzAuditResumeBtn.addEventListener("click", async () => {
+      const txt = (a4SourceEditor?.value || state.resumeTextSnippet || FLASK_SAMPLE_TEXT).trim();
+      const r = await fetch("/api/copilot/quantize-bullet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: txt, lang: xyzLangSelect?.value || "pt" }) });
+      const d = await r.json();
+      if (Array.isArray(d.bullets)) renderXyzCards(d.bullets);
+    });
+  }
+  if (xyzOutputList) {
+    xyzOutputList.addEventListener("click", async (e) => {
+      const items = xyzOutputList._lastItems || [];
+      const cp = e.target.closest("[data-copy-xyz]");
+      if (cp) { const it = items[Number(cp.getAttribute("data-copy-xyz"))]; if (it) { try { await navigator.clipboard.writeText(it.xyz_version); showToast("⚡ Tópico XYZ copiado!"); } catch {} } return; }
+      const ap = e.target.closest("[data-apply-xyz]");
+      if (ap && a4SourceEditor) {
+        const it = items[Number(ap.getAttribute("data-apply-xyz"))];
+        if (!it) return;
+        if (!a4SourceEditor.value.trim()) a4SourceEditor.value = state.resumeTextSnippet || FLASK_SAMPLE_TEXT;
+        if (a4SourceEditor.value.includes(it.original)) a4SourceEditor.value = a4SourceEditor.value.replace(it.original, it.xyz_version.replace(/^•\s*/, ""));
+        else a4SourceEditor.value += `\n${it.xyz_version}`;
+        updateA4Preview();
+        showToast("✅ Tópico XYZ aplicado ao Currículo Visual A4!");
+      }
+    });
+  }
+  if (runAts5MatrixBtn) runAts5MatrixBtn.addEventListener("click", runAts5Matrix);
+  if (refreshSalaryBenchBtn) refreshSalaryBenchBtn.addEventListener("click", renderSalaryAndVault);
+  if (saveVaultBtn) {
+    saveVaultBtn.addEventListener("click", () => {
+      state.vault = {
+        linkedin: document.getElementById("vaultLinkedin")?.value?.trim() || "",
+        github: document.getElementById("vaultGithub")?.value?.trim() || "",
+        salaryExpect: document.getElementById("vaultSalaryExpect")?.value?.trim() || "",
+        availability: document.getElementById("vaultAvailability")?.value?.trim() || "",
+      };
+      localStorage.setItem("vagamatch_copilot_vault", JSON.stringify(state.vault));
+      showToast("🔐 Cofre Application Copilot salvo!");
+    });
+  }
+  if (vaultQuickCopyBar) {
+    vaultQuickCopyBar.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-copy-vault-el]");
+      if (!btn) return;
+      const val = document.getElementById(btn.getAttribute("data-copy-vault-el"))?.value?.trim() || "";
+      if (!val) { showToast("Preencha o campo acima primeiro."); return; }
+      try { await navigator.clipboard.writeText(val); showToast("📋 Copiado!"); } catch {}
+    });
+  }
 
   if (homeRefreshBtn) homeRefreshBtn.addEventListener("click", () => loadHomeLiveJobs(true));
   if (manualRefreshBtn) manualRefreshBtn.addEventListener("click", () => triggerResearch(true, true));

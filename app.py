@@ -20,9 +20,18 @@ from services.resume_parser import (
     extract_skills,
     generate_sample_resume_pdf,
     parse_resume_pdf,
+    parse_resume_text,
     suggest_roles,
 )
 from services.security_ai import AutonomousSecurityAI
+from services.career_copilot import (
+    analyze_resume_bullets,
+    build_application_copilot_qa,
+    estimate_salary_benchmark,
+    generate_cover_letter,
+    quantize_bullet_xyz,
+    simulate_named_ats_engines,
+)
 from services.linkedin_cv.routes import linkedin_cv_bp
 from services.employability.routes import employability_bp
 
@@ -86,6 +95,102 @@ def index():
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok"})
+
+
+@app.get("/api/system/capabilities")
+def system_capabilities():
+    """Expõe capacidades ativas do ecossistema VagaPulse AI para telemetria do frontend."""
+    return jsonify(
+        {
+            "version": "4.0-world-class",
+            "modules": {
+                "ats_editor": True,
+                "visual_a4_resume_studio": True,
+                "xyz_bullet_quantizer": True,
+                "named_ats_simulator_5_engines": True,
+                "ai_cover_letter_generator": True,
+                "salary_benchmark_negotiation": True,
+                "application_copilot_vault": True,
+                "negative_keyword_exclusion": True,
+                "paste_resume_text": True,
+                "linkedin_cv_builder": True,
+                "employability_ai": True,
+                "cyber_defense_guard": True,
+                "kanban_pipeline": True,
+                "job_comparison_matrix": True,
+                "command_palette": True,
+            },
+            "skills_catalog_size": len(SKILL_CATALOG),
+            "timestamp": datetime.now().isoformat(timespec="seconds"),
+        }
+    )
+
+
+@app.post("/api/copilot/quantize-bullet")
+def api_quantize_bullet():
+    payload = request.get_json(silent=True) or {}
+    bullet = str(payload.get("bullet") or "").strip()
+    resume_text = str(payload.get("resume_text") or "").strip()
+    lang = str(payload.get("lang") or "pt").strip()
+    target_role = str(payload.get("target_role") or "").strip()
+    if bullet:
+        return jsonify({"result": quantize_bullet_xyz(bullet, target_role=target_role, lang=lang)})
+    if resume_text:
+        return jsonify({"bullets": analyze_resume_bullets(resume_text, lang=lang)})
+    return jsonify({"error": "Informe 'bullet' ou 'resume_text'."}), 400
+
+
+@app.post("/api/copilot/ats-matrix")
+def api_named_ats_matrix():
+    payload = request.get_json(silent=True) or {}
+    resume_text = str(payload.get("resume_text") or "").strip()
+    job_desc = str(payload.get("job_description") or "").strip()
+    if len(resume_text) < 20:
+        return jsonify({"error": "Informe o texto do currículo com pelo menos 20 caracteres."}), 400
+    return jsonify({"matrix": simulate_named_ats_engines(resume_text, job_desc)})
+
+
+@app.post("/api/copilot/cover-letter")
+def api_cover_letter():
+    payload = request.get_json(silent=True) or {}
+    result = generate_cover_letter(
+        candidate_name=str(payload.get("candidate_name") or "Profissional"),
+        seniority=str(payload.get("seniority") or "Pleno"),
+        skills=payload.get("skills") if isinstance(payload.get("skills"), list) else [],
+        job_title=str(payload.get("job_title") or "Vaga Alvo"),
+        company=str(payload.get("company") or "Empresa"),
+        job_description=str(payload.get("job_description") or ""),
+        tone=str(payload.get("tone") or "executivo"),
+        length=str(payload.get("length") or "media"),
+        lang=str(payload.get("lang") or "pt"),
+    )
+    return jsonify(result)
+
+
+@app.post("/api/copilot/salary-benchmark")
+def api_salary_benchmark():
+    payload = request.get_json(silent=True) or {}
+    result = estimate_salary_benchmark(
+        role=str(payload.get("role") or "Engenheiro de Software"),
+        seniority=str(payload.get("seniority") or "Pleno"),
+        skills=payload.get("skills") if isinstance(payload.get("skills"), list) else [],
+        country=str(payload.get("country") or "Brasil"),
+        market_salaries=payload.get("market_salaries") if isinstance(payload.get("market_salaries"), list) else [],
+    )
+    return jsonify(result)
+
+
+@app.post("/api/copilot/application-qa")
+def api_application_qa():
+    payload = request.get_json(silent=True) or {}
+    result = build_application_copilot_qa(
+        job_title=str(payload.get("job_title") or "Vaga Alvo"),
+        company=str(payload.get("company") or "Empresa"),
+        seniority=str(payload.get("seniority") or "Pleno"),
+        skills=payload.get("skills") if isinstance(payload.get("skills"), list) else [],
+        salary_script=str(payload.get("salary_script") or ""),
+    )
+    return jsonify(result)
 
 
 @app.get("/api/security/report")
@@ -239,6 +344,62 @@ def analyze_resume():
         return jsonify({"error": str(exc)}), 422
     except Exception:
         return jsonify({"error": "Não foi possível ler o PDF enviado. Verifique se o arquivo está íntegro."}), 400
+
+    primary_skill = profile.skills[0] if profile.skills else ""
+    raw_jobs, sources_status = collect_jobs(
+        source_filter=source_filter,
+        primary_skill=primary_skill,
+        include_live=include_live,
+        deep_search=deep_search,
+        skills=profile.skills,
+        suggested_roles=profile.suggested_roles,
+        user_country=profile.country,
+    )
+
+    ranked_jobs = match_jobs(
+        jobs=raw_jobs,
+        candidate_skills=profile.skills,
+        candidate_text=profile.raw_text,
+        candidate_seniority=profile.seniority,
+        suggested_roles=profile.suggested_roles,
+        modality_filter=modality_filter,
+        user_country=profile.country,
+    )
+
+    skill_gaps = compute_skill_gap_analytics(ranked_jobs)
+    recommended_courses = recommend_courses(skill_gaps, profile.skills, profile.suggested_roles)
+    external_links = build_external_search_links(profile.skills, profile.suggested_roles, user_country=profile.country)
+
+    return jsonify(
+        {
+            "profile": profile.to_dict(include_raw_text=False),
+            "resume_text_snippet": profile.raw_text[:15000],
+            "jobs": ranked_jobs,
+            "total_jobs": len(ranked_jobs),
+            "skill_gaps": skill_gaps,
+            "recommended_courses": recommended_courses,
+            "sources": sources_status,
+            "external_links": external_links,
+            "updated_at": datetime.now().strftime("%H:%M:%S"),
+        }
+    )
+
+
+@app.post("/api/analyze-text")
+def analyze_resume_text():
+    """Analisa currículo colado em texto puro, executa auditoria ATS e ranqueia vagas."""
+    payload = request.get_json(silent=True) or {}
+    resume_text = str(payload.get("resume_text") or "").strip()
+    filename = str(payload.get("filename") or "curriculo_colado.txt").strip() or "curriculo_colado.txt"
+    source_filter = str(payload.get("source") or "all").strip().lower()
+    modality_filter = str(payload.get("modality") or "").strip()
+    include_live = bool(payload.get("include_live", True))
+    deep_search = bool(payload.get("deep_search", True))
+
+    try:
+        profile = parse_resume_text(resume_text, filename=filename)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 422
 
     primary_skill = profile.skills[0] if profile.skills else ""
     raw_jobs, sources_status = collect_jobs(
