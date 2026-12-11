@@ -573,9 +573,29 @@ export function matchJobsHybrid({
 
     const toPct = (v) => (v !== null && v !== undefined && Number.isFinite(v) ? Math.round(v * 100) : null);
 
+    const interviewLikelihood = Math.round(
+      Math.min(
+        96,
+        Math.max(
+          12,
+          scorePct * 0.65 +
+            (senScore * 100) * 0.2 +
+            (missingSkills.length <= 1 ? 100 : Math.max(25, 90 - missingSkills.length * 14)) * 0.15
+        )
+      )
+    );
+    const applicationPriority =
+      scorePct >= 74 && interviewLikelihood >= 72
+        ? "Alta Prioridade"
+        : scorePct >= 50
+          ? "Aplicar com Ajuste"
+          : "Desenvolver Gap";
+
     results.push({
       ...job,
       match_score: scorePct,
+      interview_likelihood: interviewLikelihood,
+      application_priority: applicationPriority,
       match_confidence: confCov.matchConfidence,
       job_authenticity_score: Math.max(0, 100 - (authenticity?.riskScore || 0)),
       data_coverage: confCov.dataCoverage,
@@ -739,5 +759,22 @@ export function compareCustomJob({
   } else if (!tips.length) {
     tips.push("Adapte os bullets da sua última experiência usando as palavras-chave destacadas da descrição.");
   }
-  return { ...matched, optimization_tips: [...new Set(tips)] };
+  const normDesc = normalizeText(jobDescription || "");
+  const allJobSkills = synthetic.skills || [];
+  const mandatorySkills = [];
+  const niceToHaveSkills = [];
+  for (const sk of allJobSkills) {
+    const escSk = normalizeText(sk).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`(?:desejavel|diferencial|plus|nice\\s+to\\s+have|bonus)[^\\n.]*${escSk}`, "i").test(normDesc)) {
+      niceToHaveSkills.push(sk);
+    } else {
+      mandatorySkills.push(sk);
+    }
+  }
+  return {
+    ...matched,
+    mandatory_skills: mandatorySkills,
+    nice_to_have_skills: niceToHaveSkills,
+    optimization_tips: [...new Set(tips)],
+  };
 }

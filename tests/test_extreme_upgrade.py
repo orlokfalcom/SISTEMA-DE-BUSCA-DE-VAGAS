@@ -114,6 +114,8 @@ class ExtremeUpgradeTestCase(unittest.TestCase):
         self.assertLessEqual(sal["p25_monthly"], sal["median_monthly"])
         self.assertLessEqual(sal["median_monthly"], sal["p75_monthly"])
         self.assertGreater(sal["intl_remote_usd_annual_est"], 20000)
+        self.assertGreater(sal["clt_net_monthly_est"], 0)
+        self.assertGreater(sal["pj_equivalent_monthly_est"], sal["median_monthly"])
         self.assertIn("R$", sal["negotiation_script"])
 
         # 5. Application Copilot Q&A & Warm Referral Paths
@@ -126,6 +128,41 @@ class ExtremeUpgradeTestCase(unittest.TestCase):
         self.assertGreaterEqual(len(qa["qa_bank"]), 4)
         self.assertEqual(len(qa["warm_paths"]), 3)
         self.assertIn("Stone", qa["referral_template"])
+
+        # 6. Interactive Interview Simulator
+        iv_resp = self.client.post(
+            "/api/copilot/interview-prep",
+            json={
+                "job_title": "Engenheiro Backend Python",
+                "company": "Nubank",
+                "seniority": "Pleno",
+                "matched_skills": ["Python", "FastAPI"],
+                "missing_skills": ["Kafka"],
+            },
+        )
+        self.assertEqual(iv_resp.status_code, 200)
+        iv = iv_resp.get_json()
+        self.assertGreaterEqual(len(iv["questions"]), 4)
+        self.assertGreaterEqual(len(iv["smart_questions_to_ask"]), 3)
+        self.assertGreaterEqual(len(iv["red_flags_to_avoid"]), 3)
+
+        # 7. Compare custom job mandatory vs nice-to-have + interview likelihood
+        cmp_resp = self.client.post(
+            "/api/compare-job",
+            json={
+                "job_title": "Engenheiro Backend",
+                "job_description": "Requisitos obrigatorios: Python, FastAPI, Supabase, OpenTelemetry. Diferencial: Kafka e Snowflake.",
+                "skills": ["Python", "FastAPI", "Supabase"],
+                "seniority": "Pleno",
+                "resume_text": "Desenvolvedor Python com FastAPI e Supabase em producao.",
+            },
+        )
+        self.assertEqual(cmp_resp.status_code, 200)
+        cmp_data = cmp_resp.get_json()["comparison"]
+        self.assertIn("interview_likelihood", cmp_data)
+        self.assertIn("application_priority", cmp_data)
+        self.assertIn("Supabase", cmp_data["matched_skills"])
+        self.assertIn("Kafka", cmp_data["nice_to_have_skills"])
 
     def test_index_renders_extreme_and_40_components(self):
         resp = self.client.get("/")
@@ -147,6 +184,12 @@ class ExtremeUpgradeTestCase(unittest.TestCase):
             "runAts5MatrixBtn",
             "excludeQueryInput",
             "saveSearchBtn",
+            "modalAdaptApplyBtn",
+            "a4LiveAtsBadge",
+            "a4DownloadPdfBtn",
+            "swiss_mono",
+            "exportWorkspaceBackupBtn",
+            "appHistoryList",
         ):
             self.assertIn(marker, html, f"Expected component '{marker}' in index.html")
 

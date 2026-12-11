@@ -287,7 +287,9 @@ export function estimateSalaryBenchmarkClient({
 
   const fmtBrl = (v) => `R$ ${v.toLocaleString("pt-BR")}`;
   const usdAnnual = Math.round(((p50 * 12) / 5.2) * 1.45 / 1000) * 1000;
-  const script = `Com base no escopo de ${role} (${seniority}), na minha atuação prática com ${(skills || ["minha stack principal"]).slice(0, 4).join(", ")} e no benchmark atual de mercado, minha faixa-alvo está entre ${fmtBrl(p50)} e ${fmtBrl(p75)}/mês (CLT/PJ equivalente), considerando o pacote total de benefícios e plano de crescimento.`;
+  const cltNet = Math.round((p50 * 0.745) / 50) * 50;
+  const pjEquiv = Math.round((p50 * 1.38) / 100) * 100;
+  const script = `Com base no escopo de ${role} (${seniority}), na minha atuação prática com ${(skills || ["minha stack principal"]).slice(0, 4).join(", ")} e no benchmark atual de mercado, minha faixa-alvo está entre ${fmtBrl(p50)} e ${fmtBrl(p75)}/mês (CLT) ou equivalente PJ (~${fmtBrl(pjEquiv)}/mês), considerando o pacote total de benefícios e plano de crescimento.`;
 
   return {
     role,
@@ -295,6 +297,8 @@ export function estimateSalaryBenchmarkClient({
     p25_monthly: p25,
     median_monthly: p50,
     p75_monthly: p75,
+    clt_net_monthly_est: cltNet,
+    pj_equivalent_monthly_est: pjEquiv,
     intl_remote_usd_annual_est: usdAnnual,
     premium_skills_bonus_pct: Math.round((mult - 1) * 100),
     negotiation_script: script,
@@ -333,6 +337,66 @@ export function buildApplicationCopilotQA({ jobTitle = "Vaga", company = "Empres
     ],
     referral_template: `Olá! Tudo bem? Vi a vaga aberta de ${jobTitle} na ${company} e notei que você atua aí. Tenho experiência como ${seniority} com ${sk} e gostei muito do escopo. Você teria 2 min para comentar como é o time ou quem lidera essa contratação? Muito obrigado(a)!`,
   };
+}
+
+/**
+ * 5b. Interactive Interview Simulator (Technical + STAR + Gap Defense + Smart Questions)
+ */
+export function generateInterviewSimulatorClient({
+  jobTitle = "Vaga Alvo",
+  company = "Empresa",
+  seniority = "Pleno",
+  matchedSkills = [],
+  missingSkills = [],
+} = {}) {
+  const matched = (matchedSkills || []).filter(Boolean);
+  const missing = (missingSkills || []).filter(Boolean);
+  const coreStr = matched.slice(0, 3).join(", ") || "sua stack principal";
+  const gapMain = missing[0] || "escala e arquitetura distribuída";
+  const gapExtra = missing[1] || "observabilidade em produção";
+
+  return {
+    job_title: jobTitle,
+    company,
+    seniority,
+    questions: [
+      {
+        category: "Técnica Profunda",
+        question: `Conte sobre uma arquitetura ou sistema em produção onde você aplicou ${coreStr}. Qual foi o principal trade-off técnico?`,
+        how_to_answer: "Estruture em Contexto → Decisão Técnica → Trade-off assumido → Métrica de ganho (latência, custo ou confiabilidade).",
+      },
+      {
+        category: "Defesa de Lacuna",
+        question: `Esta vaga de ${jobTitle} menciona ${gapMain}. Como você abordaria entregas nessa tecnologia nos primeiros 30 dias?`,
+        how_to_answer: `Seja transparente: conecte seu domínio atual em ${coreStr} aos conceitos equivalentes de ${gapMain} e apresente um plano objetivo de ramp-up.`,
+      },
+      {
+        category: "Comportamental (STAR)",
+        question: "Descreva um incidente crítico ou gargalo de prazo sob pressão que você ajudou a destravar.",
+        how_to_answer: "Foque em diagnóstico objetivo, comunicação transparente com stakeholders e ação preventiva pós-incidente.",
+      },
+      {
+        category: "Impacto & Negócio",
+        question: `Por que o momento da ${company} faz sentido para o seu próximo passo como ${seniority}?`,
+        how_to_answer: `Conecte 1 desafio real do produto da ${company} a uma entrega mensurável do seu histórico.`,
+      },
+    ],
+    smart_questions_to_ask: [
+      `Quais métricas definem sucesso nos primeiros 90 dias para quem entrar como ${jobTitle}?`,
+      "Qual é hoje o maior gargalo técnico ou de produto que o time espera resolver com esta contratação?",
+      `Como funciona a rotina de code review, autonomia técnica e colaboração entre engenharia e produto na ${company}?`,
+    ],
+    red_flags_to_avoid: [
+      "Respostas genéricas sem números reais (quantifique escala, tempo, % ou impacto).",
+      `Fingir domínio avançado em ${gapMain} ou ${gapExtra} — entrevistas técnicas validam profundidade rapidamente.`,
+      "Encerrar sem fazer perguntas ao entrevistador (demonstra baixo interesse no contexto real do time).",
+    ],
+  };
+}
+
+export function quickAtsReadinessScore(resumeText = "") {
+  const sim = simulateNamedAtsEngines(resumeText, "");
+  return sim.average_score;
 }
 
 /**
@@ -423,6 +487,9 @@ export function printVisualA4Resume(resumeText, options = {}) {
     .a4-sheet.density-compact { font-size: 9.8pt; line-height: 1.38; }
     .a4-sheet.density-spacious { font-size: 11.6pt; line-height: 1.58; }
     .a4-sheet.tpl-classic_harvard { font-family: Georgia, "Times New Roman", serif; }
+    .a4-sheet.tpl-swiss_mono { font-family: "Inter", "Segoe UI", Arial, sans-serif; }
+    .a4-sheet.tpl-swiss_mono .a4-header { border-bottom: 1px solid #0f172a; padding-bottom: 12px; }
+    .a4-sheet.tpl-swiss_mono .a4-sec-title { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9pt; letter-spacing: 0.14em; color: #0f172a; border-bottom: 1px dashed #cbd5e1; }
     .a4-header { border-bottom: 2px solid var(--a4-accent); padding-bottom: 10px; margin-bottom: 14px; }
     .a4-sheet.tpl-classic_harvard .a4-header { text-align: center; border-bottom: 1.5px solid #111827; }
     .a4-sheet.tpl-silicon_tech .a4-header { border-left: 4px solid var(--a4-accent); border-bottom: 1px solid #cbd5e1; padding-left: 12px; }

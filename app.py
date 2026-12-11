@@ -29,6 +29,7 @@ from services.career_copilot import (
     build_application_copilot_qa,
     estimate_salary_benchmark,
     generate_cover_letter,
+    generate_interview_simulator,
     quantize_bullet_xyz,
     simulate_named_ats_engines,
 )
@@ -117,6 +118,9 @@ def system_capabilities():
                 "application_copilot_vault": True,
                 "negative_keyword_exclusion": True,
                 "batch_tailored_applications": True,
+                "interview_simulator": True,
+                "clt_pj_salary_calculator": True,
+                "workspace_json_backup": True,
                 "paste_resume_text": True,
                 "linkedin_cv_builder": True,
                 "employability_ai": True,
@@ -194,6 +198,19 @@ def api_application_qa():
         seniority=str(payload.get("seniority") or "Pleno"),
         skills=payload.get("skills") if isinstance(payload.get("skills"), list) else [],
         salary_script=str(payload.get("salary_script") or ""),
+    )
+    return jsonify(result)
+
+
+@app.post("/api/copilot/interview-prep")
+def api_interview_prep():
+    payload = request.get_json(silent=True) or {}
+    result = generate_interview_simulator(
+        job_title=str(payload.get("job_title") or "Vaga Alvo"),
+        company=str(payload.get("company") or "Empresa"),
+        seniority=str(payload.get("seniority") or "Pleno"),
+        matched_skills=payload.get("matched_skills") if isinstance(payload.get("matched_skills"), list) else [],
+        missing_skills=payload.get("missing_skills") if isinstance(payload.get("missing_skills"), list) else [],
     )
     return jsonify(result)
 

@@ -109,6 +109,7 @@
   const modalPitch = document.getElementById("modalPitch");
   const copyPitchBtn = document.getElementById("copyPitchBtn");
   const modalStatusSelect = document.getElementById("modalStatusSelect");
+  const modalAdaptApplyBtn = document.getElementById("modalAdaptApplyBtn");
   const modalApplyBtn = document.getElementById("modalApplyBtn");
 
   // Compare Modal
@@ -186,8 +187,14 @@
   const a4DensitySelect = document.getElementById("a4DensitySelect");
   const a4SourceEditor = document.getElementById("a4SourceEditor");
   const a4PreviewStage = document.getElementById("a4PreviewStage");
+  const a4LiveAtsBadge = document.getElementById("a4LiveAtsBadge");
+  const a4DownloadPdfBtn = document.getElementById("a4DownloadPdfBtn");
   const a4PrintPdfBtn = document.getElementById("a4PrintPdfBtn");
   const a4SyncToSearchBtn = document.getElementById("a4SyncToSearchBtn");
+  const exportWorkspaceBackupBtn = document.getElementById("exportWorkspaceBackupBtn");
+  const importWorkspaceBackupInput = document.getElementById("importWorkspaceBackupInput");
+  const refreshAppHistoryBtn = document.getElementById("refreshAppHistoryBtn");
+  const appHistoryList = document.getElementById("appHistoryList");
   const xyzSingleInput = document.getElementById("xyzSingleInput");
   const xyzLangSelect = document.getElementById("xyzLangSelect");
   const xyzQuantizeBtn = document.getElementById("xyzQuantizeBtn");
@@ -976,6 +983,7 @@
             </div>
 
             <div class="job-meta-tags">
+              ${job.application_priority === "Alta Prioridade" ? `<span class="priority-pill prio-high-fit">Alta prioridade${job.interview_likelihood ? ` · ${job.interview_likelihood}% entrevista` : ""}</span>` : job.interview_likelihood >= 60 ? `<span class="priority-pill prio-mid-fit">${job.interview_likelihood}% entrevista</span>` : ""}
               ${job.geo_label ? `<span>${escapeHtml(job.geo_label)}</span>` : ""}
               <span>${escapeHtml(job.location)}</span>
               <span>${escapeHtml(job.modality)}</span>
@@ -1257,18 +1265,50 @@
     }
 
     if (modalInterviewPanel) {
-      const topSkills = (job.matched_skills || state.skills).slice(0, 2).join(" e ") || "sua stack principal";
-      const gap = (job.missing_skills || [])[0] || "arquitetura escalável";
-      modalInterviewPanel.innerHTML = `
-        <div class="pitch-box">
-          <h4>🎤 Preparação de Entrevista (Método STAR)</h4>
-          <ul style="margin:4px 0 0 18px;font-size:0.85rem;line-height:1.65;display:grid;gap:8px;">
-            <li><strong>[Técnica]</strong> Conte um projeto recente onde você aplicou <strong>${escapeHtml(topSkills)}</strong> em produção. Qual métrica melhorou?</li>
-            <li><strong>[Gap / Aprendizado]</strong> A vaga menciona <strong>${escapeHtml(gap)}</strong>. Como você estruturaria um plano rápido de entrega nessa tecnologia?</li>
-            <li><strong>[Comportamental STAR]</strong> Descreva um gargalo crítico ou incidente que você resolveu sob pressão com o time.</li>
-            <li><strong>[Negócio]</strong> Por que o momento da <strong>${escapeHtml(job.company)}</strong> faz sentido para o seu próximo passo como ${escapeHtml(state.seniority)}?</li>
-          </ul>
-        </div>`;
+      modalInterviewPanel.innerHTML = `<div class="pitch-box"><span class="hint">Montando simulador de entrevista para ${escapeHtml(job.title)}...</span></div>`;
+      fetch("/api/copilot/interview-prep", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          job_title: job.title,
+          company: job.company,
+          seniority: state.seniority,
+          matched_skills: job.matched_skills || state.skills,
+          missing_skills: job.missing_skills || [],
+        }),
+      })
+        .then((r) => r.json())
+        .then((sim) => {
+          if (!state.activeJob || state.activeJob.id !== job.id || !sim || !Array.isArray(sim.questions)) return;
+          modalInterviewPanel.innerHTML = `
+            <div class="emp-panel">
+              <div class="pitch-box">
+                <strong>Simulador de entrevista para ${escapeHtml(job.title)} (${escapeHtml(job.company)})</strong>
+                <p class="hint">Roteiro técnico, comportamental (STAR) e defesa de lacunas adaptado ao seu perfil.</p>
+              </div>
+              ${sim.questions
+                .map(
+                  (q) => `
+                <div class="interview-q-card">
+                  <span class="interview-cat">${escapeHtml(q.category)}</span>
+                  <strong>${escapeHtml(q.question)}</strong>
+                  <p><strong>Como responder:</strong> ${escapeHtml(q.how_to_answer)}</p>
+                </div>`
+                )
+                .join("")}
+              <div class="studio-grid-2">
+                <div class="pitch-box">
+                  <strong>Perguntas inteligentes para fazer ao entrevistador</strong>
+                  <ul class="adapt-list">${(sim.smart_questions_to_ask || []).map((s) => `<li><span class="adapt-dot"></span><span>${escapeHtml(s)}</span></li>`).join("")}</ul>
+                </div>
+                <div class="pitch-box">
+                  <strong>Armadilhas a evitar nesta vaga</strong>
+                  <ul class="adapt-list">${(sim.red_flags_to_avoid || []).map((s) => `<li><span class="adapt-dot" style="background:var(--warning);"></span><span>${escapeHtml(s)}</span></li>`).join("")}</ul>
+                </div>
+              </div>
+            </div>`;
+        })
+        .catch(() => {});
     }
 
     jobModal.classList.remove("hidden");
@@ -1345,12 +1385,26 @@
         .map((t) => `<li><span>💡</span><span>${escapeHtml(t)}</span></li>`)
         .join("");
 
+      const mandatoryHtml = (c.mandatory_skills || []).length
+        ? c.mandatory_skills.map((s) => `<span class="pill role">${escapeHtml(s)}</span>`).join("")
+        : `<span class="hint">—</span>`;
+      const niceHtml = (c.nice_to_have_skills || []).length
+        ? c.nice_to_have_skills.map((s) => `<span class="pill">${escapeHtml(s)}</span>`).join("")
+        : `<span class="hint">Nenhum diferencial separado detectado</span>`;
+
       compareResult.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>${escapeHtml(c.title)}</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(c.title)}</strong>
+            ${c.interview_likelihood ? `<div class="hint">Probabilidade estimada de entrevista: <strong>${c.interview_likelihood}%</strong> · ${escapeHtml(c.application_priority || "")}</div>` : ""}
+          </div>
           <span class="score-badge ${scoreClass(c.match_score)}">${c.match_score}% MATCH</span>
         </div>
         <div class="breakdown-grid">${renderBreakdownHtml(c.score_breakdown)}</div>
+        <div class="studio-grid-2">
+          <div><span class="meta-label">Requisitos principais</span><div class="pill-list">${mandatoryHtml}</div></div>
+          <div><span class="meta-label">Diferenciais detectados</span><div class="pill-list">${niceHtml}</div></div>
+        </div>
         <div>
           <span class="meta-label">Skills Compatíveis &amp; Relacionadas</span>
           <div class="pill-list">
@@ -1370,7 +1424,21 @@
             ${compareTipsHtml}
           </ul>
         </div>
+        <div class="studio-toolbar-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-small" id="adaptCustomJobBtn">Adaptar currículo e gerar pacote para esta vaga</button>
+        </div>
       `;
+      document.getElementById("adaptCustomJobBtn")?.addEventListener("click", () => {
+        compareModal.classList.add("hidden");
+        openBatchApplyRunnerForJobs([{
+          id: `custom-${Date.now()}`,
+          title: compareTitleInput.value.trim() || "Vaga Personalizada",
+          company: "Vaga Colada",
+          description: desc,
+          skills: c.mandatory_skills?.length ? [...c.mandatory_skills, ...(c.nice_to_have_skills || [])] : [...(c.matched_skills || []), ...(c.missing_skills || [])],
+          url: "",
+        }]);
+      });
     } catch (err) {
       compareResult.innerHTML = `<span style="color:#fca5a5;">${escapeHtml(err.message)}</span>`;
     }
@@ -1571,6 +1639,14 @@
       setJobStatus(state.activeJob.id, modalStatusSelect.value);
     }
   });
+  if (modalAdaptApplyBtn) {
+    modalAdaptApplyBtn.addEventListener("click", () => {
+      if (!state.activeJob) return;
+      const job = state.activeJob;
+      closeModal();
+      openBatchApplyRunnerForJobs([job]);
+    });
+  }
   copyPitchBtn.addEventListener("click", async () => {
     if (!modalPitch.textContent) return;
     try {
@@ -2253,7 +2329,9 @@
     { icon: "13", label: "Executar busca profunda", cat: "Busca", run: () => deepSearchBtn?.click() },
     { icon: "14", label: "Exportar vagas filtradas (.CSV)", cat: "Exportar", run: () => exportCsvBtn?.click() },
     { icon: "15", label: "Abrir Central de Segurança", cat: "Segurança", run: () => securityGuardBtn?.click() },
-    { icon: "16", label: "Alternar tema claro / escuro", cat: "Tema", run: () => themeToggleBtn?.click() },
+    { icon: "16", label: "Ver histórico de candidaturas e backup", cat: "Carreira", run: () => openCareerStudio("salary") },
+    { icon: "17", label: "Exportar backup completo (.JSON)", cat: "Dados", run: () => exportWorkspaceBackup() },
+    { icon: "18", label: "Alternar tema claro / escuro", cat: "Tema", run: () => themeToggleBtn?.click() },
   ];
   let cmdActiveIdx = 0;
   let cmdFiltered = COMMANDS;
@@ -2297,6 +2375,16 @@
     }
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
       if (queryInput && resultsSection && !resultsSection.classList.contains("hidden")) { e.preventDefault(); queryInput.focus(); }
+    }
+    if (
+      !e.ctrlKey && !e.metaKey && !e.altKey &&
+      !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") &&
+      resultsSection && !resultsSection.classList.contains("hidden") &&
+      !document.querySelector(".modal-overlay:not(.hidden)")
+    ) {
+      if (e.key === "1") setViewMode("grid");
+      else if (e.key === "2") setViewMode("list");
+      else if (e.key === "3") setViewMode("kanban");
     }
     if (e.key === "Escape") {
       if (!jobModal.classList.contains("hidden")) closeModal();
@@ -2411,11 +2499,18 @@
         <div class="studio-toolbar-row">
           <button type="button" class="btn btn-secondary btn-small" id="runnerDlPdfBtn">PDF</button>
           <button type="button" class="btn btn-secondary btn-small" id="runnerDlDocxBtn">DOCX</button>
+          <button type="button" class="btn btn-secondary btn-small" id="runnerDlTxtBtn">Pacote .TXT</button>
           ${mailtoHref ? `<a href="${mailtoHref}" class="btn btn-secondary btn-small">Enviar e-mail</a>` : ""}
           <button type="button" class="btn btn-primary btn-small" id="runnerExecuteApplyBtn">
             ${isDone ? "Abrir vaga novamente ↗" : "Baixar PDF, copiar carta e candidatar-se ↗"}
           </button>
         </div>
+      </div>
+
+      <div class="apply-checklist">
+        <label><input type="checkbox" checked /> Currículo adaptado com skills da vaga</label>
+        <label><input type="checkbox" checked /> Carta de apresentação personalizada</label>
+        <label><input type="checkbox" /> Revisar respostas rápidas antes do envio</label>
       </div>
 
       <div class="ats-gain-strip">
@@ -2467,6 +2562,25 @@
     document.getElementById("runnerCopyClBtn")?.addEventListener("click", async () => { syncEdits(); try { await navigator.clipboard.writeText(p.cover_letter); showToast("Carta copiada."); } catch {} });
     document.getElementById("runnerDlPdfBtn")?.addEventListener("click", () => { syncEdits(); downloadBackendTailoredDoc(p, "pdf"); });
     document.getElementById("runnerDlDocxBtn")?.addEventListener("click", () => { syncEdits(); downloadBackendTailoredDoc(p, "docx"); });
+    document.getElementById("runnerDlTxtBtn")?.addEventListener("click", () => {
+      syncEdits();
+      const packTxt = [
+        `=== PACOTE DE CANDIDATURA — ${p.title} (${p.company}) ===`,
+        `URL: ${p.url || "N/A"}`,
+        `ATS: ${p.ats_coverage_before}% -> ${p.ats_coverage_after}%`,
+        "",
+        "--- CURRICULO ADAPTADO ---",
+        p.tailored_resume_text,
+        "",
+        "--- CARTA DE APRESENTACAO ---",
+        p.cover_letter,
+        "",
+        "--- RESPOSTAS RAPIDAS ---",
+        ...(p.qa_bank || []).map((q) => `P: ${q.question}\nR: ${q.answer}\n`),
+      ].join("\n");
+      downloadBlob(new Blob([packTxt], { type: "text/plain;charset=utf-8;" }), `${p.filename_slug || "pacote_candidatura"}.txt`);
+      showToast("Pacote completo .TXT exportado.");
+    });
     document.getElementById("runnerExecuteApplyBtn")?.addEventListener("click", async () => {
       syncEdits();
       await downloadBackendTailoredDoc(p, "pdf");
@@ -2495,11 +2609,9 @@
     });
   }
 
-  async function openBatchApplyRunner() {
+  async function openBatchApplyRunnerForJobs(selectedJobs) {
     if (!batchApplyModal) return;
-    const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
-    const selectedJobs = state.applySelectedIds.map((id) => jobsMap.get(id)).filter(Boolean);
-    if (!selectedJobs.length) { showToast("Selecione pelo menos 1 vaga nos cartões ou clique em 'Selecionar Top 5'."); return; }
+    if (!selectedJobs || !selectedJobs.length) { showToast("Selecione pelo menos 1 vaga nos cartões ou clique em 'Selecionar Top 5'."); return; }
     batchApplyModal.classList.remove("hidden");
     if (applyWorkspace) applyWorkspace.innerHTML = `<div class="loader"><div class="spinner"></div><span>Adaptando seu currículo para ${selectedJobs.length} vaga(s)...</span></div>`;
     try {
@@ -2523,6 +2635,12 @@
     } catch (err) {
       if (applyWorkspace) applyWorkspace.innerHTML = `<div class="status-banner error">${escapeHtml(err.message)}</div>`;
     }
+  }
+
+  async function openBatchApplyRunner() {
+    const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+    const selectedJobs = state.applySelectedIds.map((id) => jobsMap.get(id)).filter(Boolean);
+    return openBatchApplyRunnerForJobs(selectedJobs);
   }
 
   if (selectTopJobsBtn) selectTopJobsBtn.addEventListener("click", () => selectTopJobsForApply(5));
@@ -2707,13 +2825,33 @@
     return `<div class="a4-sheet tpl-${escapeHtml(template)} density-${escapeHtml(density)}" style="--a4-accent:${escapeHtml(accent)};"><header class="a4-header"><h1 class="a4-name">${escapeHtml(name)}</h1>${sub.map((s) => `<div class="a4-sub">${escapeHtml(s)}</div>`).join("")}</header><div class="a4-body">${secs.map((s) => `<section class="a4-section"><h2 class="a4-sec-title">${escapeHtml(s.title)}</h2><div class="a4-sec-content">${renderItems(s.items)}</div></section>`).join("")}</div></div>`;
   }
 
+  function computeQuickAtsScore(txt) {
+    const raw = String(txt || "").trim();
+    if (raw.length < 20) return 0;
+    const norm = raw.toLowerCase();
+    let score = 38;
+    if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(raw)) score += 12;
+    if (/\b(?:19|20)\d{2}\b/.test(raw)) score += 12;
+    if (/(\d+\s*%|r\$\s*\d|\b\d+x\b|\b\d+\s*(?:mil|k|usuarios|clientes)\b)/i.test(raw)) score += 14;
+    if (norm.includes("linkedin.com") || norm.includes("github.com")) score += 8;
+    const secs = ["resumo", "summary", "experiencia", "experience", "formacao", "education", "habilidades", "competencias", "skills"].filter((k) => norm.includes(k)).length;
+    score += Math.min(16, secs * 4);
+    return Math.min(99, score);
+  }
+
   function updateA4Preview() {
     if (!a4PreviewStage || !a4SourceEditor) return;
-    a4PreviewStage.innerHTML = renderVisualA4Html(a4SourceEditor.value, {
+    const txt = a4SourceEditor.value;
+    a4PreviewStage.innerHTML = renderVisualA4Html(txt, {
       template: a4TemplateSelect?.value || "executive_modern",
       accent: state.a4Accent || "#4f46e5",
       density: a4DensitySelect?.value || "balanced",
     });
+    if (a4LiveAtsBadge) {
+      const score = computeQuickAtsScore(txt);
+      a4LiveAtsBadge.textContent = `ATS: ${score}/100`;
+      a4LiveAtsBadge.className = "editor-score-pill " + (score >= 80 ? "score-high" : score >= 62 ? "score-mid" : "score-low");
+    }
   }
 
   function renderXyzCards(items) {
@@ -2775,10 +2913,15 @@
         salaryBenchOutput.innerHTML = `
           <div class="salary-range-bar" style="margin-top:8px;">
             <div class="salary-tier"><span>P25 (Entrada)</span><strong>${fmt(b.p25_monthly)}/mês</strong></div>
-            <div class="salary-tier tier-median"><span>Mediana Mercado</span><strong>${fmt(b.median_monthly)}/mês</strong></div>
+            <div class="salary-tier tier-median"><span>Mediana CLT</span><strong>${fmt(b.median_monthly)}/mês</strong></div>
             <div class="salary-tier"><span>P75 (Topo)</span><strong>${fmt(b.p75_monthly)}/mês</strong></div>
           </div>
-          <div class="hint" style="margin-top:8px;">🌎 Estimativa Remoto Internacional (USD): <strong>US$ ${Number(b.intl_remote_usd_annual_est || 0).toLocaleString("en-US")}/ano</strong> · Prêmio Skills: <strong>+${b.premium_skills_bonus_pct || 0}%</strong></div>
+          <div class="clt-pj-strip">
+            <div class="metric-tile"><span>CLT Líquido Est.</span><strong>${fmt(b.clt_net_monthly_est || Math.round(b.median_monthly * 0.745))}/mês</strong></div>
+            <div class="metric-tile"><span>Equivalente PJ</span><strong>${fmt(b.pj_equivalent_monthly_est || Math.round(b.median_monthly * 1.38))}/mês</strong></div>
+            <div class="metric-tile"><span>Remoto Intl (USD)</span><strong>US$ ${Number(b.intl_remote_usd_annual_est || 0).toLocaleString("en-US")}/ano</strong></div>
+          </div>
+          <div class="hint" style="margin-top:8px;">Prêmio Skills Alta Demanda: <strong>+${b.premium_skills_bonus_pct || 0}%</strong></div>
           <div class="status-callout" style="margin-top:8px;"><strong>Script de Negociação:</strong> ${escapeHtml(b.negotiation_script)}<div style="margin-top:8px;"><button type="button" class="btn btn-secondary btn-xs" id="copySalaryScriptBtn">📋 Copiar Script Salarial</button></div></div>`;
         document.getElementById("copySalaryScriptBtn")?.addEventListener("click", async () => {
           try { await navigator.clipboard.writeText(b.negotiation_script); showToast("💰 Script copiado!"); } catch {}
@@ -2791,8 +2934,83 @@
       if (el && !el.value) el.value = state.vault[key] || (key === "linkedin" ? state.profile?.linkedin || "" : key === "github" ? state.profile?.github || "" : "");
     }
     if (vaultQuickCopyBar) {
-      vaultQuickCopyBar.innerHTML = fields.map(([elId, , lbl]) => `<button type="button" class="btn btn-secondary btn-xs" data-copy-vault-el="${elId}">📋 Copiar ${lbl}</button>`).join("");
+      vaultQuickCopyBar.innerHTML = fields.map(([elId, , lbl]) => `<button type="button" class="btn btn-secondary btn-xs" data-copy-vault-el="${elId}">Copiar ${lbl.replace(/^[^\w]+\s*/, "")}</button>`).join("");
     }
+    renderApplicationHistoryList();
+  }
+
+  async function renderApplicationHistoryList() {
+    if (!appHistoryList) return;
+    try {
+      const r = await fetch("/api/applications/history");
+      const d = await r.json();
+      const hist = Array.isArray(d.history) ? d.history : [];
+      if (!hist.length) {
+        appHistoryList.innerHTML = `<div class="empty-state" style="padding:14px;">Nenhuma candidatura adaptada registrada ainda.</div>`;
+        return;
+      }
+      appHistoryList.innerHTML = hist
+        .slice(0, 15)
+        .map(
+          (h) => `
+          <div class="sec-incident-row">
+            <div>
+              <strong>${escapeHtml(h.title || "Vaga")}</strong> — ${escapeHtml(h.company || "Empresa")}
+              <div class="hint">${escapeHtml((h.submitted_at || "").slice(0, 16).replace("T", " "))} · ${escapeHtml(h.channel || "portal")}</div>
+            </div>
+            <span class="prio-badge prio-low tabular-num">ATS ${h.ats_coverage_before ?? 0}%→${h.ats_coverage_after ?? 0}%</span>
+          </div>`
+        )
+        .join("");
+    } catch {
+      appHistoryList.innerHTML = `<div class="hint">Não foi possível carregar o histórico agora.</div>`;
+    }
+  }
+
+  function exportWorkspaceBackup() {
+    const payload = {
+      schema: "vagapulse_backup_v1",
+      exported_at: new Date().toISOString(),
+      tracker: state.tracker,
+      trackerDates: state.trackerDates,
+      jobNotes: state.jobNotes,
+      savedSearches: state.savedSearches,
+      vault: state.vault,
+    };
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" }), `vagapulse_backup_${new Date().toISOString().slice(0, 10)}.json`);
+    showToast("Backup local (.JSON) exportado.");
+  }
+
+  if (exportWorkspaceBackupBtn) exportWorkspaceBackupBtn.addEventListener("click", exportWorkspaceBackup);
+  if (refreshAppHistoryBtn) refreshAppHistoryBtn.addEventListener("click", renderApplicationHistoryList);
+  if (importWorkspaceBackupInput) {
+    importWorkspaceBackupInput.addEventListener("change", async () => {
+      const file = importWorkspaceBackupInput.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.schema !== "vagapulse_backup_v1") throw new Error("Arquivo de backup inválido.");
+        if (data.tracker && typeof data.tracker === "object") { state.tracker = data.tracker; safeStorageSet("vagamatch_tracker", state.tracker); }
+        if (data.trackerDates && typeof data.trackerDates === "object") { state.trackerDates = data.trackerDates; safeStorageSet("vagamatch_tracker_dates", state.trackerDates); }
+        if (data.jobNotes && typeof data.jobNotes === "object") { state.jobNotes = data.jobNotes; safeStorageSet("vagamatch_job_notes", state.jobNotes); }
+        if (Array.isArray(data.savedSearches)) { state.savedSearches = data.savedSearches; safeStorageSet("vagamatch_saved_searches", state.savedSearches); renderSavedSearches(); }
+        if (data.vault && typeof data.vault === "object") { state.vault = data.vault; safeStorageSet("vagamatch_copilot_vault", state.vault); }
+        renderSalaryAndVault();
+        if (state.jobs.length) renderJobs();
+        showToast("Backup restaurado com sucesso.");
+      } catch (err) {
+        showToast(err.message || "Falha ao importar backup JSON.");
+      } finally {
+        importWorkspaceBackupInput.value = "";
+      }
+    });
+  }
+  if (a4DownloadPdfBtn) {
+    a4DownloadPdfBtn.addEventListener("click", async () => {
+      const txt = (a4SourceEditor?.value || "").trim();
+      if (txt.length < 20) { showToast("Preencha seu currículo antes de baixar o PDF."); return; }
+      await downloadBackendTailoredDoc({ tailored_resume_text: txt, filename_slug: "curriculo_vagapulse_a4" }, "pdf");
+    });
   }
 
   function openCareerStudio(tab = "a4") {

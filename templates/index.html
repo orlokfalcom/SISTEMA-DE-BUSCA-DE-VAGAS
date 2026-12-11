@@ -571,7 +571,10 @@
           <option value="Entrevista">Entrevista</option>
           <option value="Proposta">Proposta</option>
         </select>
-        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="modalApplyBtn">Candidatar-se ↗</a>
+        <div class="studio-toolbar-row">
+          <button type="button" class="btn btn-secondary" id="modalAdaptApplyBtn">Adaptar currículo e candidatar</button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="modalApplyBtn">Candidatar-se ↗</a>
+        </div>
       </div>
     </div>
   </div>
@@ -812,6 +815,7 @@
                 <option value="silicon_tech">Silicon Tech</option>
                 <option value="classic_harvard">Classic Harvard (Serif)</option>
                 <option value="minimal_split">Minimalist Clean</option>
+                <option value="swiss_mono">Swiss Minimalist Mono</option>
               </select>
               <select id="a4DensitySelect" class="select-input">
                 <option value="compact">Compacta (1 pág.)</option>
@@ -827,7 +831,9 @@
               </div>
             </div>
             <div class="studio-toolbar-row">
-              <button type="button" class="btn btn-primary btn-small" id="a4PrintPdfBtn">Exportar PDF A4</button>
+              <span class="editor-score-pill" id="a4LiveAtsBadge">ATS: —/100</span>
+              <button type="button" class="btn btn-secondary btn-small" id="a4DownloadPdfBtn">Baixar .PDF</button>
+              <button type="button" class="btn btn-primary btn-small" id="a4PrintPdfBtn">Imprimir A4</button>
               <button type="button" class="btn btn-secondary btn-small" id="a4SyncToSearchBtn">Aplicar na busca</button>
             </div>
           </div>
@@ -890,6 +896,18 @@
               <input type="text" id="vaultAvailability" class="text-input" placeholder="Disponibilidade (ex: Imediata / 15 dias)" />
             </div>
             <div class="studio-toolbar-row" id="vaultQuickCopyBar"></div>
+          </div>
+          <div class="pitch-box">
+            <div class="studio-toolbar-row" style="justify-content:space-between;">
+              <strong>Histórico de candidaturas adaptadas e backup local</strong>
+              <div class="studio-toolbar-row">
+                <button type="button" class="btn btn-secondary btn-xs" id="exportWorkspaceBackupBtn">Exportar backup (.JSON)</button>
+                <input type="file" id="importWorkspaceBackupInput" accept=".json,application/json" class="sr-only" />
+                <label for="importWorkspaceBackupInput" class="btn btn-secondary btn-xs" role="button" tabindex="0">Importar backup</label>
+                <button type="button" class="btn btn-ghost btn-xs" id="refreshAppHistoryBtn">Atualizar</button>
+              </div>
+            </div>
+            <div id="appHistoryList" class="sec-incident-list"></div>
           </div>
         </div>
       </div>

@@ -288,9 +288,11 @@ def estimate_salary_benchmark(
         p75 = int(round((p75 * 0.4 + valid_mkt[(3 * n) // 4] * 0.6) / 100) * 100)
 
     usd_annual_mid = int(round((p50 * 12 / 5.2) * 1.45 / 1000) * 1000)
+    clt_net_monthly = int(round((p50 * 0.745) / 50) * 50)
+    pj_equiv_monthly = int(round((p50 * 1.38) / 100) * 100)
     script = (
         f"Com base no escopo de {role} ({seniority}), na minha experiência comprovada com {', '.join((skills or ['tecnologias da vaga'])[:4])} "
-        f"e nas referências atuais de mercado, minha faixa-alvo está entre R$ {p50:,} e R$ {p75:,}/mês (CLT/PJ equivalente), "
+        f"e nas referências atuais de mercado, minha faixa-alvo está entre R$ {p50:,} e R$ {p75:,}/mês (CLT) ou equivalente PJ (~R$ {pj_equiv_monthly:,}/mês), "
         "considerando também o pacote total de benefícios, bônus e plano de crescimento."
     ).replace(",", ".")
 
@@ -302,6 +304,8 @@ def estimate_salary_benchmark(
         "p25_monthly": p25,
         "median_monthly": p50,
         "p75_monthly": p75,
+        "clt_net_monthly_est": clt_net_monthly,
+        "pj_equivalent_monthly_est": pj_equiv_monthly,
         "intl_remote_usd_annual_est": usd_annual_mid,
         "premium_skills_bonus_pct": int(round((mult - 1.0) * 100)),
         "negotiation_script": script,
@@ -357,4 +361,64 @@ def build_application_copilot_qa(
             f"Tenho experiência como {seniority} com {sk} e fiquei bem interessado(a) no time. "
             "Você teria 2 minutos para compartilhar como é a cultura ou indicar quem lidera essa contratação? Muito obrigado(a)!"
         ),
+    }
+
+
+def generate_interview_simulator(
+    *,
+    job_title: str = "Vaga Alvo",
+    company: str = "Empresa",
+    seniority: str = "Pleno",
+    matched_skills: list[str] | None = None,
+    missing_skills: list[str] | None = None,
+) -> dict[str, Any]:
+    """Gera roteiro completo de entrevista técnica + STAR + defesa de lacunas + perguntas ao entrevistador."""
+    matched = [s for s in (matched_skills or []) if s]
+    missing = [s for s in (missing_skills or []) if s]
+    core_str = ", ".join(matched[:3]) if matched else "sua stack principal"
+    gap_main = missing[0] if missing else "escala e arquitetura distribuída"
+    gap_extra = missing[1] if len(missing) > 1 else "observabilidade em produção"
+
+    questions = [
+        {
+            "category": "Técnica Profunda",
+            "question": f"Conte sobre uma arquitetura ou sistema em produção onde você utilizou {core_str}. Qual foi o principal trade-off técnico?",
+            "how_to_answer": "Estruture em Contexto → Decisão Técnica → Trade-off assumido → Métrica de ganho (latência, custo ou estabilidade).",
+        },
+        {
+            "category": "Defesa de Lacuna",
+            "question": f"Esta posição de {job_title} menciona {gap_main}. Como você abordaria entregas com essa tecnologia nos primeiros 30 dias?",
+            "how_to_answer": f"Seja transparente: conecte seu domínio atual em {core_str} aos conceitos equivalentes de {gap_main} e cite um plano objetivo de ramp-up.",
+        },
+        {
+            "category": "Comportamental (STAR)",
+            "question": "Descreva um incidente crítico ou desalinhamento de escopo sob pressão que você ajudou a destravar.",
+            "how_to_answer": "Evite culpar terceiros. Foque em diagnóstico objetivo, comunicação clara com stakeholders e prevenção estrutural pós-incidente.",
+        },
+        {
+            "category": "Impacto & Negócio",
+            "question": f"Por que o momento atual da {company} faz sentido para o seu próximo ciclo como {seniority}?",
+            "how_to_answer": f"Conecte 1 desafio real do produto da {company} com um resultado mensurável que você já entregou em projetos anteriores.",
+        },
+    ]
+
+    smart_questions_to_ask = [
+        f"Quais métricas definem sucesso nos primeiros 90 dias para quem entrar como {job_title}?",
+        f"Qual é hoje o maior gargalo técnico ou de produto que o time espera resolver com esta contratação?",
+        f"Como funciona a rotina de code review, autonomia técnica e colaboração entre engenharia e produto na {company}?",
+    ]
+
+    red_flags_to_avoid = [
+        "Respostas genéricas sem números reais (sempre quantifique escala, tempo, % ou impacto).",
+        f"Fingir domínio avançado em {gap_main} ou {gap_extra} — recrutadores técnicos validam profundidade rapidamente.",
+        "Não fazer perguntas ao final (demonstra falta de interesse genuíno pelo contexto do time).",
+    ]
+
+    return {
+        "job_title": job_title,
+        "company": company,
+        "seniority": seniority,
+        "questions": questions,
+        "smart_questions_to_ask": smart_questions_to_ask,
+        "red_flags_to_avoid": red_flags_to_avoid,
     }

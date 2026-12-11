@@ -476,8 +476,31 @@ def match_jobs(
         else:
             reason = "Compatibilidade baseada no contexto geral do currículo e área de atuação"
 
+        # Probabilidade transparente de entrevista & prioridade estratégica de candidatura
+        interview_likelihood = int(
+            round(
+                min(
+                    96,
+                    max(
+                        12,
+                        score_pct * 0.65
+                        + (sen_score * 100) * 0.20
+                        + (100 if len(missing_skills) <= 1 else max(25, 90 - len(missing_skills) * 14)) * 0.15,
+                    ),
+                )
+            )
+        )
+        if score_pct >= 74 and interview_likelihood >= 72:
+            application_priority = "Alta Prioridade"
+        elif score_pct >= 50:
+            application_priority = "Aplicar com Ajuste"
+        else:
+            application_priority = "Desenvolver Gap"
+
         enriched = dict(job)
         enriched["match_score"] = score_pct
+        enriched["interview_likelihood"] = interview_likelihood
+        enriched["application_priority"] = application_priority
         enriched["score_breakdown"] = {
             "skills": int(round(skill_score * 100)),
             "semantic": int(round(text_sim * 100)),
@@ -551,5 +574,17 @@ def compare_custom_job_description(
     else:
         tips.append("Adapte os tópicos da sua última experiência usando as palavras-chave principais da descrição.")
 
+    norm_desc = normalize_text(job_description)
+    mandatory_skills: list[str] = []
+    nice_to_have_skills: list[str] = []
+    for sk in extracted_skills:
+        ns = normalize_text(sk)
+        if re.search(rf"(?:desej[aá]vel|diferencial|plus|nice\s+to\s+have|bonus)[^\n.]*{re.escape(ns)}", norm_desc):
+            nice_to_have_skills.append(sk)
+        else:
+            mandatory_skills.append(sk)
+
+    matched["mandatory_skills"] = mandatory_skills
+    matched["nice_to_have_skills"] = nice_to_have_skills
     matched["optimization_tips"] = tips
     return matched
