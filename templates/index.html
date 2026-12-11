@@ -338,6 +338,7 @@
             <button type="button" class="btn btn-ghost btn-small" id="manualRefreshBtn">Atualizar</button>
           </div>
           <button type="button" class="btn btn-primary btn-small" id="deepSearchBtn">Busca profunda</button>
+          <button type="button" class="btn btn-secondary btn-small" id="selectTopJobsBtn" title="Selecionar as 5 vagas mais compatíveis para adaptar currículo e candidatar">Selecionar Top 5</button>
           <button type="button" class="btn btn-secondary btn-small" id="openImproveTopBtn">Editor ATS</button>
           <button type="button" class="btn btn-secondary btn-small" id="openCompareBtn">Comparar vaga colada</button>
           <button type="button" class="btn btn-secondary btn-small" id="exportCsvBtn">Exportar CSV</button>
@@ -434,6 +435,39 @@
       <span><span class="kbd-badge">Esc</span> Fechar painéis</span>
     </div>
   </footer>
+
+  <!-- Dock de Candidatura Adaptada em Lote -->
+  <div class="compare-dock hidden" id="applyBatchDock" role="region" aria-label="Vagas selecionadas para candidatura">
+    <strong style="font-size:0.82rem;">Candidatura (<span id="applyDockCount" class="tabular-num">0</span> selecionada(s))</strong>
+    <div class="compare-dock-chips" id="applyDockChips"></div>
+    <button type="button" class="btn btn-primary btn-small" id="openBatchApplyBtn">Adaptar currículos e candidatar</button>
+    <button type="button" class="btn btn-ghost btn-xs" id="clearApplyDockBtn">Limpar</button>
+  </div>
+
+  <!-- Modal Assistente de Candidatura em Lote (Currículo Adaptado por Vaga) -->
+  <div class="modal-overlay hidden" id="batchApplyModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-editor">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Adaptação automática por vaga · PDF e DOCX sob medida · Carta · Q&amp;A</span>
+          <h3>Assistente de Candidatura Adaptada</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeBatchApplyBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="apply-runner-shell">
+        <aside class="apply-queue-sidebar" id="applyQueueSidebar"></aside>
+        <section class="apply-workspace" id="applyWorkspace"></section>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <span class="hint tabular-num" id="runnerProgressText">0 de 0 enviadas</span>
+        <div class="studio-toolbar-row">
+          <button type="button" class="btn btn-secondary btn-small" id="runnerDownloadAllBtn">Baixar todos os PDFs</button>
+          <button type="button" class="btn btn-secondary btn-small" id="runnerPrevBtn">Anterior</button>
+          <button type="button" class="btn btn-secondary btn-small" id="runnerNextBtn">Próxima vaga</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Dock de Comparação -->
   <div class="compare-dock hidden" id="compareDock">

@@ -32,6 +32,8 @@ from services.career_copilot import (
     quantize_bullet_xyz,
     simulate_named_ats_engines,
 )
+from services.application_engine import ApplicationHistoryStore, prepare_batch_applications
+from services.linkedin_cv.profile_and_cv import CvBuilderService
 from services.linkedin_cv.routes import linkedin_cv_bp
 from services.employability.routes import employability_bp
 
@@ -41,6 +43,8 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 app.register_blueprint(linkedin_cv_bp)
 app.register_blueprint(employability_bp)
 security_ai = AutonomousSecurityAI(log_dir=os.path.join(os.path.dirname(__file__), "security_logs"))
+app_history_store = ApplicationHistoryStore(log_dir=os.path.join(os.path.dirname(__file__), "security_logs"))
+_batch_cv_exporter = CvBuilderService()
 
 
 @app.before_request
@@ -112,6 +116,7 @@ def system_capabilities():
                 "salary_benchmark_negotiation": True,
                 "application_copilot_vault": True,
                 "negative_keyword_exclusion": True,
+                "batch_tailored_applications": True,
                 "paste_resume_text": True,
                 "linkedin_cv_builder": True,
                 "employability_ai": True,
@@ -191,6 +196,75 @@ def api_application_qa():
         salary_script=str(payload.get("salary_script") or ""),
     )
     return jsonify(result)
+
+
+@app.post("/api/applications/prepare-batch")
+def api_prepare_batch_applications():
+    """Adapta o currículo e gera pacotes completos de candidatura para as vagas selecionadas."""
+    payload = request.get_json(silent=True) or {}
+    resume_text = str(payload.get("resume_text") or "").strip()
+    jobs = payload.get("jobs")
+    if not isinstance(jobs, list) or not jobs:
+        return jsonify({"error": "Selecione pelo menos 1 vaga para preparar candidaturas."}), 400
+    if len(resume_text) < 20:
+        return jsonify({"error": "Analise ou cole um currículo antes de adaptar candidaturas."}), 400
+
+    skills = [str(s).strip() for s in (payload.get("skills") or []) if str(s).strip()]
+    seniority = str(payload.get("seniority") or "Pleno").strip()
+    candidate_name = str(payload.get("candidate_name") or "").strip()
+    salary_expectation = str(payload.get("salary_expectation") or "").strip()
+
+    batch = prepare_batch_applications(
+        resume_text=resume_text,
+        candidate_skills=skills,
+        candidate_seniority=seniority,
+        jobs=jobs,
+        candidate_name=candidate_name,
+        salary_expectation=salary_expectation,
+    )
+    return jsonify(batch)
+
+
+@app.post("/api/applications/submit")
+def api_submit_application():
+    """Registra o envio/confirmação de candidatura adaptada no histórico persistente."""
+    payload = request.get_json(silent=True) or {}
+    if not payload.get("job_id") and not payload.get("title"):
+        return jsonify({"error": "Dados da candidatura incompletos."}), 400
+    saved = app_history_store.record_submission(payload)
+    return jsonify({"submitted": True, "record": saved})
+
+
+@app.get("/api/applications/history")
+def api_applications_history():
+    return jsonify({"history": app_history_store.list_submissions(limit=60)})
+
+
+@app.post("/api/applications/export-pdf")
+def api_export_tailored_application_pdf():
+    """Exporta o currículo adaptado de uma vaga específica em PDF pronto para anexar."""
+    payload = request.get_json(silent=True) or {}
+    content_text = str(payload.get("content_text") or "").strip()
+    filename = str(payload.get("filename") or "curriculo_adaptado").strip()
+    fmt = str(payload.get("format") or "pdf").strip().lower()
+    if len(content_text) < 20:
+        return jsonify({"error": "Conteúdo do currículo insuficiente para exportação."}), 400
+    safe_name = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in filename)[:60] or "curriculo_adaptado"
+    if fmt == "docx":
+        raw = _batch_cv_exporter.export_docx_bytes(content_text)
+        return send_file(
+            io.BytesIO(raw),
+            mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            as_attachment=True,
+            download_name=f"{safe_name}.docx",
+        )
+    raw = _batch_cv_exporter.export_pdf_bytes(content_text)
+    return send_file(
+        io.BytesIO(raw),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=f"{safe_name}.pdf",
+    )
 
 
 @app.get("/api/security/report")

@@ -52,6 +52,10 @@ import {
 import { AutonomousSecurityAIGuard } from "./security_ai.js";
 import { idbGet, idbSet } from "./storage.js";
 import {
+  downloadTailoredResumePdf,
+  prepareBatchApplicationsClient,
+} from "./application_engine.js";
+import {
   analyzeResumeBulletsXYZ,
   buildApplicationCopilotQA,
   estimateSalaryBenchmarkClient,
@@ -237,6 +241,10 @@ const state = {
   semanticStatus: "BM25 Léxico (Pronto)",
   viewMode: "grid",
   compareIds: [],
+  applySelectedIds: [],
+  batchPackets: [],
+  batchActiveIdx: 0,
+  batchSubmittedIds: new Set(),
   homeRawJobs: [],
   homeFilter: "all",
   jobNotes: {},
@@ -397,6 +405,22 @@ const salaryBenchOutput = document.getElementById("salaryBenchOutput");
 const refreshSalaryBenchBtn = document.getElementById("refreshSalaryBenchBtn");
 const saveVaultBtn = document.getElementById("saveVaultBtn");
 const vaultQuickCopyBar = document.getElementById("vaultQuickCopyBar");
+
+// Batch Application Runner Elements
+const selectTopJobsBtn = document.getElementById("selectTopJobsBtn");
+const applyBatchDock = document.getElementById("applyBatchDock");
+const applyDockCount = document.getElementById("applyDockCount");
+const applyDockChips = document.getElementById("applyDockChips");
+const openBatchApplyBtn = document.getElementById("openBatchApplyBtn");
+const clearApplyDockBtn = document.getElementById("clearApplyDockBtn");
+const batchApplyModal = document.getElementById("batchApplyModal");
+const closeBatchApplyBtn = document.getElementById("closeBatchApplyBtn");
+const applyQueueSidebar = document.getElementById("applyQueueSidebar");
+const applyWorkspace = document.getElementById("applyWorkspace");
+const runnerProgressText = document.getElementById("runnerProgressText");
+const runnerDownloadAllBtn = document.getElementById("runnerDownloadAllBtn");
+const runnerPrevBtn = document.getElementById("runnerPrevBtn");
+const runnerNextBtn = document.getElementById("runnerNextBtn");
 
 // Job Modal
 const jobModal = document.getElementById("jobModal");
@@ -1088,6 +1112,7 @@ function buildJobCardHtml(rawJob) {
   const currentStatus = state.tracker[job.id] || "";
   const isBookmarked = Boolean(currentStatus);
   const isCompared = state.compareIds.includes(job.id);
+  const isApplySelected = state.applySelectedIds.includes(job.id);
   const fb = state.feedbackMap[job.id] || {};
   const band = job.score_band || { label: "Média", css: "score-mid" };
   const matchedHtml = (job.matched_skills || []).slice(0, 4).map((s) => `<span class="pill matched">✓ ${escapeHtml(s)}</span>`).join("");
@@ -1104,7 +1129,7 @@ function buildJobCardHtml(rawJob) {
     .join("");
 
   return `
-    <article class="job-card ${isCompared ? "is-compared" : ""}" data-job-id="${escapeHtml(job.id)}">
+    <article class="job-card ${isCompared ? "is-compared" : ""} ${isApplySelected ? "is-apply-selected" : ""}" data-job-id="${escapeHtml(job.id)}">
       <div class="job-card-top">
         <div class="job-card-head-left">
           <span class="source-tag">${escapeHtml(job.source)} · ${escapeHtml((job.jobLanguage || "pt").toUpperCase())}</span>
@@ -1114,6 +1139,9 @@ function buildJobCardHtml(rawJob) {
         <div class="job-card-head-right">
           ${buildRadialGaugeHtml(job.match_score, band.css, band.label.slice(0, 5))}
           <div class="card-quick-tools">
+            <button type="button" class="apply-select-pill ${isApplySelected ? "selected" : ""}" data-select-apply-id="${escapeHtml(job.id)}" title="Selecionar vaga para adaptar currículo e candidatar">
+              ${isApplySelected ? "Selecionada ✓" : "Selecionar"}
+            </button>
             <button type="button" class="mini-action-btn ${isBookmarked ? "bookmarked" : ""}" data-bookmark-id="${escapeHtml(job.id)}" title="${isBookmarked ? "Remover dos salvos" : "Salvar vaga"}">
               <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" ${isBookmarked ? 'style="fill:currentColor;"' : ""}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             </button>
@@ -1319,6 +1347,7 @@ function renderJobs({ resetScroll = true } = {}) {
   renderExecKpis();
   renderKanban();
   renderCompareDock();
+  renderApplyBatchDock();
   syncQuickFilterChips();
   updateActiveFilterBadge();
   const visibleJobs = getFilteredJobs();
@@ -2217,6 +2246,11 @@ jobsGrid.addEventListener("click", (e) => {
     toggleCompareJob(compareBtn.getAttribute("data-compare-id"));
     return;
   }
+  const selApplyBtn = e.target.closest("[data-select-apply-id]");
+  if (selApplyBtn) {
+    toggleSelectApplyJob(selApplyBtn.getAttribute("data-select-apply-id"));
+    return;
+  }
   const fbBtn = e.target.closest("[data-fb-vote]");
   if (fbBtn) {
     handleVote(fbBtn.getAttribute("data-fb-id"), Number(fbBtn.getAttribute("data-fb-vote")));
@@ -2724,6 +2758,7 @@ if (applyWeightsBtn) {
 
 // Command Palette (Ctrl+K)
 const COMMANDS = [
+  { id: "batch_apply_top5", icon: "00", label: "Selecionar Top 5 vagas e adaptar currículos para candidatura", cat: "Candidatura", run: () => { selectTopJobsForApply(5); openBatchApplyRunner(); } },
   { id: "studio_a4", icon: "01", label: "Estúdio Visual A4 de Currículo", cat: "Currículo", run: () => openCareerStudio("a4") },
   { id: "studio_xyz", icon: "02", label: "Otimizar tópicos com Fórmula Google XYZ", cat: "Currículo", run: () => openCareerStudio("xyz") },
   { id: "studio_ats5", icon: "03", label: "Simular 5 motores ATS (Workday, Greenhouse, Gupy, Lever, Taleo)", cat: "ATS", run: () => openCareerStudio("ats5") },
@@ -2829,8 +2864,289 @@ document.addEventListener("keydown", (e) => {
     weightTunerModal?.classList.add("hidden");
     compareMatrixModal?.classList.add("hidden");
     careerCopilotModal?.classList.add("hidden");
+    batchApplyModal?.classList.add("hidden");
   }
 });
+
+// =========================================================================
+// Smart Batch Application Runner — Adaptação de Currículo & Candidatura em Lote
+// =========================================================================
+function renderApplyBatchDock() {
+  if (!applyBatchDock || !applyDockCount || !applyDockChips) return;
+  const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+  state.applySelectedIds = state.applySelectedIds.filter((id) => jobsMap.has(id));
+  applyDockCount.textContent = String(state.applySelectedIds.length);
+  if (!state.applySelectedIds.length) {
+    applyBatchDock.classList.add("hidden");
+    return;
+  }
+  applyBatchDock.classList.remove("hidden");
+  applyDockChips.innerHTML = state.applySelectedIds
+    .slice(0, 5)
+    .map((id) => {
+      const j = jobsMap.get(id);
+      return `<span class="pill role">${escapeHtml(j.company)} <button type="button" class="pill-remove" data-remove-apply-sel="${escapeHtml(id)}">×</button></span>`;
+    })
+    .join("") + (state.applySelectedIds.length > 5 ? `<span class="pill">+${state.applySelectedIds.length - 5}</span>` : "");
+}
+
+function toggleSelectApplyJob(jobId) {
+  const idx = state.applySelectedIds.indexOf(jobId);
+  if (idx >= 0) {
+    state.applySelectedIds.splice(idx, 1);
+  } else {
+    if (state.applySelectedIds.length >= 15) {
+      showToast("Limite de 15 vagas por lote de candidatura.");
+      return;
+    }
+    state.applySelectedIds.push(jobId);
+  }
+  renderApplyBatchDock();
+  renderJobs({ resetScroll: false });
+}
+
+function selectTopJobsForApply(limit = 5) {
+  const visible = getFilteredJobs().slice(0, limit);
+  if (!visible.length) {
+    showToast("Analise um currículo e carregue vagas antes de selecionar.");
+    return;
+  }
+  state.applySelectedIds = visible.map((j) => j.id);
+  renderApplyBatchDock();
+  renderJobs({ resetScroll: false });
+  showToast(`${visible.length} vaga(s) mais compatível(is) selecionada(s) para candidatura.`);
+}
+
+function renderBatchQueueSidebar() {
+  if (!applyQueueSidebar) return;
+  const packets = state.batchPackets || [];
+  const submittedCount = packets.filter((p) => state.batchSubmittedIds.has(p.job_id)).length;
+  if (runnerProgressText) runnerProgressText.textContent = `${submittedCount} de ${packets.length} enviada(s)`;
+
+  applyQueueSidebar.innerHTML = packets
+    .map((p, idx) => {
+      const isActive = idx === state.batchActiveIdx;
+      const isDone = state.batchSubmittedIds.has(p.job_id);
+      return `
+        <button type="button" class="apply-queue-item ${isActive ? "active" : ""} ${isDone ? "done" : ""}" data-runner-idx="${idx}">
+          <span class="apply-queue-title">${idx + 1}. ${escapeHtml(p.title)}</span>
+          <div class="apply-queue-meta">
+            <span>${escapeHtml(p.company)}</span>
+            <span class="tabular-num" style="color:${isDone ? "var(--success)" : "var(--accent)"};">${isDone ? "Enviada ✓" : `${p.ats_coverage_before}%→${p.ats_coverage_after}%`}</span>
+          </div>
+        </button>`;
+    })
+    .join("");
+}
+
+function renderBatchActiveWorkspace() {
+  if (!applyWorkspace) return;
+  const p = state.batchPackets[state.batchActiveIdx];
+  if (!p) {
+    applyWorkspace.innerHTML = `<div class="empty-state">Nenhuma vaga selecionada no lote.</div>`;
+    return;
+  }
+  const isDone = state.batchSubmittedIds.has(p.job_id);
+  const mailtoHref = p.contact_email
+    ? `mailto:${encodeURIComponent(p.contact_email)}?subject=${encodeURIComponent(`Candidatura: ${p.title}`)}&body=${encodeURIComponent(p.cover_letter)}`
+    : "";
+
+  applyWorkspace.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+      <div>
+        <span class="source-tag">${escapeHtml(p.company)} · ${p.language === "en" ? "English" : "Português"} · ${isDone ? "Candidatura registrada" : "Pronta para envio"}</span>
+        <h3 style="font-size:1.12rem;color:var(--text-strong);">${escapeHtml(p.title)}</h3>
+      </div>
+      <div class="studio-toolbar-row">
+        <button type="button" class="btn btn-secondary btn-small" id="runnerDlPdfBtn">Baixar PDF adaptado</button>
+        ${mailtoHref ? `<a href="${mailtoHref}" class="btn btn-secondary btn-small" id="runnerMailtoBtn">Enviar por e-mail</a>` : ""}
+        <button type="button" class="btn btn-primary btn-small" id="runnerExecuteApplyBtn">
+          ${isDone ? "Abrir vaga novamente ↗" : "Baixar PDF, copiar carta e candidatar-se ↗"}
+        </button>
+      </div>
+    </div>
+
+    <div class="ats-gain-strip">
+      <div class="metric-tile"><span>ATS antes</span><strong>${p.ats_coverage_before}%</strong></div>
+      <div class="metric-tile"><span>ATS adaptado</span><strong style="color:var(--success);">${p.ats_coverage_after}% (+${p.ats_gain}%)</strong></div>
+      <div class="metric-tile"><span>Skills atendidas</span><strong>${p.matched_skills.length}</strong></div>
+      <div class="metric-tile"><span>Lacunas transparentes</span><strong>${p.missing_skills.length}</strong></div>
+    </div>
+
+    <div class="pitch-box">
+      <strong>Adaptações aplicadas automaticamente ao seu currículo</strong>
+      <ul class="adapt-list">
+        ${p.adaptations.map((a) => `<li><span class="adapt-dot"></span><span>${escapeHtml(a)}</span></li>`).join("")}
+      </ul>
+      ${p.missing_skills.length ? `<div class="pill-list">${p.missing_skills.map((s) => `<span class="pill missing">Lacuna: ${escapeHtml(s)}</span>`).join("")}</div>` : ""}
+    </div>
+
+    <div class="studio-grid-2">
+      <div>
+        <div class="studio-toolbar-row" style="justify-content:space-between;margin-bottom:6px;">
+          <span class="meta-label">Currículo adaptado para ${escapeHtml(p.company)}</span>
+          <button type="button" class="btn btn-ghost btn-xs" id="runnerCopyCvBtn">Copiar currículo</button>
+        </div>
+        <textarea id="runnerResumeText" class="resume-editor-textarea" style="min-height:240px;">${escapeHtml(p.tailored_resume_text)}</textarea>
+      </div>
+      <div>
+        <div class="studio-toolbar-row" style="justify-content:space-between;margin-bottom:6px;">
+          <span class="meta-label">Carta de apresentação adaptada</span>
+          <button type="button" class="btn btn-ghost btn-xs" id="runnerCopyClBtn">Copiar carta</button>
+        </div>
+        <textarea id="runnerCoverText" class="resume-editor-textarea" style="min-height:240px;">${escapeHtml(p.cover_letter)}</textarea>
+      </div>
+    </div>
+
+    <div>
+      <span class="meta-label">Respostas rápidas para o formulário da vaga</span>
+      <div class="emp-panel" style="margin-top:8px;">
+        ${p.qa_bank
+          .map(
+            (qa, i) => `
+          <div class="qa-card">
+            <div class="qa-card-head">
+              <strong>${escapeHtml(qa.question)}</strong>
+              <button type="button" class="btn btn-secondary btn-xs" data-runner-copy-qa="${i}">Copiar</button>
+            </div>
+            <p>${escapeHtml(qa.answer)}</p>
+          </div>`
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+
+  const syncPacketEdits = () => {
+    const cvTa = document.getElementById("runnerResumeText");
+    const clTa = document.getElementById("runnerCoverText");
+    if (cvTa) p.tailored_resume_text = cvTa.value;
+    if (clTa) p.cover_letter = clTa.value;
+  };
+  document.getElementById("runnerResumeText")?.addEventListener("input", syncPacketEdits);
+  document.getElementById("runnerCoverText")?.addEventListener("input", syncPacketEdits);
+
+  document.getElementById("runnerCopyCvBtn")?.addEventListener("click", async () => {
+    syncPacketEdits();
+    try { await navigator.clipboard.writeText(p.tailored_resume_text); showToast("Currículo adaptado copiado."); } catch {}
+  });
+  document.getElementById("runnerCopyClBtn")?.addEventListener("click", async () => {
+    syncPacketEdits();
+    try { await navigator.clipboard.writeText(p.cover_letter); showToast("Carta de apresentação copiada."); } catch {}
+  });
+  document.getElementById("runnerDlPdfBtn")?.addEventListener("click", () => {
+    syncPacketEdits();
+    downloadTailoredResumePdf(p);
+    showToast(`PDF ${p.filename_slug}.pdf baixado.`);
+  });
+  document.getElementById("runnerExecuteApplyBtn")?.addEventListener("click", async () => {
+    syncPacketEdits();
+    downloadTailoredResumePdf(p);
+    try { await navigator.clipboard.writeText(p.cover_letter); } catch {}
+    if (p.url) window.open(p.url, "_blank", "noopener,noreferrer");
+    state.batchSubmittedIds.add(p.job_id);
+    setJobStatus(p.job_id, "Candidatada");
+    const hist = await idbGet("applications_history", []);
+    hist.unshift({
+      packet_id: p.packet_id,
+      job_id: p.job_id,
+      title: p.title,
+      company: p.company,
+      ats_before: p.ats_coverage_before,
+      ats_after: p.ats_coverage_after,
+      submitted_at: new Date().toISOString(),
+    });
+    await idbSet("applications_history", hist.slice(0, 60));
+    renderBatchQueueSidebar();
+    renderBatchActiveWorkspace();
+    showToast(`Candidatura preparada para ${p.company}: PDF baixado, carta copiada e status atualizado para Candidatada.`);
+  });
+  applyWorkspace.querySelectorAll("[data-runner-copy-qa]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const qa = p.qa_bank[Number(btn.getAttribute("data-runner-copy-qa"))];
+      if (!qa) return;
+      try { await navigator.clipboard.writeText(qa.answer); btn.textContent = "Copiado"; setTimeout(() => { btn.textContent = "Copiar"; }, 1400); } catch {}
+    });
+  });
+}
+
+function openBatchApplyRunner() {
+  if (!batchApplyModal) return;
+  const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+  const selectedJobs = state.applySelectedIds.map((id) => jobsMap.get(id)).filter(Boolean);
+  if (!selectedJobs.length) {
+    showToast("Selecione pelo menos 1 vaga nos cartões ou clique em 'Selecionar Top 5'.");
+    return;
+  }
+  const baseResume = (state.resumeTextSnippet || "").trim() || SAMPLE_RESUME_LINES.join("\n");
+  const batch = prepareBatchApplicationsClient({
+    resumeText: baseResume,
+    candidateSkills: state.skills,
+    candidateSeniority: state.seniority,
+    jobs: selectedJobs,
+    salaryExpectation: state.vault?.salaryExpect || "",
+  });
+  state.batchPackets = batch.packets;
+  state.batchActiveIdx = 0;
+  renderBatchQueueSidebar();
+  renderBatchActiveWorkspace();
+  batchApplyModal.classList.remove("hidden");
+}
+
+if (selectTopJobsBtn) selectTopJobsBtn.addEventListener("click", () => selectTopJobsForApply(5));
+if (openBatchApplyBtn) openBatchApplyBtn.addEventListener("click", openBatchApplyRunner);
+if (clearApplyDockBtn) {
+  clearApplyDockBtn.addEventListener("click", () => {
+    state.applySelectedIds = [];
+    renderApplyBatchDock();
+    renderJobs({ resetScroll: false });
+  });
+}
+if (applyDockChips) {
+  applyDockChips.addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-remove-apply-sel]");
+    if (rm) toggleSelectApplyJob(rm.getAttribute("data-remove-apply-sel"));
+  });
+}
+if (closeBatchApplyBtn && batchApplyModal) {
+  closeBatchApplyBtn.addEventListener("click", () => batchApplyModal.classList.add("hidden"));
+  batchApplyModal.addEventListener("click", (e) => { if (e.target === batchApplyModal) batchApplyModal.classList.add("hidden"); });
+}
+if (applyQueueSidebar) {
+  applyQueueSidebar.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-runner-idx]");
+    if (!item) return;
+    state.batchActiveIdx = Number(item.getAttribute("data-runner-idx"));
+    renderBatchQueueSidebar();
+    renderBatchActiveWorkspace();
+  });
+}
+if (runnerPrevBtn) {
+  runnerPrevBtn.addEventListener("click", () => {
+    if (state.batchActiveIdx > 0) {
+      state.batchActiveIdx--;
+      renderBatchQueueSidebar();
+      renderBatchActiveWorkspace();
+    }
+  });
+}
+if (runnerNextBtn) {
+  runnerNextBtn.addEventListener("click", () => {
+    if (state.batchActiveIdx < state.batchPackets.length - 1) {
+      state.batchActiveIdx++;
+      renderBatchQueueSidebar();
+      renderBatchActiveWorkspace();
+    }
+  });
+}
+if (runnerDownloadAllBtn) {
+  runnerDownloadAllBtn.addEventListener("click", () => {
+    state.batchPackets.forEach((p, idx) => {
+      setTimeout(() => downloadTailoredResumePdf(p), idx * 240);
+    });
+    showToast(`Baixando ${state.batchPackets.length} currículo(s) adaptado(s) em PDF.`);
+  });
+}
 
 // =========================================================================
 // VagaPulse AI 4.0 — Career Studio (Visual A4, XYZ Quantizer, 5 ATS, Salary & Vault)
