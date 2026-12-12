@@ -202,21 +202,28 @@ export function computeConversionFunnel(tracker = {}, trackerDates = {}, nowMs =
   let applied = 0;
   let interview = 0;
   let offer = 0;
+  let rejected = 0;
   const followUpDueIds = [];
 
   for (const [jobId, status] of Object.entries(tracker || {})) {
-    if (status === "Salva") saved++;
-    else if (status === "Candidatada") {
+    if (status === "Salva") {
+      saved++;
+    } else if (status === "Candidatada" || status === "Em análise") {
       applied++;
       const ts = Number(trackerDates[jobId] || 0);
       if (ts > 0 && (nowMs - ts) / 86400000 >= 5) {
         followUpDueIds.push(jobId);
       }
-    } else if (status === "Entrevista") interview++;
-    else if (status === "Proposta") offer++;
+    } else if (status === "Entrevista" || status === "Teste técnico") {
+      interview++;
+    } else if (status === "Proposta" || status === "Aprovado") {
+      offer++;
+    } else if (status === "Reprovado") {
+      rejected++;
+    }
   }
 
-  const totalAppliedOrBeyond = applied + interview + offer;
+  const totalAppliedOrBeyond = applied + interview + offer + rejected;
   const interviewsOrOffers = interview + offer;
   const conversionRate = totalAppliedOrBeyond > 0 ? Math.round((interviewsOrOffers / totalAppliedOrBeyond) * 100) : 0;
 
@@ -225,6 +232,7 @@ export function computeConversionFunnel(tracker = {}, trackerDates = {}, nowMs =
     applied,
     interview,
     offer,
+    rejected,
     conversionRate,
     followUpDueCount: followUpDueIds.length,
     followUpDueIds,

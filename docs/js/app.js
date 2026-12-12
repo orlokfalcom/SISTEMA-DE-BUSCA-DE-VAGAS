@@ -3995,6 +3995,9 @@ async function exportWorkspaceBackup() {
     savedSearches: state.savedSearches,
     vault: state.vault,
     weights: state.weights,
+    trackerHistory: state.trackerHistory,
+    careerGoals: state.careerGoals,
+    atsHistory: state.atsHistory,
     applications_history: hist,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
@@ -4024,12 +4027,26 @@ if (importWorkspaceBackupInput) {
       const data = JSON.parse(await file.text());
       if (data.schema !== "vagapulse_backup_v1") throw new Error("Arquivo de backup inválido.");
       if (data.tracker && typeof data.tracker === "object") {
-        state.tracker = sanitizePlainMap(data.tracker, (v) => typeof v === "string");
+        const cleaned = sanitizePlainMap(data.tracker, (v) => typeof v === "string");
+        for (const [k, v] of Object.entries(cleaned)) cleaned[k] = normalizeKanbanStage(v);
+        state.tracker = cleaned;
         await idbSet("tracker", state.tracker);
       }
       if (data.trackerDates && typeof data.trackerDates === "object") {
         state.trackerDates = sanitizePlainMap(data.trackerDates, (v) => typeof v === "number" && Number.isFinite(v));
-        await idbSet("trackerDates", state.trackerDates);
+        await idbSet("tracker_dates", state.trackerDates);
+      }
+      if (data.trackerHistory && typeof data.trackerHistory === "object") {
+        state.trackerHistory = sanitizePlainMap(data.trackerHistory, (v) => Array.isArray(v));
+        await idbSet("tracker_history", state.trackerHistory);
+      }
+      if (Array.isArray(data.careerGoals)) {
+        state.careerGoals = data.careerGoals.filter((g) => g && typeof g === "object" && typeof g.text === "string").slice(0, 20);
+        await idbSet("career_goals", state.careerGoals);
+      }
+      if (Array.isArray(data.atsHistory)) {
+        state.atsHistory = data.atsHistory.filter((h) => h && typeof h === "object" && typeof h.ats === "number").slice(-12);
+        await idbSet("ats_history", state.atsHistory);
       }
       if (data.jobNotes && typeof data.jobNotes === "object") {
         state.jobNotes = sanitizePlainMap(data.jobNotes, (v) => typeof v === "string");
