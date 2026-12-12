@@ -23,6 +23,18 @@ import {
   extractDomainFromUrl,
 } from "./ui/career_radar.js";
 import {
+  createDefaultMasterProfile,
+  encryptBackupWithPassword,
+  evaluateMasterProfileCompleteness,
+  mergeParsedResumeIntoMaster,
+  normalizeMasterProfile,
+} from "./core/master_profile.js";
+import {
+  buildStarInterviewCoach,
+  diagnoseAtsV2,
+  evaluateWatchlistRules,
+} from "./core/platform_v3.js";
+import {
   buildCompanyAvatarHtml,
   escapeHtml,
   isSupportedResumeFile,
@@ -258,6 +270,9 @@ const state = {
   atsHistory: [],
   resumeVersions: [],
   recentSearches: [],
+  masterProfile: createDefaultMasterProfile(),
+  watchlistRules: [],
+  crmSchedules: {},
   onlyWithSalary: false,
   feedbackMap: {}, // jobId -> { vote: 1|-1|0, clicked: bool }
   weights: { ...DEFAULT_WEIGHTS },
@@ -502,6 +517,30 @@ const fraudAuditCompanyInput = document.getElementById("fraudAuditCompanyInput")
 const fraudAuditTextInput = document.getElementById("fraudAuditTextInput");
 const runFraudAuditBtn = document.getElementById("runFraudAuditBtn");
 const fraudAuditOutput = document.getElementById("fraudAuditOutput");
+const masterProfileStats = document.getElementById("masterProfileStats");
+const mpFullNameInput = document.getElementById("mpFullNameInput");
+const mpHeadlineInput = document.getElementById("mpHeadlineInput");
+const mpEmailInput = document.getElementById("mpEmailInput");
+const mpLinkedinInput = document.getElementById("mpLinkedinInput");
+const mpExperiencesInput = document.getElementById("mpExperiencesInput");
+const mpConsentStorage = document.getElementById("mpConsentStorage");
+const mpConsentMatching = document.getElementById("mpConsentMatching");
+const mpConsentCopilot = document.getElementById("mpConsentCopilot");
+const saveMasterProfileBtn = document.getElementById("saveMasterProfileBtn");
+const exportEncryptedBackupBtn = document.getElementById("exportEncryptedBackupBtn");
+const eraseLgpdMasterBtn = document.getElementById("eraseLgpdMasterBtn");
+const wlKeywordInput = document.getElementById("wlKeywordInput");
+const wlModalitySelect = document.getElementById("wlModalitySelect");
+const wlMinScoreInput = document.getElementById("wlMinScoreInput");
+const addWatchlistRuleBtn = document.getElementById("addWatchlistRuleBtn");
+const watchlistRulesList = document.getElementById("watchlistRulesList");
+const watchlistMatchesBox = document.getElementById("watchlistMatchesBox");
+const starJobTitleInput = document.getElementById("starJobTitleInput");
+const starCompanyInput = document.getElementById("starCompanyInput");
+const starJobDescInput = document.getElementById("starJobDescInput");
+const runStarAndAts2Btn = document.getElementById("runStarAndAts2Btn");
+const ats2DiagnosisOutput = document.getElementById("ats2DiagnosisOutput");
+const starCoachOutput = document.getElementById("starCoachOutput");
 
 // Job Modal
 const jobModal = document.getElementById("jobModal");
@@ -584,7 +623,7 @@ function normalizeKanbanStage(stage) {
 }
 
 async function initPersistedState() {
-  const [tracker, trackerDates, trackerHistory, careerGoals, atsHistory, resumeVersions, recentSearches, feedbackMap, weights, jobNotes, savedSearches, vault] = await Promise.all([
+  const [tracker, trackerDates, trackerHistory, careerGoals, atsHistory, resumeVersions, recentSearches, masterProfileRaw, watchlistRules, crmSchedules, feedbackMap, weights, jobNotes, savedSearches, vault] = await Promise.all([
     idbGet("tracker", null),
     idbGet("tracker_dates", {}),
     idbGet("tracker_history", {}),
@@ -592,6 +631,9 @@ async function initPersistedState() {
     idbGet("ats_history", []),
     idbGet("resume_versions", []),
     idbGet("recent_searches", []),
+    idbGet("master_profile_v3", null),
+    idbGet("watchlist_rules", []),
+    idbGet("crm_schedules", {}),
     idbGet("feedback", {}),
     idbGet("weights", null),
     idbGet("job_notes", {}),
@@ -616,6 +658,9 @@ async function initPersistedState() {
   state.atsHistory = Array.isArray(atsHistory) ? atsHistory : [];
   state.resumeVersions = Array.isArray(resumeVersions) ? resumeVersions : [];
   state.recentSearches = Array.isArray(recentSearches) ? recentSearches : [];
+  state.masterProfile = normalizeMasterProfile(masterProfileRaw || createDefaultMasterProfile());
+  state.watchlistRules = Array.isArray(watchlistRules) ? watchlistRules : [];
+  state.crmSchedules = crmSchedules && typeof crmSchedules === "object" ? crmSchedules : {};
   state.feedbackMap = feedbackMap || {};
   state.weights = normalizeWeights(weights || DEFAULT_WEIGHTS);
   state.jobNotes = jobNotes || {};
@@ -790,6 +835,10 @@ async function analyzeUpload({ file = null, useSample = false, rawTextOverride =
 
     await runFetchAndMatchPipeline(false, { fastFirstPaint: true });
     renderProfile();
+    state.masterProfile = mergeParsedResumeIntoMaster(state.masterProfile, profile, state.resumeTextSnippet);
+    if (state.masterProfile.lgpd_consent?.storage !== false) {
+      idbSet("master_profile_v3", state.masterProfile);
+    }
     recordAtsVersionSnapshot({
       ats: profile?.ats_audit?.score ?? 0,
       text: state.resumeTextSnippet,
@@ -2565,7 +2614,16 @@ jobsGrid.addEventListener("click", (e) => {
   }
   const applyLink = e.target.closest("[data-apply-id]");
   if (applyLink) {
-    recordClick(applyLink.getAttribute("data-apply-id"));
+    const id = applyLink.getAttribute("data-apply-id");
+    const targetJob = state.jobs.find((j) => j.id === id);
+    if (targetJob && Number(targetJob.authenticity?.riskScore || 0) >= 45) {
+      const ok = window.confirm(`Alerta Trust Intelligence (Risco ${targetJob.authenticity.riskScore}/100): esta vaga apresentou indícios relevantes de risco. Deseja realmente abrir o link externo?`);
+      if (!ok) {
+        e.preventDefault();
+        return;
+      }
+    }
+    recordClick(id);
   }
 });
 
@@ -4809,10 +4867,259 @@ if (careerGoalsList) {
   });
 }
 
+  // VagaPulse 3.0 Hub Tabs, Master Profile, Watchlist 360° & STAR Copilot
+  document.querySelectorAll("[data-v3-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-v3-tab");
+      document.querySelectorAll("[data-v3-tab]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", String(b === btn));
+      });
+      document.querySelectorAll("[data-v3-panel]").forEach((p) => {
+        p.classList.toggle("hidden", p.getAttribute("data-v3-panel") !== target);
+      });
+      if (target === "master") renderMasterProfileTab();
+      if (target === "watchlist") renderWatchlistTab();
+      if (target === "star") runStarAndAts2Panel();
+    });
+  });
+
+  function renderMasterProfileTab() {
+    const mp = state.masterProfile || createDefaultMasterProfile();
+    const comp = evaluateMasterProfileCompleteness(mp);
+    if (masterProfileStats) {
+      masterProfileStats.innerHTML = `
+        <div class="metric-tile"><span>Completude Perfil Mestre</span><strong>${comp.completeness_score}%</strong></div>
+        <div class="metric-tile"><span>Skills do Currículo</span><strong>${comp.provenance_counts.resume}</strong></div>
+        <div class="metric-tile"><span>Skills Declaradas</span><strong>${comp.provenance_counts.user_declared}</strong></div>
+        <div class="metric-tile"><span>Consentimento LGPD</span><strong>${mp.lgpd_consent?.storage ? "Ativo ✓" : "Restrito"}</strong></div>`;
+    }
+    if (mpFullNameInput) mpFullNameInput.value = mp.full_name || "";
+    if (mpHeadlineInput) mpHeadlineInput.value = mp.headline || "";
+    if (mpEmailInput) mpEmailInput.value = mp.email || "";
+    if (mpLinkedinInput) mpLinkedinInput.value = mp.linkedin || "";
+    if (mpExperiencesInput) mpExperiencesInput.value = (mp.experiences || []).join("\n");
+    if (mpConsentStorage) mpConsentStorage.checked = mp.lgpd_consent?.storage !== false;
+    if (mpConsentMatching) mpConsentMatching.checked = mp.lgpd_consent?.matching !== false;
+    if (mpConsentCopilot) mpConsentCopilot.checked = mp.lgpd_consent?.copilot !== false;
+  }
+
+  if (saveMasterProfileBtn) {
+    saveMasterProfileBtn.addEventListener("click", async () => {
+      const updated = normalizeMasterProfile({
+        ...state.masterProfile,
+        full_name: mpFullNameInput?.value || "",
+        headline: mpHeadlineInput?.value || "",
+        email: mpEmailInput?.value || "",
+        linkedin: mpLinkedinInput?.value || "",
+        experiences: (mpExperiencesInput?.value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+        skills: state.skills.length ? state.skills : state.masterProfile.skills,
+        seniority: state.seniority,
+        lgpd_consent: {
+          storage: Boolean(mpConsentStorage?.checked),
+          matching: Boolean(mpConsentMatching?.checked),
+          copilot: Boolean(mpConsentCopilot?.checked),
+          updated_at: new Date().toISOString(),
+        },
+      });
+      state.masterProfile = updated;
+      if (updated.lgpd_consent.storage) {
+        await idbSet("master_profile_v3", updated);
+        showToast("Perfil Mestre Unificado salvo com sucesso!");
+      } else {
+        showToast("Consentimento de armazenamento desativado — alterações mantidas apenas em memória.");
+      }
+      renderMasterProfileTab();
+    });
+  }
+
+  if (exportEncryptedBackupBtn) {
+    exportEncryptedBackupBtn.addEventListener("click", async () => {
+      const pwd = window.prompt("Defina uma senha (mínimo 6 caracteres) para criptografar seu backup AES-256-GCM:");
+      if (!pwd) return;
+      try {
+        const envelope = await encryptBackupWithPassword(
+          {
+            masterProfile: state.masterProfile,
+            tracker: state.tracker,
+            trackerDates: state.trackerDates,
+            trackerHistory: state.trackerHistory,
+            careerGoals: state.careerGoals,
+            watchlistRules: state.watchlistRules,
+            crmSchedules: state.crmSchedules,
+          },
+          pwd
+        );
+        const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `vagapulse_backup_criptografado_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Backup criptografado AES-256-GCM exportado!");
+      } catch (err) {
+        showToast(err.message || "Falha ao criptografar backup.");
+      }
+    });
+  }
+
+  if (eraseLgpdMasterBtn) {
+    eraseLgpdMasterBtn.addEventListener("click", async () => {
+      const approved = window.confirm("Ação de alto impacto (LGPD): confirmar exclusão completa do Perfil Mestre, alertas, metas, notas e histórico local?");
+      if (!approved) return;
+      state.masterProfile = createDefaultMasterProfile();
+      state.careerGoals = [];
+      state.watchlistRules = [];
+      state.crmSchedules = {};
+      state.tracker = {};
+      state.trackerDates = {};
+      state.trackerHistory = {};
+      state.jobNotes = {};
+      state.atsHistory = [];
+      state.resumeVersions = [];
+      await Promise.all([
+        idbSet("master_profile_v3", state.masterProfile),
+        idbSet("career_goals", []),
+        idbSet("watchlist_rules", []),
+        idbSet("crm_schedules", {}),
+        idbSet("tracker", {}),
+        idbSet("tracker_dates", {}),
+        idbSet("tracker_history", {}),
+        idbSet("job_notes", {}),
+        idbSet("ats_history", []),
+        idbSet("resume_versions", []),
+      ]);
+      renderMasterProfileTab();
+      renderCareerGoalsList();
+      updateHeroLiveMetrics();
+      refreshNotificationsBadge();
+      if (state.jobs.length) renderJobs({ resetScroll: false });
+      showToast("Exclusão LGPD concluída com aprovação humana.");
+    });
+  }
+
+  function renderWatchlistTab() {
+    if (watchlistRulesList) {
+      watchlistRulesList.innerHTML = state.watchlistRules.length
+        ? state.watchlistRules
+            .map(
+              (r, idx) => `
+              <div class="career-goal-row">
+                <span><strong>${escapeHtml(r.keyword)}</strong> · ${escapeHtml(r.modality || "Qualquer modalidade")} · Match ≥ ${Number(r.min_score || 0)}%</span>
+                <button type="button" class="btn btn-ghost btn-xs" data-wl-remove="${idx}" aria-label="Remover alerta">✕</button>
+              </div>`
+            )
+            .join("")
+        : `<span class="hint">Nenhuma regra ativa. Crie um alerta acima para monitorar oportunidades 360°.</span>`;
+    }
+    if (watchlistMatchesBox) {
+      const pool = state.jobs.length ? state.jobs : state.homeRawJobs;
+      const alerts = evaluateWatchlistRules(pool, state.watchlistRules);
+      watchlistMatchesBox.innerHTML = alerts.length
+        ? alerts
+            .map(
+              (a) => `
+              <div class="career-goal-row">
+                <span><strong>${escapeHtml(a.keyword)}</strong>: ${a.matches_count} vaga(s) ativa(s) · Ex: ${escapeHtml(a.top_matches[0]?.title || "")} (${escapeHtml(a.top_matches[0]?.company || "")})</span>
+                <span class="prio-badge prio-low">${a.matches_count}</span>
+              </div>`
+            )
+            .join("")
+        : `<span class="hint">Nenhuma correspondência nova nas vagas carregadas para suas regras atuais.</span>`;
+    }
+  }
+
+  if (addWatchlistRuleBtn && wlKeywordInput) {
+    addWatchlistRuleBtn.addEventListener("click", () => {
+      const kw = wlKeywordInput.value.trim();
+      if (!kw) { showToast("Informe uma palavra-chave ou skill para o alerta 360°."); return; }
+      state.watchlistRules.unshift({
+        id: `wl-${Date.now()}`,
+        keyword: kw.slice(0, 80),
+        modality: wlModalitySelect?.value || "",
+        min_score: Math.max(0, Math.min(100, Number(wlMinScoreInput?.value || 0))),
+      });
+      state.watchlistRules = state.watchlistRules.slice(0, 12);
+      wlKeywordInput.value = "";
+      idbSet("watchlist_rules", state.watchlistRules);
+      renderWatchlistTab();
+      refreshNotificationsBadge();
+      showToast(`Alerta 360° criado para "${kw}".`);
+    });
+  }
+  if (watchlistRulesList) {
+    watchlistRulesList.addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-wl-remove]");
+      if (!rm) return;
+      state.watchlistRules.splice(Number(rm.getAttribute("data-wl-remove")), 1);
+      idbSet("watchlist_rules", state.watchlistRules);
+      renderWatchlistTab();
+      refreshNotificationsBadge();
+    });
+  }
+
+  function runStarAndAts2Panel() {
+    const baseText = (state.resumeTextSnippet || state.masterProfile?.resume_text || "").trim();
+    const jobDesc = starJobDescInput?.value?.trim() || "";
+    const ats2 = diagnoseAtsV2(baseText, jobDesc);
+    if (ats2DiagnosisOutput) {
+      ats2DiagnosisOutput.innerHTML = `
+        <div class="pitch-box">
+          <strong>ATS Intelligence 2.0 — Diagnóstico Estrutural, Semântico e de Evidências</strong>
+          <div class="metric-tile-grid u-mt-6">
+            <div class="metric-tile"><span>Score Global 2.0</span><strong>${ats2.overall_score}/100</strong></div>
+            <div class="metric-tile"><span>Estrutura</span><strong>${ats2.structural_score}/100</strong></div>
+            <div class="metric-tile"><span>Semântica</span><strong>${ats2.semantic_score}/100</strong></div>
+            <div class="metric-tile"><span>Evidências Reais</span><strong>${ats2.evidence_score}/100</strong></div>
+          </div>
+          <ul class="adapt-list u-mt-6">${ats2.recommendations.map((r) => `<li><span class="adapt-dot"></span><span>${escapeHtml(r)}</span></li>`).join("")}</ul>
+          <p class="hint u-mt-6"><strong>Limitação declarada:</strong> ${escapeHtml(ats2.limitations)}</p>
+        </div>`;
+    }
+    const coach = buildStarInterviewCoach(
+      { ...state.masterProfile, skills: state.skills.length ? state.skills : state.masterProfile.skills, seniority: state.seniority },
+      { jobTitle: starJobTitleInput?.value || "", company: starCompanyInput?.value || "", jobDescription: jobDesc }
+    );
+    if (starCoachOutput) {
+      starCoachOutput.innerHTML = `
+        <div class="pitch-box">
+          <strong>Copiloto STAR (${escapeHtml(coach.target_role)} · ${escapeHtml(coach.target_company)})</strong>
+          <p class="hint">${escapeHtml(coach.zero_hallucination_notice)}</p>
+          ${coach.star_stories
+            .map(
+              (st) => `
+              <div class="interview-q-card u-mt-6">
+                <span class="interview-cat">${escapeHtml(st.competency)}</span>
+                <strong>${escapeHtml(st.prompt)}</strong>
+                <p><strong>S:</strong> ${escapeHtml(st.star_template.S_situacao)}</p>
+                <p><strong>T:</strong> ${escapeHtml(st.star_template.T_tarefa)}</p>
+                <p><strong>A:</strong> ${escapeHtml(st.star_template.A_acao)}</p>
+                <p><strong>R:</strong> ${escapeHtml(st.star_template.R_resultado)}</p>
+              </div>`
+            )
+            .join("")}
+          <p class="hint u-mt-6"><strong>Defesa de lacunas:</strong> ${escapeHtml(coach.gap_defense_strategy)}</p>
+          ${coach.limitations.length ? `<p class="hint u-mt-6"><strong>Limitações:</strong> ${escapeHtml(coach.limitations.join(" "))}</p>` : ""}
+        </div>`;
+    }
+  }
+  if (runStarAndAts2Btn) runStarAndAts2Btn.addEventListener("click", runStarAndAts2Panel);
+
 function buildRealNotifications() {
   const items = [];
   const now = Date.now();
   const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+
+  // Alertas reais da Watchlist 360°
+  const wlPool = state.jobs.length ? state.jobs : state.homeRawJobs;
+  for (const al of evaluateWatchlistRules(wlPool, state.watchlistRules)) {
+    items.push({
+      title: `Alerta 360°: ${al.keyword} (${al.matches_count} vaga${al.matches_count > 1 ? "s" : ""})`,
+      detail: `Ex: ${al.top_matches[0]?.title || ""} · ${al.top_matches[0]?.company || ""}`,
+      action: () => { openCareerIntelModal(); document.querySelector('[data-v3-tab="watchlist"]')?.click(); },
+    });
+  }
 
   for (const [id, rawStage] of Object.entries(state.tracker || {})) {
     const stage = normalizeKanbanStage(rawStage);

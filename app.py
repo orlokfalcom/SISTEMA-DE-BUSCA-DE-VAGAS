@@ -37,6 +37,9 @@ from services.career_copilot import (
     simulate_named_ats_engines,
 )
 from services.application_engine import ApplicationHistoryStore, prepare_batch_applications
+from services.master_profile import MasterProfileStore, evaluate_master_profile_completeness
+from services.trust_intelligence import audit_job_trust
+from services.v3_intelligence import build_star_interview_coach, diagnose_ats_v2, evaluate_watchlist_rules
 from services.rate_limiter import SlidingWindowRateLimiter
 from services.linkedin_cv.profile_and_cv import CvBuilderService
 from services.linkedin_cv.routes import linkedin_cv_bp
@@ -49,6 +52,7 @@ app.register_blueprint(linkedin_cv_bp)
 app.register_blueprint(employability_bp)
 security_ai = AutonomousSecurityAI(log_dir=os.path.join(os.path.dirname(__file__), "security_logs"))
 app_history_store = ApplicationHistoryStore(log_dir=os.path.join(os.path.dirname(__file__), "security_logs"))
+master_profile_store = MasterProfileStore(db_path=os.path.join(os.path.dirname(__file__), "security_logs", "vagapulse_v3.db"))
 rate_limiter = SlidingWindowRateLimiter()
 _batch_cv_exporter = CvBuilderService()
 _SID_RE = re.compile(r"^[a-f0-9]{16,64}$")
@@ -741,6 +745,98 @@ def improve_resume():
     plan["detected_skills"] = skills
     plan["word_count"] = word_count
     return jsonify({"improvement_plan": plan})
+
+
+# =========================================================================
+# VagaPulse 3.0 — Contratos REST dos 8 Núcleos Integrados (/api/v3/*)
+# =========================================================================
+@app.get("/api/v3/master-profile")
+def api_v3_get_master_profile():
+    sid = _get_or_create_session_id()
+    profile = master_profile_store.get_profile(sid)
+    return jsonify({
+        "profile": profile,
+        "completeness": evaluate_master_profile_completeness(profile),
+    })
+
+
+@app.post("/api/v3/master-profile")
+def api_v3_upsert_master_profile():
+    sid = _get_or_create_session_id()
+    payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Payload JSON inválido."}), 400
+    try:
+        updated = master_profile_store.upsert_profile(sid, payload)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({
+        "profile": updated,
+        "completeness": evaluate_master_profile_completeness(updated),
+    })
+
+
+@app.delete("/api/v3/master-profile")
+def api_v3_erase_master_profile():
+    sid = _get_or_create_session_id()
+    payload = request.get_json(silent=True) or {}
+    approved = bool(payload.get("human_approved")) if isinstance(payload, dict) else False
+    if not approved:
+        return jsonify({
+            "error": "A exclusão total de dados LGPD é uma ação de alto impacto e requer aprovação humana explícita (human_approved=true)."
+        }), 400
+    res = master_profile_store.erase_profile(sid, human_approved=True)
+    return jsonify(res)
+
+
+@app.post("/api/v3/trust/audit-job")
+def api_v3_trust_audit_job():
+    payload = request.get_json(silent=True) or {}
+    result = audit_job_trust(
+        url=str(payload.get("url") or ""),
+        company=str(payload.get("company") or ""),
+        title=str(payload.get("title") or ""),
+        description=str(payload.get("description") or payload.get("text") or ""),
+        posted_at=str(payload.get("posted_at") or ""),
+    )
+    return jsonify({"audit": result})
+
+
+@app.post("/api/v3/ats/diagnose")
+def api_v3_ats_diagnose():
+    payload = request.get_json(silent=True) or {}
+    resume_text = str(payload.get("resume_text") or "")
+    job_desc = str(payload.get("job_description") or "")
+    return jsonify({"diagnosis": diagnose_ats_v2(resume_text, job_desc)})
+
+
+@app.post("/api/v3/copilot/star-coach")
+def api_v3_copilot_star_coach():
+    sid = _get_or_create_session_id()
+    payload = request.get_json(silent=True) or {}
+    stored = master_profile_store.get_profile(sid)
+    if isinstance(payload.get("master_profile"), dict):
+        merged = {**stored, **payload["master_profile"]}
+    else:
+        merged = stored
+    result = build_star_interview_coach(
+        merged,
+        job_title=str(payload.get("job_title") or ""),
+        company=str(payload.get("company") or ""),
+        job_description=str(payload.get("job_description") or ""),
+    )
+    return jsonify({"star_coach": result})
+
+
+@app.post("/api/v3/watchlist/evaluate")
+def api_v3_watchlist_evaluate():
+    sid = _get_or_create_session_id()
+    payload = request.get_json(silent=True) or {}
+    jobs = payload.get("jobs") if isinstance(payload.get("jobs"), list) else []
+    rules = payload.get("rules") if isinstance(payload.get("rules"), list) else (master_profile_store.get_profile(sid).get("watchlist_rules") or [])
+    return jsonify({"alerts": evaluate_watchlist_rules(jobs, rules)})
 
 
 if __name__ == "__main__":

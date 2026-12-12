@@ -30,6 +30,8 @@
     atsHistory: safeStorageJson("vagamatch_ats_history", []),
     resumeVersions: safeStorageJson("vagamatch_resume_versions", []),
     recentSearches: safeStorageJson("vagamatch_recent_searches", []),
+    masterProfile: safeStorageJson("vagamatch_master_profile_v3", {}),
+    watchlistRules: safeStorageJson("vagamatch_watchlist_rules", []),
     onlyWithSalary: false,
     activeJob: null,
     viewMode: "grid",
@@ -280,6 +282,29 @@
   const fraudAuditTextInput = document.getElementById("fraudAuditTextInput");
   const runFraudAuditBtn = document.getElementById("runFraudAuditBtn");
   const fraudAuditOutput = document.getElementById("fraudAuditOutput");
+  const masterProfileStats = document.getElementById("masterProfileStats");
+  const mpFullNameInput = document.getElementById("mpFullNameInput");
+  const mpHeadlineInput = document.getElementById("mpHeadlineInput");
+  const mpEmailInput = document.getElementById("mpEmailInput");
+  const mpLinkedinInput = document.getElementById("mpLinkedinInput");
+  const mpExperiencesInput = document.getElementById("mpExperiencesInput");
+  const mpConsentStorage = document.getElementById("mpConsentStorage");
+  const mpConsentMatching = document.getElementById("mpConsentMatching");
+  const mpConsentCopilot = document.getElementById("mpConsentCopilot");
+  const saveMasterProfileBtn = document.getElementById("saveMasterProfileBtn");
+  const eraseLgpdMasterBtn = document.getElementById("eraseLgpdMasterBtn");
+  const wlKeywordInput = document.getElementById("wlKeywordInput");
+  const wlModalitySelect = document.getElementById("wlModalitySelect");
+  const wlMinScoreInput = document.getElementById("wlMinScoreInput");
+  const addWatchlistRuleBtn = document.getElementById("addWatchlistRuleBtn");
+  const watchlistRulesList = document.getElementById("watchlistRulesList");
+  const watchlistMatchesBox = document.getElementById("watchlistMatchesBox");
+  const starJobTitleInput = document.getElementById("starJobTitleInput");
+  const starCompanyInput = document.getElementById("starCompanyInput");
+  const starJobDescInput = document.getElementById("starJobDescInput");
+  const runStarAndAts2Btn = document.getElementById("runStarAndAts2Btn");
+  const ats2DiagnosisOutput = document.getElementById("ats2DiagnosisOutput");
+  const starCoachOutput = document.getElementById("starCoachOutput");
 
   const AVATAR_PALETTE = [
     ["rgba(59,130,246,0.14)", "#60a5fa"],
@@ -3848,66 +3873,256 @@
   }
 
   if (runFraudAuditBtn && fraudAuditOutput) {
-    runFraudAuditBtn.addEventListener("click", () => {
+    runFraudAuditBtn.addEventListener("click", async () => {
       const cleanUrl = String(fraudAuditUrlInput?.value || "").trim();
       const cleanCompany = String(fraudAuditCompanyInput?.value || "").trim();
       const cleanText = String(fraudAuditTextInput?.value || "").trim();
-      let domain = "Não informado";
-      try { const u = new URL(cleanUrl); if (u.protocol === "http:" || u.protocol === "https:") domain = u.hostname.replace(/^www\./, ""); } catch {}
-      const combined = `${cleanCompany} ${cleanText} ${cleanUrl}`;
-      const rules = [
-        { severity: "CRÍTICA", weight: 45, re: /(taxa\s+de\s+(?:inscri[çc][ãa]o|cadastro|treinamento|exame)|pague\s+via\s+pix|transfer[êe]ncia\s+antecipada|dep[óo]sito\s+pr[ée]vio|pagar\s+para\s+trabalhar|upfront\s+fee|registration\s+fee)/i, desc: "Solicitação indevida de pagamento ou taxa antecipada." },
-        { severity: "CRÍTICA", weight: 38, re: /(envie\s+(?:foto\s+do\s+)?(?:cpf|rg|cnh|cart[ãa]o|senha)|dados\s+banc[áa]rios\s+para\s+entrevista|bank\s+login|credit\s+card\s+number)/i, desc: "Pedido precoce de documentos sensíveis ou dados bancários." },
-        { severity: "ALTA", weight: 28, re: /(ganhe\s+r\$\s*\d{3,4}\s*por\s+dia|renda\s+extra\s+garantida|sem\s+experi[êe]ncia\s+ganhando|trabalhe\s+1\s+hora\s+por\s+dia|guaranteed\s+daily\s+income)/i, desc: "Promessa salarial incompatível ou padrão de engenharia social." },
-        { severity: "ALTA", weight: 22, re: /(chame\s+no\s+whatsapp|fale\s+no\s+telegram|@gmail\.com|@hotmail\.com|@outlook\.com|wa\.me\/|t\.me\/)/i, desc: "Canal de triagem não corporativo (mensageiro pessoal ou e-mail gratuito)." },
-        { severity: "MÉDIA", weight: 18, re: /(bit\.ly\/|tinyurl\.com\/|cutt\.ly\/|shorturl\.at\/|^http:\/\/)/i, desc: "Link encurtado ou protocolo HTTP sem HTTPS." },
-        { severity: "MÉDIA", weight: 15, re: /(vaga\s+expira\s+em\s+\d+\s+min|urgente\s+pague\s+hoje|[úu]ltimas\s+vagas\s+garanta\s+agora)/i, desc: "Sinal de urgência artificial / pressão psicológica." },
-      ];
-      const insufficient = cleanText.length < 35 && !cleanUrl;
-      const signals = [];
-      let riskScore = 0;
-      if (!insufficient) {
-        for (const r of rules) {
-          const m = combined.match(r.re);
-          if (m) { riskScore += r.weight; signals.push({ severity: r.severity, description: r.desc, evidence: m[0] }); }
-        }
-      }
-      riskScore = Math.min(100, riskScore);
-      const confidence = insufficient ? 20 : Math.min(95, 45 + Math.min(35, Math.round(cleanText.length / 12)) + (cleanUrl ? 15 : 0));
-      const tier = insufficient
-        ? { label: "Informação insuficiente", css: "verdict-warn", gaugeCss: "score-mid", summary: "Dados insuficientes para classificação conclusiva. Valide o canal oficial da empresa." }
-        : riskScore >= 70
-        ? { label: "Risco crítico", css: "verdict-danger", gaugeCss: "score-low", summary: "Múltiplos sinais críticos de alerta. Não realize pagamentos nem envie documentos." }
-        : riskScore >= 45
-        ? { label: "Alto risco", css: "verdict-danger", gaugeCss: "score-low", summary: "Inconsistências relevantes encontradas. Confirme na página oficial de carreiras da empresa." }
-        : riskScore >= 20
-        ? { label: "Risco moderado", css: "verdict-warn", gaugeCss: "score-mid", summary: "Pontos de atenção detectados. Valide o recrutador no LinkedIn oficial." }
-        : { label: "Baixo risco", css: "verdict-safe", gaugeCss: "score-high", summary: "Nenhum sinal relevante de fraude ou engenharia social encontrado nos dados analisados." };
-
-      const trustScore = Math.max(0, 100 - riskScore);
-      const sigHtml = signals.length
-        ? signals.map((s) => `<div class="fraud-signal-item"><span class="prio-badge ${s.severity === "CRÍTICA" || s.severity === "ALTA" ? "prio-high" : "prio-mid"}">${escapeHtml(s.severity)}</span><div><strong>${escapeHtml(s.description)}</strong><div class="hint">Trecho detectado: "${escapeHtml(s.evidence)}"</div></div></div>`).join("")
-        : `<div class="fraud-signal-item" style="border-color:rgba(16,214,160,0.3);"><div><strong>Sem sinais críticos identificados</strong><div class="hint">${escapeHtml(tier.summary)}</div></div></div>`;
-
       fraudAuditOutput.classList.remove("hidden");
-      fraudAuditOutput.innerHTML = `
-        <div class="fraud-hero-card">
-          <div>
-            <span class="fraud-verdict-badge ${tier.css}">${escapeHtml(tier.label)}</span>
-            <h4 style="margin-top:6px;color:var(--text-strong);">Resultado da Auditoria Antifraude</h4>
-            <p class="hint">${escapeHtml(tier.summary)}</p>
+      fraudAuditOutput.innerHTML = `<div class="hint">Executando auditoria Trust Intelligence 3.0...</div>`;
+      try {
+        const resp = await fetch("/api/v3/trust/audit-job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: cleanUrl, company: cleanCompany, description: cleanText }),
+        });
+        const data = await resp.json();
+        const a = data.audit;
+        if (!resp.ok || !a) throw new Error(data.error || "Falha na auditoria.");
+        const verdictCls = a.risk_score >= 45 ? "verdict-danger" : a.risk_score >= 20 || a.tier === "Informação insuficiente" ? "verdict-warn" : "verdict-safe";
+        const gaugeCls = a.risk_score >= 45 ? "score-low" : a.risk_score >= 20 ? "score-mid" : "score-high";
+        const sigHtml = (a.signals || []).length
+          ? a.signals.map((s) => `<div class="fraud-signal-item"><span class="prio-badge ${s.severity === "CRÍTICA" || s.severity === "ALTA" ? "prio-high" : "prio-mid"}">${escapeHtml(s.severity)}</span><div><strong>${escapeHtml(s.description)}</strong><div class="hint">Evidência: "${escapeHtml(s.evidence)}"</div></div></div>`).join("")
+          : `<div class="fraud-signal-item"><div><strong>Sem sinais críticos identificados</strong><div class="hint">${escapeHtml(a.limitations)}</div></div></div>`;
+        fraudAuditOutput.innerHTML = `
+          <div class="fraud-hero-card">
+            <div>
+              <span class="fraud-verdict-badge ${verdictCls}">${escapeHtml(a.tier)}</span>
+              <h4 class="u-mt-6">Resultado Trust Intelligence 3.0</h4>
+              <p class="hint">${escapeHtml((a.recommendations || []).join(" "))}</p>
+            </div>
+            ${buildRadialGaugeHtml(a.trust_score, gaugeCls, "CONFIANÇA")}
           </div>
-          ${buildRadialGaugeHtml(trustScore, tier.gaugeCss, "CONFIANÇA")}
-        </div>
-        <div class="fraud-pillars-grid">
-          <div class="fraud-pillar-card"><span>Classificação</span><strong>${escapeHtml(tier.label)}</strong></div>
-          <div class="fraud-pillar-card"><span>Domínio</span><strong>${escapeHtml(domain)}</strong></div>
-          <div class="fraud-pillar-card"><span>Risco</span><strong class="tabular-num">${riskScore}/100</strong></div>
-          <div class="fraud-pillar-card"><span>Confiança</span><strong class="tabular-num">${confidence}%</strong></div>
-        </div>
-        ${sigHtml}`;
+          <div class="fraud-pillars-grid">
+            <div class="fraud-pillar-card"><span>Classificação</span><strong>${escapeHtml(a.tier)}</strong></div>
+            <div class="fraud-pillar-card"><span>Domínio</span><strong>${escapeHtml(a.domain)}</strong></div>
+            <div class="fraud-pillar-card"><span>Risco</span><strong class="tabular-num">${a.risk_score}/100 (${a.confidence}% conf.)</strong></div>
+            <div class="fraud-pillar-card"><span>Ghost Job</span><strong>${escapeHtml(a.ghost_job?.status || "—")}</strong></div>
+          </div>
+          ${sigHtml}`;
+      } catch (err) {
+        fraudAuditOutput.innerHTML = `<div class="status-callout">${escapeHtml(err.message || "Não foi possível concluir a auditoria.")}</div>`;
+      }
     });
   }
+
+  // VagaPulse 3.0 Hub Tabs, Master Profile API (/api/v3/*), Watchlist 360° & STAR Copilot
+  document.querySelectorAll("[data-v3-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-v3-tab");
+      document.querySelectorAll("[data-v3-tab]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", String(b === btn));
+      });
+      document.querySelectorAll("[data-v3-panel]").forEach((p) => {
+        p.classList.toggle("hidden", p.getAttribute("data-v3-panel") !== target);
+      });
+      if (target === "master") loadMasterProfileFromApi();
+      if (target === "watchlist") renderWatchlistTabFlask();
+      if (target === "star") runStarAndAts2Flask();
+    });
+  });
+
+  async function loadMasterProfileFromApi() {
+    try {
+      const r = await fetch("/api/v3/master-profile");
+      if (!r.ok) return;
+      const d = await r.json();
+      const mp = d.profile || {};
+      const comp = d.completeness || { completeness_score: 0, provenance_counts: { resume: 0, user_declared: 0 } };
+      state.masterProfile = mp;
+      if (Array.isArray(mp.watchlist_rules) && mp.watchlist_rules.length) {
+        state.watchlistRules = mp.watchlist_rules;
+        safeStorageSet("vagamatch_watchlist_rules", state.watchlistRules);
+      }
+      if (masterProfileStats) {
+        masterProfileStats.innerHTML = `
+          <div class="metric-tile"><span>Completude Perfil Mestre</span><strong>${comp.completeness_score}%</strong></div>
+          <div class="metric-tile"><span>Skills do Currículo</span><strong>${comp.provenance_counts?.resume ?? 0}</strong></div>
+          <div class="metric-tile"><span>Skills Declaradas</span><strong>${comp.provenance_counts?.user_declared ?? 0}</strong></div>
+          <div class="metric-tile"><span>PII em Repouso</span><strong>Criptografado ✓</strong></div>`;
+      }
+      if (mpFullNameInput) mpFullNameInput.value = mp.full_name || "";
+      if (mpHeadlineInput) mpHeadlineInput.value = mp.headline || "";
+      if (mpEmailInput) mpEmailInput.value = mp.email || state.profile?.email || "";
+      if (mpLinkedinInput) mpLinkedinInput.value = mp.linkedin || state.profile?.linkedin || "";
+      if (mpExperiencesInput) mpExperiencesInput.value = (mp.experiences || []).join("\n");
+      if (mpConsentStorage) mpConsentStorage.checked = mp.lgpd_consent?.storage !== false;
+      if (mpConsentMatching) mpConsentMatching.checked = mp.lgpd_consent?.matching !== false;
+      if (mpConsentCopilot) mpConsentCopilot.checked = mp.lgpd_consent?.copilot !== false;
+    } catch {}
+  }
+
+  if (saveMasterProfileBtn) {
+    saveMasterProfileBtn.addEventListener("click", async () => {
+      const payload = {
+        full_name: mpFullNameInput?.value?.trim() || "",
+        headline: mpHeadlineInput?.value?.trim() || "",
+        email: mpEmailInput?.value?.trim() || "",
+        linkedin: mpLinkedinInput?.value?.trim() || "",
+        experiences: (mpExperiencesInput?.value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+        skills: state.skills,
+        seniority: state.seniority,
+        target_roles: state.profile?.suggested_roles || [],
+        resume_text: state.resumeTextSnippet || "",
+        watchlist_rules: state.watchlistRules,
+        lgpd_consent: {
+          storage: Boolean(mpConsentStorage?.checked),
+          matching: Boolean(mpConsentMatching?.checked),
+          copilot: Boolean(mpConsentCopilot?.checked),
+        },
+      };
+      try {
+        const r = await fetch("/api/v3/master-profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Erro ao salvar Perfil Mestre.");
+        state.masterProfile = d.profile;
+        safeStorageSet("vagamatch_master_profile_v3", d.profile);
+        loadMasterProfileFromApi();
+        showToast("Perfil Mestre salvo e criptografado na sessão!");
+      } catch (err) {
+        showToast(err.message || "Falha ao salvar Perfil Mestre.");
+      }
+    });
+  }
+
+  if (eraseLgpdMasterBtn) {
+    eraseLgpdMasterBtn.addEventListener("click", async () => {
+      const approved = window.confirm("Ação de alto impacto (LGPD): confirmar exclusão completa do Perfil Mestre na sessão e dados locais?");
+      if (!approved) return;
+      try {
+        await fetch("/api/v3/master-profile", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ human_approved: true }),
+        });
+      } catch {}
+      state.masterProfile = {};
+      state.watchlistRules = [];
+      state.careerGoals = [];
+      state.tracker = {};
+      state.trackerDates = {};
+      state.trackerHistory = {};
+      safeStorageSet("vagamatch_master_profile_v3", {});
+      safeStorageSet("vagamatch_watchlist_rules", []);
+      safeStorageSet("vagamatch_career_goals", []);
+      persistTracker();
+      loadMasterProfileFromApi();
+      renderCareerGoalsList();
+      updateHeroLiveMetrics();
+      refreshNotificationsBadge();
+      showToast("Exclusão LGPD executada com aprovação humana.");
+    });
+  }
+
+  async function renderWatchlistTabFlask() {
+    if (watchlistRulesList) {
+      watchlistRulesList.innerHTML = state.watchlistRules.length
+        ? state.watchlistRules.map((r, idx) => `<div class="career-goal-row"><span><strong>${escapeHtml(r.keyword)}</strong> · ${escapeHtml(r.modality || "Qualquer")} · Match ≥ ${Number(r.min_score || 0)}%</span><button type="button" class="btn btn-ghost btn-xs" data-wl-remove="${idx}" aria-label="Remover alerta">✕</button></div>`).join("")
+        : `<span class="hint">Nenhuma regra ativa. Crie um alerta acima para monitorar oportunidades 360°.</span>`;
+    }
+    if (watchlistMatchesBox) {
+      try {
+        const pool = state.jobs.length ? state.jobs : state.homeRawJobs;
+        const r = await fetch("/api/v3/watchlist/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobs: pool, rules: state.watchlistRules }),
+        });
+        const d = await r.json();
+        const alerts = Array.isArray(d.alerts) ? d.alerts : [];
+        watchlistMatchesBox.innerHTML = alerts.length
+          ? alerts.map((a) => `<div class="career-goal-row"><span><strong>${escapeHtml(a.keyword)}</strong>: ${a.matches_count} vaga(s) · Ex: ${escapeHtml(a.top_matches[0]?.title || "")}</span><span class="prio-badge prio-low">${a.matches_count}</span></div>`).join("")
+          : `<span class="hint">Nenhuma correspondência nova nas vagas carregadas.</span>`;
+      } catch {}
+    }
+  }
+
+  if (addWatchlistRuleBtn && wlKeywordInput) {
+    addWatchlistRuleBtn.addEventListener("click", () => {
+      const kw = wlKeywordInput.value.trim();
+      if (!kw) { showToast("Informe uma palavra-chave para o alerta 360°."); return; }
+      state.watchlistRules.unshift({
+        id: `wl-${Date.now()}`,
+        keyword: kw.slice(0, 80),
+        modality: wlModalitySelect?.value || "",
+        min_score: Math.max(0, Math.min(100, Number(wlMinScoreInput?.value || 0))),
+      });
+      state.watchlistRules = state.watchlistRules.slice(0, 12);
+      wlKeywordInput.value = "";
+      safeStorageSet("vagamatch_watchlist_rules", state.watchlistRules);
+      renderWatchlistTabFlask();
+      showToast(`Alerta 360° criado para "${kw}".`);
+    });
+  }
+  if (watchlistRulesList) {
+    watchlistRulesList.addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-wl-remove]");
+      if (!rm) return;
+      state.watchlistRules.splice(Number(rm.getAttribute("data-wl-remove")), 1);
+      safeStorageSet("vagamatch_watchlist_rules", state.watchlistRules);
+      renderWatchlistTabFlask();
+    });
+  }
+
+  async function runStarAndAts2Flask() {
+    const resumeText = (state.resumeTextSnippet || state.masterProfile?.resume_text || "").trim();
+    const jobDesc = starJobDescInput?.value?.trim() || "";
+    try {
+      const [atsR, starR] = await Promise.all([
+        fetch("/api/v3/ats/diagnose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: resumeText, job_description: jobDesc }) }),
+        fetch("/api/v3/copilot/star-coach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            job_title: starJobTitleInput?.value || "",
+            company: starCompanyInput?.value || "",
+            job_description: jobDesc,
+            master_profile: { skills: state.skills, seniority: state.seniority, experiences: state.masterProfile?.experiences || [] },
+          }),
+        }),
+      ]);
+      const atsD = (await atsR.json()).diagnosis;
+      const coach = (await starR.json()).star_coach;
+      if (ats2DiagnosisOutput && atsD) {
+        ats2DiagnosisOutput.innerHTML = `
+          <div class="pitch-box">
+            <strong>ATS Intelligence 2.0 — Diagnóstico Estrutural, Semântico e de Evidências</strong>
+            <div class="metric-tile-grid u-mt-6">
+              <div class="metric-tile"><span>Score Global 2.0</span><strong>${atsD.overall_score}/100</strong></div>
+              <div class="metric-tile"><span>Estrutura</span><strong>${atsD.structural_score}/100</strong></div>
+              <div class="metric-tile"><span>Semântica</span><strong>${atsD.semantic_score}/100</strong></div>
+              <div class="metric-tile"><span>Evidências Reais</span><strong>${atsD.evidence_score}/100</strong></div>
+            </div>
+            <ul class="adapt-list u-mt-6">${(atsD.recommendations || []).map((r) => `<li><span class="adapt-dot"></span><span>${escapeHtml(r)}</span></li>`).join("")}</ul>
+            <p class="hint u-mt-6"><strong>Limitação declarada:</strong> ${escapeHtml(atsD.limitations)}</p>
+          </div>`;
+      }
+      if (starCoachOutput && coach) {
+        starCoachOutput.innerHTML = `
+          <div class="pitch-box">
+            <strong>Copiloto STAR (${escapeHtml(coach.target_role)} · ${escapeHtml(coach.target_company)})</strong>
+            <p class="hint">${escapeHtml(coach.zero_hallucination_notice)}</p>
+            ${(coach.star_stories || []).map((st) => `<div class="interview-q-card u-mt-6"><span class="interview-cat">${escapeHtml(st.competency)}</span><strong>${escapeHtml(st.prompt)}</strong><p><strong>S:</strong> ${escapeHtml(st.star_template.S_situacao)}</p><p><strong>T:</strong> ${escapeHtml(st.star_template.T_tarefa)}</p><p><strong>A:</strong> ${escapeHtml(st.star_template.A_acao)}</p><p><strong>R:</strong> ${escapeHtml(st.star_template.R_resultado)}</p></div>`).join("")}
+            <p class="hint u-mt-6"><strong>Defesa de lacunas:</strong> ${escapeHtml(coach.gap_defense_strategy)}</p>
+          </div>`;
+      }
+    } catch {}
+  }
+  if (runStarAndAts2Btn) runStarAndAts2Btn.addEventListener("click", runStarAndAts2Flask);
   if (exportCareerReportBtn) {
     exportCareerReportBtn.addEventListener("click", () => {
       const now = new Date().toLocaleString("pt-BR");

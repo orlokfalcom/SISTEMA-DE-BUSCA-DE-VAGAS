@@ -1,4 +1,4 @@
-const CACHE_NAME = "vagapulse-elite-v5";
+const CACHE_NAME = "vagapulse-v3-shell-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,8 @@ const SHELL_ASSETS = [
   "./js/ui/modal_a11y.js",
   "./js/ui/dom_utils.js",
   "./js/ui/career_radar.js",
+  "./js/core/master_profile.js",
+  "./js/core/platform_v3.js",
 ];
 
 self.addEventListener("install", (event) => {

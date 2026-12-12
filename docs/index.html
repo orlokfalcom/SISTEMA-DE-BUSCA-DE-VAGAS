@@ -1282,49 +1282,122 @@
     </div>
   </div>
 
-  <!-- Modal Career Intelligence (Radar de Empregabilidade) -->
-  <div class="modal-overlay hidden" id="careerIntelModal" role="dialog" aria-modal="true" aria-label="Career Intelligence — Radar de Empregabilidade">
+  <!-- Hub Unificado VagaPulse 3.0 — Career Intelligence, Perfil Mestre, Alertas 360° & STAR Copilot -->
+  <div class="modal-overlay hidden" id="careerIntelModal" role="dialog" aria-modal="true" aria-label="VagaPulse 3.0 — Hub de Inteligência de Carreira">
     <div class="modal-card modal-editor u-modal-auto-92">
       <div class="modal-header">
         <div>
-          <span class="source-tag">Career Intelligence · Radar Real · Metas · Plano de Desenvolvimento</span>
-          <h3>Radar de Empregabilidade</h3>
+          <span class="source-tag">VagaPulse 3.0 · Perfil Mestre · Alertas 360° · ATS 2.0 · STAR Copilot</span>
+          <h3>Central de Inteligência de Carreira 3.0</h3>
         </div>
         <div class="studio-toolbar-row">
           <button type="button" class="btn btn-secondary btn-small" id="exportCareerReportBtn">Exportar Relatório (.MD)</button>
           <button type="button" class="modal-close" id="closeCareerIntelBtn" aria-label="Fechar">✕</button>
         </div>
       </div>
+      <div class="modal-tabs" role="tablist" aria-label="Módulos VagaPulse 3.0">
+        <button type="button" class="modal-tab-btn active" data-v3-tab="radar" role="tab" aria-selected="true">Radar &amp; Evolução</button>
+        <button type="button" class="modal-tab-btn" data-v3-tab="master" role="tab" aria-selected="false">Perfil Mestre &amp; LGPD</button>
+        <button type="button" class="modal-tab-btn" data-v3-tab="watchlist" role="tab" aria-selected="false">Alertas 360°</button>
+        <button type="button" class="modal-tab-btn" data-v3-tab="star" role="tab" aria-selected="false">Copiloto STAR &amp; ATS 2.0</button>
+      </div>
       <div class="studio-body">
-        <div class="radar-shell">
-          <div class="radar-svg-card">
-            <span class="meta-label">Radar de Competências (Dados Reais)</span>
-            <div id="careerRadarStage"></div>
-            <span class="hint u-text-center">Calculado sobre o currículo analisado, vagas carregadas e pipeline real.</span>
-          </div>
-          <div class="emp-panel">
-            <div class="metric-tile-grid" id="careerIntelMetrics"></div>
-            <div class="pitch-box">
-              <strong>Evolução Temporal do Currículo (ATS Real)</strong>
-              <div class="u-mt-6" id="careerEvolutionStage"></div>
+        <div data-v3-panel="radar" class="emp-panel">
+          <div class="radar-shell">
+            <div class="radar-svg-card">
+              <span class="meta-label">Radar de Competências (Dados Reais)</span>
+              <div id="careerRadarStage"></div>
+              <span class="hint u-text-center">Calculado sobre o currículo analisado, vagas carregadas e pipeline real.</span>
             </div>
-            <div class="pitch-box">
-              <strong>Lacunas prioritárias do mercado (vs. seu perfil)</strong>
-              <div id="careerIntelGaps" class="gap-list u-mt-6"></div>
-            </div>
-            <div class="pitch-box">
-              <strong>Plano de desenvolvimento &amp; Metas profissionais</strong>
-              <div class="studio-toolbar-row u-mt-6">
-                <input type="text" id="careerGoalInput" class="text-input u-flex-1" placeholder="Adicionar meta (ex: Dominar Kubernetes e aplicar para 5 vagas/semana)" />
-                <button type="button" class="btn btn-primary btn-small" id="addCareerGoalBtn">Adicionar meta</button>
+            <div class="emp-panel">
+              <div class="metric-tile-grid" id="careerIntelMetrics"></div>
+              <div class="pitch-box">
+                <strong>Evolução Temporal do Currículo (ATS Real)</strong>
+                <div class="u-mt-6" id="careerEvolutionStage"></div>
               </div>
-              <div id="careerGoalsList" class="emp-panel u-mt-8"></div>
+              <div class="pitch-box">
+                <strong>Lacunas prioritárias do mercado (vs. seu perfil)</strong>
+                <div id="careerIntelGaps" class="gap-list u-mt-6"></div>
+              </div>
+              <div class="pitch-box">
+                <strong>Plano de desenvolvimento &amp; Metas profissionais</strong>
+                <div class="studio-toolbar-row u-mt-6">
+                  <input type="text" id="careerGoalInput" class="text-input u-flex-1" placeholder="Adicionar meta (ex: Dominar Kubernetes e aplicar para 5 vagas/semana)" />
+                  <button type="button" class="btn btn-primary btn-small" id="addCareerGoalBtn">Adicionar meta</button>
+                </div>
+                <div id="careerGoalsList" class="emp-panel u-mt-8"></div>
+              </div>
+            </div>
+          </div>
+          <div class="pitch-box">
+            <strong>Cursos recomendados para fechar suas lacunas</strong>
+            <div id="careerIntelCourses" class="course-list u-mt-8"></div>
+          </div>
+        </div>
+
+        <div data-v3-panel="master" class="emp-panel hidden">
+          <div class="metric-tile-grid" id="masterProfileStats"></div>
+          <div class="pitch-box">
+            <strong>Perfil Mestre Unificado (Única Fonte da Verdade — Zero Alucinação)</strong>
+            <p class="hint">Alimente seus dados reais uma única vez. Todos os módulos (ATS 2.0, CV Studio, Matching e Copiloto STAR) leem deste perfil com rastreabilidade de origem.</p>
+            <div class="studio-form-grid u-mt-8">
+              <input type="text" id="mpFullNameInput" class="text-input" placeholder="Nome completo" aria-label="Nome completo no Perfil Mestre" />
+              <input type="text" id="mpHeadlineInput" class="text-input" placeholder="Título / Cargo principal" aria-label="Título profissional no Perfil Mestre" />
+              <input type="email" id="mpEmailInput" class="text-input" placeholder="E-mail profissional" aria-label="E-mail no Perfil Mestre" />
+              <input type="text" id="mpLinkedinInput" class="text-input" placeholder="URL do LinkedIn" aria-label="LinkedIn no Perfil Mestre" />
+            </div>
+            <textarea id="mpExperiencesInput" class="resume-editor-textarea u-ta-84 u-mt-6" placeholder="Experiências reais principais (1 por linha — nunca inventamos empresas ou métricas)"></textarea>
+            <div class="consent-grid u-mt-6">
+              <label><input type="checkbox" id="mpConsentStorage" checked /> Consentimento LGPD: Armazenamento local</label>
+              <label><input type="checkbox" id="mpConsentMatching" checked /> Uso em matching explicável</label>
+              <label><input type="checkbox" id="mpConsentCopilot" checked /> Uso no Copiloto STAR</label>
+            </div>
+            <div class="studio-toolbar-row u-mt-8">
+              <button type="button" class="btn btn-primary btn-small" id="saveMasterProfileBtn">Salvar Perfil Mestre</button>
+              <button type="button" class="btn btn-secondary btn-small" id="exportEncryptedBackupBtn">Exportar Backup Criptografado (AES-256)</button>
+              <button type="button" class="btn btn-danger-soft btn-small" id="eraseLgpdMasterBtn">Excluir Todos os Dados (LGPD)</button>
             </div>
           </div>
         </div>
-        <div class="pitch-box">
-          <strong>Cursos recomendados para fechar suas lacunas</strong>
-          <div id="careerIntelCourses" class="course-list u-mt-8"></div>
+
+        <div data-v3-panel="watchlist" class="emp-panel hidden">
+          <div class="pitch-box">
+            <strong>Radar de Oportunidades 360° — Regras de Alerta Automático</strong>
+            <p class="hint">Defina regras de monitoramento persistidas. Sempre que novas vagas forem carregadas, alertas reais aparecerão na Central de Notificações.</p>
+            <div class="studio-toolbar-row u-mt-8">
+              <input type="text" id="wlKeywordInput" class="text-input u-flex-1" placeholder="Skill, cargo ou empresa (ex: Python, Nubank, Dados)" aria-label="Palavra-chave do alerta" />
+              <select id="wlModalitySelect" class="select-input" aria-label="Modalidade do alerta" title="Modalidade do alerta">
+                <option value="">Qualquer modalidade</option>
+                <option value="Remoto">Remoto</option>
+                <option value="Híbrido">Híbrido</option>
+                <option value="Presencial">Presencial</option>
+              </select>
+              <input type="number" id="wlMinScoreInput" class="text-input" min="0" max="100" value="70" placeholder="Match %" aria-label="Match mínimo do alerta" />
+              <button type="button" class="btn btn-primary btn-small" id="addWatchlistRuleBtn">Criar Alerta</button>
+            </div>
+            <div id="watchlistRulesList" class="emp-panel u-mt-8"></div>
+          </div>
+          <div class="pitch-box">
+            <strong>Correspondências Ativas nos Alertas 360°</strong>
+            <div id="watchlistMatchesBox" class="emp-panel u-mt-6"></div>
+          </div>
+        </div>
+
+        <div data-v3-panel="star" class="emp-panel hidden">
+          <div class="pitch-box">
+            <strong>Copiloto de Carreira STAR + Diagnóstico ATS Intelligence 2.0</strong>
+            <p class="hint">Gera roteiros de entrevista STAR baseados apenas no seu Perfil Mestre (campos entre colchetes [...] permanecem editáveis) e audita estrutura, semântica e evidências verificáveis.</p>
+            <div class="studio-form-grid u-mt-6">
+              <input type="text" id="starJobTitleInput" class="text-input" placeholder="Cargo da vaga alvo (ex: Engenheiro Backend Pleno)" aria-label="Cargo da vaga alvo para Copiloto STAR" />
+              <input type="text" id="starCompanyInput" class="text-input" placeholder="Empresa alvo (opcional)" aria-label="Empresa alvo para Copiloto STAR" />
+            </div>
+            <textarea id="starJobDescInput" class="textarea-input u-mt-6" rows="3" placeholder="(Opcional) Cole a descrição da vaga para gerar roteiro STAR e diagnóstico ATS 2.0 contextual..."></textarea>
+            <div class="studio-toolbar-row u-mt-8">
+              <button type="button" class="btn btn-primary btn-small" id="runStarAndAts2Btn">Gerar Roteiro STAR &amp; ATS 2.0</button>
+            </div>
+          </div>
+          <div id="ats2DiagnosisOutput" class="emp-panel"></div>
+          <div id="starCoachOutput" class="emp-panel"></div>
         </div>
       </div>
     </div>
