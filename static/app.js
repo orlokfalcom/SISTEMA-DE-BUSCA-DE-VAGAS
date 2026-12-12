@@ -232,6 +232,10 @@
   const profilePanel = document.getElementById("profilePanel");
   const toggleProfileMobileBtn = document.getElementById("toggleProfileMobileBtn");
   const toggleProfileMobileLabel = document.getElementById("toggleProfileMobileLabel");
+  const toggleSidebarDesktopBtn = document.getElementById("toggleSidebarDesktopBtn");
+  const expandSidebarDesktopBtn = document.getElementById("expandSidebarDesktopBtn");
+  const railAtsBadge = document.getElementById("railAtsBadge");
+  const mobileBottomNav = document.getElementById("mobileBottomNav");
 
   const AVATAR_PALETTE = [
     ["rgba(59,130,246,0.14)", "#60a5fa"],
@@ -684,6 +688,12 @@
     if (!execKpiStrip) return;
     const visible = getFilteredJobs();
     const highCount = visible.filter((j) => Number(j.match_score || 0) >= 75).length;
+    const midCount = visible.filter((j) => Number(j.match_score || 0) >= 50 && Number(j.match_score || 0) < 75).length;
+    const lowCount = Math.max(0, visible.length - highCount - midCount);
+    const totalSafe = Math.max(visible.length, 1);
+    const highPct = Math.round((highCount / totalSafe) * 100);
+    const midPct = Math.round((midCount / totalSafe) * 100);
+    const lowPct = Math.max(0, 100 - highPct - midPct);
     const remoteCount = visible.filter((j) => /remot/i.test(j.modality || "")).length;
     const remotePct = visible.length ? Math.round((remoteCount / visible.length) * 100) : 0;
     const salaries = visible.map((j) => Number(j.salary_numeric || 0)).filter((v) => v > 0);
@@ -693,6 +703,7 @@
     const atsVal = state.profile?.ats_audit?.score ?? 0;
     const atsLvl = state.profile?.ats_audit?.level || "—";
     const atsBand = atsVal >= 85 ? "score-high" : atsVal >= 65 ? "score-mid" : "score-low";
+    if (railAtsBadge) railAtsBadge.textContent = `${atsVal}`;
     const tracked = Object.values(state.tracker);
     const applied = tracked.filter((s) => s === "Candidatada" || s === "Entrevista" || s === "Proposta").length;
     const interviews = tracked.filter((s) => s === "Entrevista" || s === "Proposta").length;
@@ -700,10 +711,15 @@
 
     execKpiStrip.innerHTML = `
       <div class="exec-kpi-card">
-        <div class="exec-kpi-meta">
+        <div class="exec-kpi-meta" style="flex:1;">
           <span class="exec-kpi-label">Oportunidades</span>
           <strong class="exec-kpi-value">${visible.length}</strong>
           <span class="exec-kpi-sub">${highCount} alta compatibilidade (≥75%)</span>
+          <div class="exec-dist-bar" title="Distribuição: ${highCount} Alta · ${midCount} Média · ${lowCount} Baixa">
+            <span class="exec-dist-seg seg-high" style="width:${highPct}%"></span>
+            <span class="exec-dist-seg seg-mid" style="width:${midPct}%"></span>
+            <span class="exec-dist-seg seg-low" style="width:${lowPct}%"></span>
+          </div>
         </div>
         <div class="exec-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
       </div>
@@ -745,7 +761,15 @@
     ];
     const allJobsMap = new Map(state.jobs.map((j) => [j.id, j]));
     const now = Date.now();
-    kanbanBoard.innerHTML = stages
+    const stageCounts = stages.map((st) => Object.entries(state.tracker).filter(([id, v]) => v === st.key && allJobsMap.has(id)).length);
+    const funnelHeader = `
+      <div class="kanban-funnel-bar">
+        <span><strong>Pipeline de Candidaturas</strong> · Arraste cartões entre colunas ou use os botões para avançar</span>
+        <span class="tabular-num">${stageCounts[0]} salvas → ${stageCounts[1]} candidatadas → ${stageCounts[2]} entrevistas → ${stageCounts[3]} propostas</span>
+      </div>`;
+    kanbanBoard.innerHTML =
+      funnelHeader +
+      stages
       .map((st) => {
         const colJobs = Object.entries(state.tracker)
           .filter(([, v]) => v === st.key)
@@ -758,14 +782,14 @@
                 const daysAgo = dt ? Math.floor((now - dt) / 86400000) : 0;
                 const followUpDue = st.key === "Candidatada" && daysAgo >= 5;
                 return `
-                  <div class="kanban-card">
+                  <div class="kanban-card" draggable="true" data-drag-job-id="${escapeHtml(j.id)}">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
                       <span class="kanban-card-title">${escapeHtml(j.title)}</span>
                       <span class="score-badge ${scoreClass(j.match_score)}" style="min-width:46px;padding:3px 6px;font-size:0.74rem;">${j.match_score}%</span>
                     </div>
                     <div class="kanban-card-sub">${escapeHtml(j.company)} · ${escapeHtml(j.modality)}</div>
-                    ${state.jobNotes[j.id] ? `<div class="hint" style="font-size:0.71rem;color:var(--accent);">📝 ${escapeHtml(state.jobNotes[j.id].slice(0, 72))}</div>` : ""}
-                    ${followUpDue ? `<span class="tag-warn" style="font-size:0.7rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">⏰ Follow-up (${daysAgo}d)</span>` : ""}
+                    ${state.jobNotes[j.id] ? `<div class="hint" style="font-size:0.71rem;color:var(--accent);">${escapeHtml(state.jobNotes[j.id].slice(0, 72))}</div>` : ""}
+                    ${followUpDue ? `<span class="tag-warn" style="font-size:0.7rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">Follow-up (${daysAgo}d)</span>` : ""}
                     <div class="kanban-card-actions">
                       <button type="button" class="btn btn-secondary btn-xs" data-detail-id="${escapeHtml(j.id)}">Detalhes</button>
                       ${st.next ? `<button type="button" class="btn btn-primary btn-xs" data-kanban-move="${escapeHtml(j.id)}" data-kanban-stage="${st.next}">${st.nextLabel}</button>` : ""}
@@ -775,7 +799,7 @@
               })
               .join("")
           : `<div class="kanban-empty">Nenhuma vaga em "${st.label}".</div>`;
-        return `<div class="kanban-col"><div class="kanban-col-header"><span class="kanban-col-title">${st.label}</span><span class="kanban-col-count">${colJobs.length}</span></div>${cardsHtml}</div>`;
+        return `<div class="kanban-col" data-stage="${st.key}"><div class="kanban-col-header"><span class="kanban-col-title">${st.label}</span><span class="kanban-col-count">${colJobs.length}</span></div>${cardsHtml}</div>`;
       })
       .join("");
   }
@@ -2061,11 +2085,44 @@
   }
   document.querySelectorAll("[data-view-mode]").forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode)));
   if (kanbanBoard) {
+    let draggedJobId = null;
     kanbanBoard.addEventListener("click", (e) => {
       const det = e.target.closest("[data-detail-id]");
       if (det) { openJobModal(det.getAttribute("data-detail-id")); return; }
       const mv = e.target.closest("[data-kanban-move]");
-      if (mv) { setJobStatus(mv.getAttribute("data-kanban-move"), mv.getAttribute("data-kanban-stage")); showToast("📋 Pipeline Kanban atualizado!"); }
+      if (mv) { setJobStatus(mv.getAttribute("data-kanban-move"), mv.getAttribute("data-kanban-stage")); showToast("Pipeline Kanban atualizado."); }
+    });
+    kanbanBoard.addEventListener("dragstart", (e) => {
+      const card = e.target.closest("[data-drag-job-id]");
+      if (!card) return;
+      draggedJobId = card.getAttribute("data-drag-job-id");
+      card.classList.add("is-dragging");
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", draggedJobId); }
+    });
+    kanbanBoard.addEventListener("dragend", (e) => {
+      e.target.closest?.(".kanban-card")?.classList.remove("is-dragging");
+      kanbanBoard.querySelectorAll(".kanban-col.drag-target").forEach((c) => c.classList.remove("drag-target"));
+      draggedJobId = null;
+    });
+    kanbanBoard.addEventListener("dragover", (e) => {
+      const col = e.target.closest(".kanban-col[data-stage]");
+      if (!col || !draggedJobId) return;
+      e.preventDefault();
+      col.classList.add("drag-target");
+    });
+    kanbanBoard.addEventListener("dragleave", (e) => {
+      const col = e.target.closest(".kanban-col[data-stage]");
+      if (col && !col.contains(e.relatedTarget)) col.classList.remove("drag-target");
+    });
+    kanbanBoard.addEventListener("drop", (e) => {
+      const col = e.target.closest(".kanban-col[data-stage]");
+      if (!col) return;
+      e.preventDefault();
+      col.classList.remove("drag-target");
+      const jobId = draggedJobId || e.dataTransfer?.getData("text/plain");
+      const stage = col.getAttribute("data-stage");
+      if (jobId && stage) { setJobStatus(jobId, stage); showToast(`Vaga movida para "${stage}".`); }
+      draggedJobId = null;
     });
   }
 
@@ -2703,6 +2760,49 @@
       const collapsed = profilePanel.classList.toggle("mobile-collapsed");
       toggleProfileMobileBtn.setAttribute("aria-expanded", String(!collapsed));
       if (toggleProfileMobileLabel) toggleProfileMobileLabel.textContent = collapsed ? "Mostrar" : "Ocultar";
+    });
+  }
+  function setDesktopSidebarCollapsed(collapsed) {
+    if (!resultsSection) return;
+    resultsSection.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+    try { localStorage.setItem("vagapulse_sidebar_collapsed", collapsed ? "1" : "0"); } catch {}
+  }
+  try { if (localStorage.getItem("vagapulse_sidebar_collapsed") === "1") setDesktopSidebarCollapsed(true); } catch {}
+  if (toggleSidebarDesktopBtn) toggleSidebarDesktopBtn.addEventListener("click", () => setDesktopSidebarCollapsed(true));
+  if (expandSidebarDesktopBtn) expandSidebarDesktopBtn.addEventListener("click", () => setDesktopSidebarCollapsed(false));
+
+  if (mobileBottomNav) {
+    mobileBottomNav.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mobile-nav]");
+      if (!btn) return;
+      const target = btn.getAttribute("data-mobile-nav");
+      mobileBottomNav.querySelectorAll(".mobile-nav-item").forEach((b) => b.classList.toggle("active", b === btn));
+      if (target === "studio") { openCareerStudio("a4"); return; }
+      if (target === "apply") {
+        if (!state.applySelectedIds.length && state.jobs.length) selectTopJobsForApply(5);
+        openBatchApplyRunner();
+        return;
+      }
+      if (target === "kanban") {
+        if (resultsSection && !resultsSection.classList.contains("hidden")) {
+          setViewMode("kanban");
+          kanbanBoard?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else { showToast("Analise um currículo para acessar o Kanban."); }
+        return;
+      }
+      if (target === "profile") {
+        if (resultsSection && !resultsSection.classList.contains("hidden")) {
+          profilePanel?.classList.remove("mobile-collapsed");
+          profilePanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else { uploadSection?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        return;
+      }
+      if (target === "jobs") {
+        if (resultsSection && !resultsSection.classList.contains("hidden")) {
+          if (state.viewMode === "kanban") setViewMode("grid");
+          jobsGrid?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else { document.getElementById("liveFeedSection")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      }
     });
   }
   let scrollTicking = false;

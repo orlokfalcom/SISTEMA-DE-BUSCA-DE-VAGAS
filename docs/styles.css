@@ -1,45 +1,47 @@
 /* ==========================================================================
-   VagaPulse — Humanized Editorial Design System
-   Crafted with quiet precision: Warm Carbon Dark & Warm Alabaster Daylight
-   Typography: Inter · Newsreader (Editorial Accent) · JetBrains Mono (Data)
+   VagaPulse Premium — SaaS Career Intelligence Design System
+   Inspired by Linear, Stripe & Workday
+   Palette: Deep Navy · Indigo (#4F46E5) · Crisp White · Tech Emerald (#10B981)
+   Typography: Inter (UI & Display) · JetBrains Mono (Tabular Data & Badges)
    ========================================================================== */
 
 :root {
-  /* Warm Carbon Dark (Vercel / Linear / Cursor inspired neutral craft) */
-  --bg: #0b0c0e;
-  --bg-subtle: #101114;
-  --bg-card: #131418;
-  --bg-card-solid: #131418;
-  --bg-elevated: #1a1c21;
-  --bg-elevated-solid: #1a1c21;
-  --bg-input: #0e0f12;
-  --bg-glass: rgba(11, 12, 14, 0.84);
+  /* Midnight Navy SaaS Dark Mode (Linear / Stripe Dark) */
+  --bg: #070d1a;
+  --bg-subtle: #0c1426;
+  --bg-card: #10192e;
+  --bg-card-solid: #10192e;
+  --bg-elevated: #16223d;
+  --bg-elevated-solid: #16223d;
+  --bg-input: #0a1120;
+  --bg-glass: rgba(7, 13, 26, 0.86);
 
-  --border: rgba(255, 255, 255, 0.085);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --border-glow: rgba(255, 255, 255, 0.24);
+  --border: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --border-glow: rgba(99, 102, 241, 0.48);
 
-  --text: #e4e4e7;
-  --text-strong: #fafafa;
-  --text-secondary: #b4b4bd;
-  --text-muted: #7e7e8a;
+  --text: #e2e8f0;
+  --text-strong: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
 
-  /* Tactile High-Contrast Primary & Quiet Semantic Accents */
-  --btn-primary-bg: #f4f4f5;
-  --btn-primary-bg-hover: #ffffff;
-  --btn-primary-ink: #09090b;
+  /* Indigo Primary · Tech Emerald Semantic */
+  --btn-primary-bg: #4f46e5;
+  --btn-primary-bg-hover: #4338ca;
+  --btn-primary-ink: #ffffff;
 
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --primary-soft: rgba(59, 130, 246, 0.12);
-  --accent: #60a5fa;
-  --accent-soft: rgba(96, 165, 250, 0.11);
-  --success: #22c55e;
-  --success-soft: rgba(34, 197, 94, 0.11);
+  --navy: #0f172a;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: rgba(79, 70, 229, 0.16);
+  --accent: #818cf8;
+  --accent-soft: rgba(129, 140, 248, 0.14);
+  --success: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.14);
   --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.12);
+  --warning-soft: rgba(245, 158, 11, 0.14);
   --danger: #f43f5e;
-  --danger-soft: rgba(244, 63, 94, 0.12);
+  --danger-soft: rgba(244, 63, 94, 0.14);
 
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -47,57 +49,58 @@
   --radius-lg: 14px;
   --radius-xl: 18px;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.22);
-  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.42);
+  --shadow-card: 0 1px 2px rgba(2, 6, 23, 0.35), 0 8px 24px rgba(2, 6, 23, 0.28);
+  --shadow-lg: 0 20px 52px rgba(2, 6, 23, 0.62);
 
   --font-sans: "Inter", "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-serif: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Warm Alabaster Daylight (Editorial Paper Feel) */
+/* Crisp White SaaS Daylight (Stripe / Workday Light) */
 [data-theme="light"] {
-  --bg: #faf9f6;
-  --bg-subtle: #f4f2ec;
+  --bg: #f8fafc;
+  --bg-subtle: #f1f5f9;
   --bg-card: #ffffff;
   --bg-card-solid: #ffffff;
-  --bg-elevated: #f5f4f0;
-  --bg-elevated-solid: #f5f4f0;
+  --bg-elevated: #f1f5f9;
+  --bg-elevated-solid: #f1f5f9;
   --bg-input: #ffffff;
-  --bg-glass: rgba(250, 249, 246, 0.88);
+  --bg-glass: rgba(248, 250, 252, 0.88);
 
-  --border: rgba(24, 24, 27, 0.09);
-  --border-strong: rgba(24, 24, 27, 0.16);
-  --border-glow: rgba(24, 24, 27, 0.28);
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --border-glow: rgba(79, 70, 229, 0.36);
 
-  --text: #27272a;
-  --text-strong: #111113;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
 
-  --btn-primary-bg: #18181b;
-  --btn-primary-bg-hover: #27272a;
+  --btn-primary-bg: #4f46e5;
+  --btn-primary-bg-hover: #4338ca;
   --btn-primary-ink: #ffffff;
 
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: rgba(37, 99, 235, 0.08);
-  --accent: #1d4ed8;
-  --accent-soft: rgba(29, 78, 216, 0.08);
-  --success: #15803d;
-  --success-soft: rgba(21, 128, 61, 0.09);
+  --navy: #0f172a;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: rgba(79, 70, 229, 0.09);
+  --accent: #4338ca;
+  --accent-soft: rgba(67, 56, 202, 0.08);
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.1);
   --warning: #b45309;
   --warning-soft: rgba(180, 83, 9, 0.1);
-  --danger: #be123c;
-  --danger-soft: rgba(190, 18, 60, 0.09);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.09);
 
-  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
-  --shadow-card: 0 1px 3px rgba(24, 24, 27, 0.05), 0 4px 14px rgba(24, 24, 27, 0.03);
-  --shadow-lg: 0 20px 50px rgba(24, 24, 27, 0.12);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
 }
 
 *,
@@ -126,17 +129,21 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Quiet, subtle natural top light — zero neon sci-fi blobs */
+/* Subtle SaaS Indigo + Emerald top atmospheric light */
 .ambient-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background: radial-gradient(900px 420px at 50% -10%, rgba(255, 255, 255, 0.032), transparent 72%);
+  background:
+    radial-gradient(860px 420px at 22% -8%, rgba(79, 70, 229, 0.14), transparent 70%),
+    radial-gradient(640px 360px at 82% -6%, rgba(16, 185, 129, 0.09), transparent 72%);
 }
 
 [data-theme="light"] .ambient-bg {
-  background: radial-gradient(900px 420px at 50% -10%, rgba(24, 24, 27, 0.025), transparent 72%);
+  background:
+    radial-gradient(860px 400px at 22% -10%, rgba(79, 70, 229, 0.06), transparent 70%),
+    radial-gradient(640px 340px at 82% -8%, rgba(16, 185, 129, 0.05), transparent 72%);
 }
 
 /* Crisp Inline SVG Icons */
@@ -233,19 +240,21 @@ body {
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.32);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.16s ease;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s ease;
 }
 
 .brand-lockup:hover .brand-mark {
-  opacity: 0.88;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.44);
 }
 
 .brand-tag {
@@ -583,19 +592,26 @@ body {
   color: var(--text-strong);
 }
 
-/* Human editorial serif italic accent — zero neon rainbow gradients */
-.accent-gradient {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 500;
-  color: var(--text-strong);
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  letter-spacing: -0.015em;
-  text-decoration: underline;
-  text-decoration-color: var(--primary);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+/* Stripe / Linear Crisp Typographic Accent */
+.accent-gradient,
+.hero-copy h1 em {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 700;
+  background: linear-gradient(95deg, #6366f1 0%, #10b981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+[data-theme="light"] .accent-gradient,
+[data-theme="light"] .hero-copy h1 em {
+  background: linear-gradient(95deg, #4f46e5 0%, #059669 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .hero-copy .hero-subtitle {
@@ -1056,6 +1072,7 @@ body {
   grid-template-columns: minmax(295px, 340px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+  transition: grid-template-columns 0.22s var(--ease-out);
 }
 
 .profile-panel,
@@ -1810,14 +1827,17 @@ body {
   display: flex;
   flex-direction: column;
   gap: 11px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s var(--ease-out);
+  animation: cardReveal 0.24s var(--ease-out) both;
   content-visibility: auto;
   contain-intrinsic-size: 270px;
 }
 
 .job-card:hover {
-  border-color: var(--border-strong);
+  border-color: var(--border-glow);
   box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
 }
 
 .job-card.is-compared {
@@ -3029,12 +3049,16 @@ mark.match-hl {
   bottom: 20px;
   inset-inline-end: 20px;
   z-index: 200;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
+  background: var(--navy);
+  color: #f8fafc;
+  border: 1px solid rgba(99, 102, 241, 0.35);
   border-radius: var(--radius-sm);
   padding: 10px 15px;
   font-size: 0.82rem;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   box-shadow: var(--shadow-lg);
   animation: modalPop 0.16s var(--ease-out);
 }
@@ -3397,11 +3421,6 @@ mark.match-hl {
 }
 
 /* Clickable Job Titles & Subtle Left Score Indicator Bar */
-.job-card {
-  overflow: hidden;
-  animation: cardReveal 0.24s var(--ease-out) both;
-}
-
 .job-card::before {
   content: "";
   position: absolute;
@@ -3544,13 +3563,7 @@ mark.match-hl {
   transform: translateY(-2px);
 }
 
-/* Enhanced Toast with Status Indicator */
-.toast {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* Enhanced Toast Status Indicator */
 .toast::before {
   content: "";
   width: 7px;
@@ -3678,4 +3691,244 @@ textarea:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 8px;
   margin-top: 8px;
+}
+
+/* ==========================================================================
+   VagaPulse Premium — Collapsible Sidebar, Executive Dist, Antifraud,
+   Kanban Drag & Drop & Mobile Bottom Navigation
+   ========================================================================== */
+.sidebar-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.sidebar-collapse-btn:hover {
+  border-color: var(--primary);
+  color: var(--text-strong);
+  background: var(--primary-soft);
+}
+
+.sidebar-collapsed-rail {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px;
+}
+
+@media (min-width: 1025px) {
+  .results-layout.sidebar-collapsed {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .results-layout.sidebar-collapsed .profile-panel {
+    padding: 10px 6px;
+  }
+  .results-layout.sidebar-collapsed .profile-collapsible-body {
+    display: none;
+  }
+  .results-layout.sidebar-collapsed .sidebar-collapsed-rail {
+    display: flex;
+  }
+}
+
+.rail-ats-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(79, 70, 229, 0.35);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Executive Distribution Bar inside KPI Card */
+.exec-dist-bar {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  margin-top: 6px;
+  gap: 2px;
+}
+.exec-dist-seg { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+.exec-dist-seg.seg-high { background: var(--success); }
+.exec-dist-seg.seg-mid { background: var(--primary); }
+.exec-dist-seg.seg-low { background: var(--warning); }
+
+/* Restructured Antifraud Executive Panel */
+.fraud-hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.fraud-verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.fraud-verdict-badge.verdict-safe {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.fraud-verdict-badge.verdict-warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+.fraud-verdict-badge.verdict-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+}
+.fraud-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.fraud-pillar-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fraud-pillar-card span {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.fraud-pillar-card strong {
+  font-size: 0.88rem;
+  color: var(--text-strong);
+}
+.fraud-signal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.48;
+}
+
+/* Kanban Pro — Stage Accent Headers & Drag & Drop */
+.kanban-funnel-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.kanban-col[data-stage="Salva"] { border-top: 2.5px solid #64748b; }
+.kanban-col[data-stage="Candidatada"] { border-top: 2.5px solid var(--primary); }
+.kanban-col[data-stage="Entrevista"] { border-top: 2.5px solid #0ea5e9; }
+.kanban-col[data-stage="Proposta"] { border-top: 2.5px solid var(--success); }
+.kanban-col.drag-target {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+}
+.kanban-card[draggable="true"] {
+  cursor: grab;
+}
+.kanban-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+  cursor: grabbing;
+}
+
+/* Mobile Bottom Navigation Bar */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  body {
+    padding-bottom: 74px;
+  }
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    z-index: 95;
+    background: var(--bg-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border-strong);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-nav-item {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 2px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color 0.14s ease, background 0.14s ease;
+  }
+  .mobile-nav-item.active,
+  .mobile-nav-item:hover {
+    color: var(--accent);
+    background: var(--primary-soft);
+  }
+  .back-to-top-btn {
+    bottom: 82px;
+  }
+  .toast {
+    bottom: 80px;
+    inset-inline: 12px;
+    justify-content: center;
+  }
 }

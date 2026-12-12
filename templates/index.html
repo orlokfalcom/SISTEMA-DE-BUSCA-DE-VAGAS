@@ -4,10 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070d1a" />
   <title>VagaPulse — Busca de Vagas &amp; Estúdio de Currículo ATS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
 </head>
 
@@ -273,6 +274,12 @@
     <!-- Painel de Resultados -->
     <main class="results-layout hidden" id="resultsSection">
       <aside class="profile-panel" id="profilePanel">
+        <div class="sidebar-collapsed-rail" aria-label="Barra lateral recolhida">
+          <button type="button" class="sidebar-collapse-btn" id="expandSidebarDesktopBtn" title="Expandir barra lateral" aria-label="Expandir barra lateral">
+            <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <span class="rail-ats-badge" id="railAtsBadge" title="Score ATS">—</span>
+        </div>
         <button type="button" class="btn btn-secondary btn-small mobile-profile-toggle" id="toggleProfileMobileBtn" aria-expanded="true">
           <span>Perfil extraído &amp; Diagnóstico ATS</span>
           <span id="toggleProfileMobileLabel">Ocultar</span>
@@ -280,7 +287,12 @@
         <div class="profile-collapsible-body">
         <div class="panel-header">
           <h3>Perfil extraído</h3>
-          <button type="button" class="btn-link" id="newUploadBtn">Trocar currículo</button>
+          <div style="display:inline-flex;align-items:center;gap:8px;">
+            <button type="button" class="btn-link" id="newUploadBtn">Trocar currículo</button>
+            <button type="button" class="sidebar-collapse-btn" id="toggleSidebarDesktopBtn" title="Recolher barra lateral" aria-label="Recolher barra lateral">
+              <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+          </div>
         </div>
 
         <div class="file-meta" id="fileMeta"></div>
@@ -918,6 +930,29 @@
     <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
     <span>Topo</span>
   </button>
+
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação rápida mobile">
+    <button type="button" class="mobile-nav-item active" data-mobile-nav="jobs">
+      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      <span>Vagas</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-nav="kanban">
+      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>
+      <span>Kanban</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-nav="studio">
+      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Estúdio A4</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-nav="apply">
+      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>Candidatar</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-mobile-nav="profile">
+      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Perfil</span>
+    </button>
+  </nav>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
