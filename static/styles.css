@@ -4234,14 +4234,14 @@ textarea:focus-visible {
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: rgba(99, 91, 255, 0.08);
   color: var(--text-secondary);
   font-size: 0.74rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.16s var(--ease);
+  transition: all 0.16s ease;
 }
 .recent-search-chip:hover {
   border-color: var(--accent);
@@ -4267,12 +4267,12 @@ textarea:focus-visible {
   padding: 4px 9px;
   border-radius: 7px;
   border: 1px solid var(--border);
-  background: var(--bg-surface);
+  background: var(--bg-card);
   color: var(--text-secondary);
   font-size: 0.73rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.16s var(--ease);
+  transition: all 0.16s ease;
 }
 .ats-version-chip:hover {
   border-color: var(--accent);
