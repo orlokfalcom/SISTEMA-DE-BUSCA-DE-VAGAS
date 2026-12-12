@@ -8,6 +8,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -37,11 +38,12 @@ class _SharedTTLCache:
             return
         try:
             self._db_path.parent.mkdir(parents=True, exist_ok=True)
-            with sqlite3.connect(self._db_path, timeout=2.0) as conn:
-                conn.execute("PRAGMA journal_mode=WAL;")
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS job_cache (k TEXT PRIMARY KEY, ts REAL NOT NULL, payload TEXT NOT NULL)"
-                )
+            with closing(sqlite3.connect(self._db_path, timeout=2.0)) as conn:
+                with conn:
+                    conn.execute("PRAGMA journal_mode=WAL;")
+                    conn.execute(
+                        "CREATE TABLE IF NOT EXISTS job_cache (k TEXT PRIMARY KEY, ts REAL NOT NULL, payload TEXT NOT NULL)"
+                    )
             self._db_ready = True
         except Exception:
             self._db_ready = False
@@ -54,7 +56,7 @@ class _SharedTTLCache:
         if not self._db_ready:
             return False
         try:
-            with sqlite3.connect(self._db_path, timeout=1.5) as conn:
+            with closing(sqlite3.connect(self._db_path, timeout=1.5)) as conn:
                 row = conn.execute("SELECT ts, payload FROM job_cache WHERE k = ?", (key,)).fetchone()
             if row and (time.time() - float(row[0])) < CACHE_TTL_SECONDS:
                 data = json.loads(row[1])
@@ -72,7 +74,7 @@ class _SharedTTLCache:
         self._ensure_db()
         if self._db_ready:
             try:
-                with sqlite3.connect(self._db_path, timeout=1.5) as conn:
+                with closing(sqlite3.connect(self._db_path, timeout=1.5)) as conn:
                     row = conn.execute("SELECT ts, payload FROM job_cache WHERE k = ?", (key,)).fetchone()
                 if row:
                     val = (float(row[0]), json.loads(row[1]))
@@ -91,11 +93,12 @@ class _SharedTTLCache:
         if not self._db_ready:
             return
         try:
-            with sqlite3.connect(self._db_path, timeout=1.5) as conn:
-                conn.execute(
-                    "INSERT OR REPLACE INTO job_cache (k, ts, payload) VALUES (?, ?, ?)",
-                    (key, float(ts), json.dumps(payload, ensure_ascii=False)),
-                )
+            with closing(sqlite3.connect(self._db_path, timeout=1.5)) as conn:
+                with conn:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO job_cache (k, ts, payload) VALUES (?, ?, ?)",
+                        (key, float(ts), json.dumps(payload, ensure_ascii=False)),
+                    )
         except Exception:
             pass
 
@@ -106,8 +109,9 @@ class _SharedTTLCache:
         if not self._db_ready:
             return
         try:
-            with sqlite3.connect(self._db_path, timeout=1.5) as conn:
-                conn.execute("DELETE FROM job_cache")
+            with closing(sqlite3.connect(self._db_path, timeout=1.5)) as conn:
+                with conn:
+                    conn.execute("DELETE FROM job_cache")
         except Exception:
             pass
 

@@ -215,7 +215,7 @@
           <form class="hero-search-bar" id="heroSearchForm" role="search">
             <div class="hero-search-field">
               <svg class="ui-icon ui-icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="text" id="heroSearchInput" placeholder="Cargo, empresa ou competência (ex: Python, Nubank)..." aria-label="Buscar por cargo, empresa ou competência" />
+              <input type="text" id="heroSearchInput" list="skillSuggestions" placeholder="Cargo, empresa ou competência (ex: Python, Nubank)..." aria-label="Buscar por cargo, empresa ou competência" />
             </div>
             <span class="hero-search-divider" aria-hidden="true"></span>
             <div class="hero-search-field hero-search-loc">
@@ -232,6 +232,7 @@
             <button type="button" class="hero-quick-tag" data-hero-quick="Segurança">Segurança</button>
             <button type="button" class="hero-quick-tag" data-hero-quick="Dados">Dados &amp; IA</button>
           </div>
+          <div class="recent-searches-bar hidden" id="recentSearchesBar" aria-label="Histórico recente de buscas"></div>
 
           <div class="hero-kpis" id="heroLiveMetrics">
             <div class="kpi-item">
@@ -957,6 +958,7 @@
               <button type="button" class="btn btn-secondary btn-small" id="editorPrintPdfBtn" data-i18n="editorPrintPdfBtn">Imprimir PDF</button>
             </div>
           </div>
+          <div class="ats-versions-strip hidden" id="atsVersionsStrip" aria-label="Versões salvas do currículo"></div>
           <textarea id="atsResumeEditor" class="resume-editor-textarea" spellcheck="true"
             data-i18n-placeholder="editorPlaceholder"
             placeholder="O texto do seu currículo aparecerá aqui para edição..."></textarea>
@@ -1273,7 +1275,10 @@
           <span class="source-tag">Career Intelligence · Radar Real · Metas · Plano de Desenvolvimento</span>
           <h3>Radar de Empregabilidade</h3>
         </div>
-        <button type="button" class="modal-close" id="closeCareerIntelBtn" aria-label="Fechar">✕</button>
+        <div class="studio-toolbar-row">
+          <button type="button" class="btn btn-secondary btn-small" id="exportCareerReportBtn">Exportar Relatório (.MD)</button>
+          <button type="button" class="modal-close" id="closeCareerIntelBtn" aria-label="Fechar">✕</button>
+        </div>
       </div>
       <div class="studio-body">
         <div class="radar-shell">
@@ -1284,6 +1289,10 @@
           </div>
           <div class="emp-panel">
             <div class="metric-tile-grid" id="careerIntelMetrics"></div>
+            <div class="pitch-box">
+              <strong>Evolução Temporal do Currículo (ATS Real)</strong>
+              <div id="careerEvolutionStage" style="margin-top:6px;"></div>
+            </div>
             <div class="pitch-box">
               <strong>Lacunas prioritárias do mercado (vs. seu perfil)</strong>
               <div id="careerIntelGaps" class="gap-list" style="margin-top:6px;"></div>

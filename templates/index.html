@@ -186,6 +186,7 @@
             <button type="button" class="hero-quick-tag" data-hero-quick="Segurança">Segurança</button>
             <button type="button" class="hero-quick-tag" data-hero-quick="Dados">Dados &amp; IA</button>
           </div>
+          <div class="recent-searches-bar hidden" id="recentSearchesBar" aria-label="Histórico recente de buscas"></div>
 
           <div class="hero-kpis" id="heroLiveMetrics">
             <div class="kpi-item">
@@ -782,6 +783,7 @@
               <button type="button" class="btn btn-secondary btn-small" id="editorPrintPdfBtn">Imprimir PDF</button>
             </div>
           </div>
+          <div class="ats-versions-strip hidden" id="atsVersionsStrip" aria-label="Versões salvas do currículo"></div>
           <textarea id="atsResumeEditor" class="resume-editor-textarea" spellcheck="true" placeholder="O texto do seu currículo aparecerá aqui..."></textarea>
           <div class="editor-statusbar">
             <span id="editorWordCount">0 palavras</span>
@@ -1036,7 +1038,10 @@
           <span class="source-tag">Career Intelligence · Radar Real · Metas · Plano de Desenvolvimento</span>
           <h3>Radar de Empregabilidade</h3>
         </div>
-        <button type="button" class="modal-close" id="closeCareerIntelBtn" aria-label="Fechar">✕</button>
+        <div class="studio-toolbar-row">
+          <button type="button" class="btn btn-secondary btn-small" id="exportCareerReportBtn">Exportar Relatório (.MD)</button>
+          <button type="button" class="modal-close" id="closeCareerIntelBtn" aria-label="Fechar">✕</button>
+        </div>
       </div>
       <div class="studio-body">
         <div class="radar-shell">
@@ -1047,6 +1052,10 @@
           </div>
           <div class="emp-panel">
             <div class="metric-tile-grid" id="careerIntelMetrics"></div>
+            <div class="pitch-box">
+              <strong>Evolução Temporal do Currículo (ATS Real)</strong>
+              <div id="careerEvolutionStage" style="margin-top:6px;"></div>
+            </div>
             <div class="pitch-box">
               <strong>Lacunas prioritárias do mercado (vs. seu perfil)</strong>
               <div id="careerIntelGaps" class="gap-list" style="margin-top:6px;"></div>

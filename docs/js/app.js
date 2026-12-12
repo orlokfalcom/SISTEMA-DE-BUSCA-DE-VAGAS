@@ -16,6 +16,8 @@ import {
 import { initModalAccessibility } from "./ui/modal_a11y.js";
 import {
   buildCareerRadarSvg,
+  buildCareerReportMarkdown,
+  buildTemporalSparklineSvg,
   classifyAntifraudTier,
   extractDomainFromUrl,
 } from "./ui/career_radar.js";
@@ -252,6 +254,9 @@ const state = {
   trackerDates: {},
   trackerHistory: {},
   careerGoals: [],
+  atsHistory: [],
+  resumeVersions: [],
+  recentSearches: [],
   onlyWithSalary: false,
   feedbackMap: {}, // jobId -> { vote: 1|-1|0, clicked: bool }
   weights: { ...DEFAULT_WEIGHTS },
@@ -487,6 +492,10 @@ const notificationsList = document.getElementById("notificationsList");
 const helpGuideBtn = document.getElementById("helpGuideBtn");
 const helpGuideModal = document.getElementById("helpGuideModal");
 const closeHelpGuideBtn = document.getElementById("closeHelpGuideBtn");
+const recentSearchesBar = document.getElementById("recentSearchesBar");
+const atsVersionsStrip = document.getElementById("atsVersionsStrip");
+const careerEvolutionStage = document.getElementById("careerEvolutionStage");
+const exportCareerReportBtn = document.getElementById("exportCareerReportBtn");
 
 // Job Modal
 const jobModal = document.getElementById("jobModal");
@@ -569,11 +578,14 @@ function normalizeKanbanStage(stage) {
 }
 
 async function initPersistedState() {
-  const [tracker, trackerDates, trackerHistory, careerGoals, feedbackMap, weights, jobNotes, savedSearches, vault] = await Promise.all([
+  const [tracker, trackerDates, trackerHistory, careerGoals, atsHistory, resumeVersions, recentSearches, feedbackMap, weights, jobNotes, savedSearches, vault] = await Promise.all([
     idbGet("tracker", null),
     idbGet("tracker_dates", {}),
     idbGet("tracker_history", {}),
     idbGet("career_goals", []),
+    idbGet("ats_history", []),
+    idbGet("resume_versions", []),
+    idbGet("recent_searches", []),
     idbGet("feedback", {}),
     idbGet("weights", null),
     idbGet("job_notes", {}),
@@ -595,12 +607,16 @@ async function initPersistedState() {
   state.trackerDates = trackerDates || {};
   state.trackerHistory = trackerHistory || {};
   state.careerGoals = Array.isArray(careerGoals) ? careerGoals : [];
+  state.atsHistory = Array.isArray(atsHistory) ? atsHistory : [];
+  state.resumeVersions = Array.isArray(resumeVersions) ? resumeVersions : [];
+  state.recentSearches = Array.isArray(recentSearches) ? recentSearches : [];
   state.feedbackMap = feedbackMap || {};
   state.weights = normalizeWeights(weights || DEFAULT_WEIGHTS);
   state.jobNotes = jobNotes || {};
   state.savedSearches = Array.isArray(savedSearches) ? savedSearches : [];
   state.vault = vault || {};
   renderSavedSearches();
+  renderRecentSearchesBar();
 }
 
 function setJobStatus(jobId, status) {
@@ -768,6 +784,12 @@ async function analyzeUpload({ file = null, useSample = false, rawTextOverride =
 
     await runFetchAndMatchPipeline(false, { fastFirstPaint: true });
     renderProfile();
+    recordAtsVersionSnapshot({
+      ats: profile?.ats_audit?.score ?? 0,
+      text: state.resumeTextSnippet,
+      skillsCount: state.skills.length,
+      label: filename.slice(0, 14),
+    });
 
     uploadSection.classList.add("hidden");
     resultsSection.classList.remove("hidden");
@@ -1350,6 +1372,9 @@ function renderKanban() {
                   <div class="hint" style="font-size:0.68rem;">Atualizado: ${escapeHtml(dateLabel)}${hist.length ? ` · ${hist.length} mov.` : ""}</div>
                   ${state.jobNotes[j.id] ? `<div class="hint" style="font-size:0.71rem;color:var(--accent);">${escapeHtml(state.jobNotes[j.id].slice(0, 72))}</div>` : ""}
                   ${followUpDue ? `<span class="tag-warn" style="font-size:0.68rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">Lembrete follow-up (${daysAgo}d)</span>` : ""}
+                  <select class="kanban-stage-select" data-kanban-stage-sel="${escapeHtml(j.id)}" aria-label="Mover etapa da vaga">
+                    ${stages.map((opt) => `<option value="${opt.key}" ${opt.key === st.key ? "selected" : ""}>${opt.label}</option>`).join("")}
+                  </select>
                   <div class="kanban-card-actions">
                     <button type="button" class="btn btn-secondary btn-xs" data-detail-id="${escapeHtml(j.id)}">Detalhes</button>
                     <a class="btn btn-ghost btn-xs" href="${escapeHtml(safeHttpUrl(j.url))}" target="_blank" rel="noopener noreferrer" title="Abrir vaga">↗</a>
@@ -1883,6 +1908,15 @@ async function openJobModal(jobId) {
         salaryScript: state.vault?.salaryExpect || salBench.negotiation_script,
       });
       const savedNote = state.jobNotes[rawJob.id] || "";
+      const moveHistory = Array.isArray(state.trackerHistory[rawJob.id]) ? state.trackerHistory[rawJob.id] : [];
+      const historyHtml = moveHistory.length
+        ? `<div class="pitch-box" style="margin-top:8px;">
+             <strong>🕒 Histórico de Movimentações no Kanban</strong>
+             <div class="kanban-timeline-list">
+               ${moveHistory.slice(0, 6).map((h) => `<div class="kanban-timeline-row"><span>${escapeHtml(h.from)} → <strong>${escapeHtml(h.to)}</strong></span><span class="hint">${new Date(h.at).toLocaleString("pt-BR")}</span></div>`).join("")}
+             </div>
+           </div>`
+        : "";
       modalCopilotPanel.innerHTML = `
         <div class="crm-notes-box">
           <div class="studio-toolbar-row" style="justify-content:space-between;">
@@ -1891,6 +1925,7 @@ async function openJobModal(jobId) {
           </div>
           <textarea id="modalJobNoteInput" class="textarea-input" rows="2" placeholder="Ex: Entrevista técnica dia 15 às 14h com Ana · Budget R$ 13k · Perguntar sobre stack de dados...">${escapeHtml(savedNote)}</textarea>
         </div>
+        ${historyHtml}
         <h4>⚡ Respostas Prontas para Formulários (Simplify-Style — 1 Clique)</h4>
         ${copilot.qa_bank
           .map(
@@ -2266,6 +2301,7 @@ function openImproveModal() {
     atsResumeEditor.value = state.resumeTextSnippet;
     updateEditorStats(atsResumeEditor.value);
   }
+  renderAtsVersionsStrip();
   refreshImprovePlan(state.resumeTextSnippet, false);
 }
 
@@ -2669,6 +2705,12 @@ if (applyEditedResumeBtn) {
       atsScore.textContent = `${latestAtsPlan.current_score}`;
       atsLevel.textContent = latestAtsPlan.current_level;
       atsBarFill.style.width = `${latestAtsPlan.current_score}%`;
+      recordAtsVersionSnapshot({
+        ats: latestAtsPlan.current_score,
+        text: editedText,
+        skillsCount: state.skills.length,
+        label: `Edição v${state.atsHistory.length + 1}`,
+      });
     }
     improveModal.classList.add("hidden");
     await runMatchInWorker();
@@ -2950,6 +2992,13 @@ if (kanbanBoard) {
     if (mv) {
       setJobStatus(mv.getAttribute("data-kanban-move"), mv.getAttribute("data-kanban-stage"));
       showToast("Pipeline Kanban atualizado.");
+    }
+  });
+  kanbanBoard.addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-kanban-stage-sel]");
+    if (sel) {
+      setJobStatus(sel.getAttribute("data-kanban-stage-sel"), sel.value);
+      showToast(`Vaga movida para "${sel.value}".`);
     }
   });
   kanbanBoard.addEventListener("dragstart", (e) => {
@@ -4262,9 +4311,110 @@ if (toggleEliteNavBtn && eliteWorkspaceShell) {
   });
 }
 
+function recordAtsVersionSnapshot({ ats, text, skillsCount, label }) {
+  const score = Math.max(0, Math.min(100, Math.round(Number(ats) || 0)));
+  const cleanText = String(text || "").trim();
+  const words = cleanText ? cleanText.split(/\s+/).length : 0;
+  const nowLabel = label || `v${state.atsHistory.length + 1}`;
+  const last = state.atsHistory[state.atsHistory.length - 1];
+  if (last && last.ats === score && last.words === words && last.skillsCount === skillsCount) return;
+
+  state.atsHistory.push({ label: nowLabel, ats: score, words, skillsCount: Number(skillsCount || 0), at: Date.now() });
+  state.atsHistory = state.atsHistory.slice(-12);
+  idbSet("ats_history", state.atsHistory);
+
+  if (cleanText.length >= 30) {
+    state.resumeVersions.unshift({
+      id: `ver-${Date.now()}`,
+      label: nowLabel,
+      ats: score,
+      words,
+      text: cleanText.slice(0, 15000),
+      at: Date.now(),
+    });
+    state.resumeVersions = state.resumeVersions.slice(0, 6);
+    idbSet("resume_versions", state.resumeVersions);
+  }
+  renderAtsVersionsStrip();
+}
+
+function renderAtsVersionsStrip() {
+  if (!atsVersionsStrip) return;
+  if (!state.resumeVersions.length) {
+    atsVersionsStrip.classList.add("hidden");
+    atsVersionsStrip.innerHTML = "";
+    return;
+  }
+  atsVersionsStrip.classList.remove("hidden");
+  const baseScore = state.resumeVersions[state.resumeVersions.length - 1]?.ats ?? 0;
+  atsVersionsStrip.innerHTML =
+    `<span class="meta-label">Versões salvas:</span>` +
+    state.resumeVersions
+      .map((v, idx) => {
+        const diff = v.ats - baseScore;
+        const diffStr = idx < state.resumeVersions.length - 1 && diff !== 0 ? ` (${diff > 0 ? "+" : ""}${diff})` : "";
+        return `<button type="button" class="ats-version-chip" data-restore-ver="${idx}" title="Restaurar versão salva em ${new Date(v.at).toLocaleString("pt-BR")}">${escapeHtml(v.label)} · ATS ${v.ats}${diffStr}</button>`;
+      })
+      .join("");
+}
+
+if (atsVersionsStrip) {
+  atsVersionsStrip.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-restore-ver]");
+    if (!btn || !atsResumeEditor) return;
+    const v = state.resumeVersions[Number(btn.getAttribute("data-restore-ver"))];
+    if (!v) return;
+    atsResumeEditor.value = v.text;
+    updateEditorStats(v.text);
+    refreshImprovePlan(v.text, true);
+    showToast(`Versão "${v.label}" (ATS ${v.ats}/100) carregada no editor.`);
+  });
+}
+
+function renderRecentSearchesBar() {
+  if (!recentSearchesBar) return;
+  if (!state.recentSearches.length) {
+    recentSearchesBar.classList.add("hidden");
+    recentSearchesBar.innerHTML = "";
+    return;
+  }
+  recentSearchesBar.classList.remove("hidden");
+  recentSearchesBar.innerHTML =
+    `<span>Recentes:</span>` +
+    state.recentSearches
+      .slice(0, 5)
+      .map((s, idx) => `<button type="button" class="recent-search-chip" data-recent-search-idx="${idx}">${escapeHtml(s.label)}</button>`)
+      .join("") +
+    `<button type="button" class="btn-link" data-clear-recent-searches="1" style="font-size:0.72rem;">Limpar</button>`;
+}
+
+if (recentSearchesBar) {
+  recentSearchesBar.addEventListener("click", (e) => {
+    if (e.target.closest("[data-clear-recent-searches]")) {
+      state.recentSearches = [];
+      idbSet("recent_searches", []);
+      renderRecentSearchesBar();
+      return;
+    }
+    const chip = e.target.closest("[data-recent-search-idx]");
+    if (!chip) return;
+    const item = state.recentSearches[Number(chip.getAttribute("data-recent-search-idx"))];
+    if (!item) return;
+    if (heroSearchInput) heroSearchInput.value = item.q || "";
+    if (heroLocationInput) heroLocationInput.value = item.loc || "";
+    executeHeroSearch(item.q || "", item.loc || "");
+  });
+}
+
 async function executeHeroSearch(qVal, locVal = "") {
   const q = String(qVal || "").trim();
   const loc = String(locVal || "").trim();
+  if (q || loc) {
+    const label = [q, loc].filter(Boolean).join(" · ");
+    state.recentSearches = [{ q, loc, label, at: Date.now() }, ...state.recentSearches.filter((x) => x.label.toLowerCase() !== label.toLowerCase())].slice(0, 5);
+    idbSet("recent_searches", state.recentSearches);
+    renderRecentSearchesBar();
+  }
   if (queryInput) queryInput.value = q;
   if (locationFilter) locationFilter.value = loc;
   if (!state.profile) {
@@ -4413,6 +4563,9 @@ function openCareerIntelModal() {
   if (careerRadarStage) {
     careerRadarStage.innerHTML = buildCareerRadarSvg(axes);
   }
+  if (careerEvolutionStage) {
+    careerEvolutionStage.innerHTML = buildTemporalSparklineSvg(state.atsHistory);
+  }
   if (careerIntelMetrics) {
     careerIntelMetrics.innerHTML = `
       <div class="metric-tile"><span>Score ATS Real</span><strong>${state.profile ? `${atsVal}/100` : "Sem CV"}</strong></div>
@@ -4453,6 +4606,27 @@ function openCareerIntelModal() {
 }
 
 if (careerIntelTopBtn) careerIntelTopBtn.addEventListener("click", openCareerIntelModal);
+if (exportCareerReportBtn) {
+  exportCareerReportBtn.addEventListener("click", () => {
+    const md = buildCareerReportMarkdown({
+      profile: state.profile,
+      skills: state.skills,
+      skillGaps: state.skillGaps,
+      jobs: state.jobs,
+      tracker: state.tracker,
+      goals: state.careerGoals,
+      atsHistory: state.atsHistory,
+    });
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `vagapulse_relatorio_carreira_${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Relatório executivo de carreira (.MD) exportado!");
+  });
+}
 if (closeCareerIntelBtn && careerIntelModal) {
   closeCareerIntelBtn.addEventListener("click", () => careerIntelModal.classList.add("hidden"));
   careerIntelModal.addEventListener("click", (e) => {

@@ -27,6 +27,9 @@
     trackerDates: safeStorageJson("vagamatch_tracker_dates", {}),
     trackerHistory: safeStorageJson("vagamatch_tracker_history", {}),
     careerGoals: safeStorageJson("vagamatch_career_goals", []),
+    atsHistory: safeStorageJson("vagamatch_ats_history", []),
+    resumeVersions: safeStorageJson("vagamatch_resume_versions", []),
+    recentSearches: safeStorageJson("vagamatch_recent_searches", []),
     onlyWithSalary: false,
     activeJob: null,
     viewMode: "grid",
@@ -268,6 +271,10 @@
   const helpGuideBtn = document.getElementById("helpGuideBtn");
   const helpGuideModal = document.getElementById("helpGuideModal");
   const closeHelpGuideBtn = document.getElementById("closeHelpGuideBtn");
+  const recentSearchesBar = document.getElementById("recentSearchesBar");
+  const atsVersionsStrip = document.getElementById("atsVersionsStrip");
+  const careerEvolutionStage = document.getElementById("careerEvolutionStage");
+  const exportCareerReportBtn = document.getElementById("exportCareerReportBtn");
 
   const AVATAR_PALETTE = [
     ["rgba(59,130,246,0.14)", "#60a5fa"],
@@ -434,6 +441,12 @@
       }
 
       renderProfile();
+      recordAtsVersionSnapshot({
+        ats: data.profile?.ats_audit?.score ?? 0,
+        text: state.resumeTextSnippet,
+        skillsCount: state.skills.length,
+        label: (data.profile?.filename || "Currículo").slice(0, 14),
+      });
       renderSkillGaps();
       renderCourses();
       renderExternalLinks();
@@ -855,6 +868,9 @@
                     <div class="hint" style="font-size:0.68rem;">Atualizado: ${escapeHtml(dateLabel)}${hist.length ? ` · ${hist.length} mov.` : ""}</div>
                     ${state.jobNotes[j.id] ? `<div class="hint" style="font-size:0.71rem;color:var(--accent);">${escapeHtml(state.jobNotes[j.id].slice(0, 72))}</div>` : ""}
                     ${followUpDue ? `<span class="tag-warn" style="font-size:0.68rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">Lembrete follow-up (${daysAgo}d)</span>` : ""}
+                    <select class="kanban-stage-select" data-kanban-stage-sel="${escapeHtml(j.id)}" aria-label="Mover etapa da vaga">
+                      ${stages.map((opt) => `<option value="${opt.key}" ${opt.key === st.key ? "selected" : ""}>${opt.label}</option>`).join("")}
+                    </select>
                     <div class="kanban-card-actions">
                       <button type="button" class="btn btn-secondary btn-xs" data-detail-id="${escapeHtml(j.id)}">Detalhes</button>
                       <a class="btn btn-ghost btn-xs" href="${escapeHtml(safeHttpUrl(j.url))}" target="_blank" rel="noopener noreferrer" title="Abrir vaga">↗</a>
@@ -1305,6 +1321,15 @@
 
     if (modalCopilotPanel) {
       const savedNote = state.jobNotes[job.id] || "";
+      const moveHistory = Array.isArray(state.trackerHistory[job.id]) ? state.trackerHistory[job.id] : [];
+      const historyHtml = moveHistory.length
+        ? `<div class="pitch-box" style="margin-top:8px;">
+             <strong>🕒 Histórico de Movimentações no Kanban</strong>
+             <div class="kanban-timeline-list">
+               ${moveHistory.slice(0, 6).map((h) => `<div class="kanban-timeline-row"><span>${escapeHtml(h.from)} → <strong>${escapeHtml(h.to)}</strong></span><span class="hint">${new Date(h.at).toLocaleString("pt-BR")}</span></div>`).join("")}
+             </div>
+           </div>`
+        : "";
       modalCopilotPanel.innerHTML = `
         <div class="crm-notes-box">
           <div class="studio-toolbar-row" style="justify-content:space-between;">
@@ -1313,6 +1338,7 @@
           </div>
           <textarea id="modalJobNoteInput" class="textarea-input" rows="2" placeholder="Ex: Entrevista dia 15 · Contato RH · Faixa salarial discutida...">${escapeHtml(savedNote)}</textarea>
         </div>
+        ${historyHtml}
         <h4>⚡ Respostas Prontas para Formulários (Simplify-Style)</h4>
         <div id="flaskQaBankBox" class="emp-panel"><span class="hint">Carregando respostas personalizadas...</span></div>`;
       document.getElementById("saveJobNoteBtn")?.addEventListener("click", () => {
@@ -1813,6 +1839,7 @@
       atsResumeEditor.value = state.resumeTextSnippet;
       updateEditorStats(atsResumeEditor.value);
     }
+    renderAtsVersionsStrip();
     improveBody.innerHTML = `<span>Analisando seu currículo para montar o checklist de melhorias ATS...</span>`;
     await refreshImprovePlan(state.resumeTextSnippet, false);
   }
@@ -2009,6 +2036,12 @@
         atsScore.textContent = `${latestAtsPlan.current_score}`;
         atsLevel.textContent = latestAtsPlan.current_level;
         atsBarFill.style.width = `${latestAtsPlan.current_score}%`;
+        recordAtsVersionSnapshot({
+          ats: latestAtsPlan.current_score,
+          text: editedText,
+          skillsCount: state.skills.length,
+          label: `Edição v${state.atsHistory.length + 1}`,
+        });
       }
       improveModal.classList.add("hidden");
       triggerResearch(true);
@@ -2170,6 +2203,13 @@
       if (det) { openJobModal(det.getAttribute("data-detail-id")); return; }
       const mv = e.target.closest("[data-kanban-move]");
       if (mv) { setJobStatus(mv.getAttribute("data-kanban-move"), mv.getAttribute("data-kanban-stage")); showToast("Pipeline Kanban atualizado."); }
+    });
+    kanbanBoard.addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-kanban-stage-sel]");
+      if (sel) {
+        setJobStatus(sel.getAttribute("data-kanban-stage-sel"), sel.value);
+        showToast(`Vaga movida para "${sel.value}".`);
+      }
     });
     kanbanBoard.addEventListener("dragstart", (e) => {
       const card = e.target.closest("[data-drag-job-id]");
@@ -3448,9 +3488,101 @@
     });
   }
 
+  function buildTemporalSparklineSvg(history = []) {
+    const pts = (Array.isArray(history) ? history : []).slice(-10);
+    if (!pts.length) return `<div class="hint" style="padding:12px 0;text-align:center;">Analise ou edite seu currículo para registrar o primeiro marco de evolução real.</div>`;
+    const w = 360, h = 112, padX = 24, padY = 16, plotW = w - padX * 2, plotH = h - padY * 2 - 14;
+    const xFor = (i) => (pts.length === 1 ? w / 2 : padX + (i / (pts.length - 1)) * plotW);
+    const yFor = (val) => padY + plotH - (Math.max(0, Math.min(100, Number(val) || 0)) / 100) * plotH;
+    const gridLines = [25, 50, 75, 100].map((v) => `<line x1="${padX}" y1="${yFor(v).toFixed(1)}" x2="${w - padX}" y2="${yFor(v).toFixed(1)}" stroke="rgba(130,160,220,0.14)" stroke-width="1" stroke-dasharray="3 3"/>`).join("");
+    const atsCoords = pts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.ats).toFixed(1)}`).join(" ");
+    const areaPath = pts.length > 1 ? `M ${xFor(0).toFixed(1)},${(padY + plotH).toFixed(1)} L ${pts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.ats).toFixed(1)}`).join(" L ")} L ${xFor(pts.length - 1).toFixed(1)},${(padY + plotH).toFixed(1)} Z` : "";
+    const dots = pts.map((p, i) => `<circle cx="${xFor(i).toFixed(1)}" cy="${yFor(p.ats).toFixed(1)}" r="3.6" fill="#10d6a0" stroke="#050b19" stroke-width="1.5"><title>${escapeHtml(p.label || `v${i + 1}`)}: ATS ${Math.round(p.ats)}/100</title></circle><text x="${xFor(i).toFixed(1)}" y="${(h - 4).toFixed(1)}" text-anchor="middle" fill="var(--text-muted)" font-size="8.5" font-family="Inter, sans-serif">${escapeHtml(p.label || `v${i + 1}`)}</text>`).join("");
+    const delta = Math.round((Number(pts[pts.length - 1].ats) || 0) - (Number(pts[0].ats) || 0));
+    const deltaTag = pts.length > 1 ? `${delta >= 0 ? "+" : ""}${delta} pts desde ${escapeHtml(pts[0].label || "v1")}` : `Marco inicial: ${Math.round(pts[0].ats)}/100`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span class="hint" style="font-size:0.74rem;">${pts.length} registro(s) reais de currículo</span><span class="prio-badge ${delta >= 0 ? "prio-low" : "prio-mid"}">${deltaTag}</span></div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução temporal do Score ATS" style="width:100%;height:auto;display:block;"><defs><linearGradient id="eliteSparkGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10d6a0" stop-opacity="0.34"/><stop offset="100%" stop-color="#10d6a0" stop-opacity="0.02"/></linearGradient></defs>${gridLines}${areaPath ? `<path d="${areaPath}" fill="url(#eliteSparkGrad)"/>` : ""}${pts.length > 1 ? `<polyline points="${atsCoords}" fill="none" stroke="#10d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ""}${dots}</svg>`;
+  }
+
+  function recordAtsVersionSnapshot({ ats, text, skillsCount, label }) {
+    const score = Math.max(0, Math.min(100, Math.round(Number(ats) || 0)));
+    const cleanText = String(text || "").trim();
+    const words = cleanText ? cleanText.split(/\s+/).length : 0;
+    const nowLabel = label || `v${state.atsHistory.length + 1}`;
+    const last = state.atsHistory[state.atsHistory.length - 1];
+    if (last && last.ats === score && last.words === words && last.skillsCount === skillsCount) return;
+    state.atsHistory.push({ label: nowLabel, ats: score, words, skillsCount: Number(skillsCount || 0), at: Date.now() });
+    state.atsHistory = state.atsHistory.slice(-12);
+    safeStorageSet("vagamatch_ats_history", state.atsHistory);
+    if (cleanText.length >= 30) {
+      state.resumeVersions.unshift({ id: `ver-${Date.now()}`, label: nowLabel, ats: score, words, text: cleanText.slice(0, 15000), at: Date.now() });
+      state.resumeVersions = state.resumeVersions.slice(0, 6);
+      safeStorageSet("vagamatch_resume_versions", state.resumeVersions);
+    }
+    renderAtsVersionsStrip();
+  }
+
+  function renderAtsVersionsStrip() {
+    if (!atsVersionsStrip) return;
+    if (!state.resumeVersions.length) { atsVersionsStrip.classList.add("hidden"); atsVersionsStrip.innerHTML = ""; return; }
+    atsVersionsStrip.classList.remove("hidden");
+    const baseScore = state.resumeVersions[state.resumeVersions.length - 1]?.ats ?? 0;
+    atsVersionsStrip.innerHTML =
+      `<span class="meta-label">Versões salvas:</span>` +
+      state.resumeVersions.map((v, idx) => {
+        const diff = v.ats - baseScore;
+        const diffStr = idx < state.resumeVersions.length - 1 && diff !== 0 ? ` (${diff > 0 ? "+" : ""}${diff})` : "";
+        return `<button type="button" class="ats-version-chip" data-restore-ver="${idx}" title="Restaurar versão salva em ${new Date(v.at).toLocaleString("pt-BR")}">${escapeHtml(v.label)} · ATS ${v.ats}${diffStr}</button>`;
+      }).join("");
+  }
+  if (atsVersionsStrip) {
+    atsVersionsStrip.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-restore-ver]");
+      if (!btn || !atsResumeEditor) return;
+      const v = state.resumeVersions[Number(btn.getAttribute("data-restore-ver"))];
+      if (!v) return;
+      atsResumeEditor.value = v.text;
+      updateEditorStats(v.text);
+      refreshImprovePlan(v.text, true);
+      showToast(`Versão "${v.label}" (ATS ${v.ats}/100) carregada no editor.`);
+    });
+  }
+
+  function renderRecentSearchesBar() {
+    if (!recentSearchesBar) return;
+    if (!state.recentSearches.length) { recentSearchesBar.classList.add("hidden"); recentSearchesBar.innerHTML = ""; return; }
+    recentSearchesBar.classList.remove("hidden");
+    recentSearchesBar.innerHTML =
+      `<span>Recentes:</span>` +
+      state.recentSearches.slice(0, 5).map((s, idx) => `<button type="button" class="recent-search-chip" data-recent-search-idx="${idx}">${escapeHtml(s.label)}</button>`).join("") +
+      `<button type="button" class="btn-link" data-clear-recent-searches="1" style="font-size:0.72rem;">Limpar</button>`;
+  }
+  if (recentSearchesBar) {
+    recentSearchesBar.addEventListener("click", (e) => {
+      if (e.target.closest("[data-clear-recent-searches]")) {
+        state.recentSearches = [];
+        safeStorageSet("vagamatch_recent_searches", []);
+        renderRecentSearchesBar();
+        return;
+      }
+      const chip = e.target.closest("[data-recent-search-idx]");
+      if (!chip) return;
+      const item = state.recentSearches[Number(chip.getAttribute("data-recent-search-idx"))];
+      if (!item) return;
+      if (heroSearchInput) heroSearchInput.value = item.q || "";
+      if (heroLocationInput) heroLocationInput.value = item.loc || "";
+      executeHeroSearch(item.q || "", item.loc || "");
+    });
+  }
+
   async function executeHeroSearch(qVal, locVal = "") {
     const q = String(qVal || "").trim();
     const loc = String(locVal || "").trim();
+    if (q || loc) {
+      const label = [q, loc].filter(Boolean).join(" · ");
+      state.recentSearches = [{ q, loc, label, at: Date.now() }, ...state.recentSearches.filter((x) => x.label.toLowerCase() !== label.toLowerCase())].slice(0, 5);
+      safeStorageSet("vagamatch_recent_searches", state.recentSearches);
+      renderRecentSearchesBar();
+    }
     const isRemotoLoc = /^remot[oa]?$/i.test(loc);
     const combinedQuery = isRemotoLoc ? q : [q, loc].filter(Boolean).join(" ");
     if (!state.profile) {
@@ -3594,6 +3726,7 @@
       { label: "Pipeline", value: funnelScore },
     ];
     if (careerRadarStage) careerRadarStage.innerHTML = buildCareerRadarSvg(axes);
+    if (careerEvolutionStage) careerEvolutionStage.innerHTML = buildTemporalSparklineSvg(state.atsHistory);
     if (careerIntelMetrics) {
       careerIntelMetrics.innerHTML = `
         <div class="metric-tile"><span>Score ATS Real</span><strong>${state.profile ? `${atsVal}/100` : "Sem CV"}</strong></div>
@@ -3617,6 +3750,43 @@
   }
 
   if (careerIntelTopBtn) careerIntelTopBtn.addEventListener("click", openCareerIntelModal);
+  if (exportCareerReportBtn) {
+    exportCareerReportBtn.addEventListener("click", () => {
+      const now = new Date().toLocaleString("pt-BR");
+      const atsScoreVal = state.profile?.ats_audit?.score ?? "N/A";
+      const top15 = state.jobs.slice(0, 15);
+      const avgMatch = top15.length ? Math.round(top15.reduce((s, j) => s + Number(j.match_score || 0), 0) / top15.length) : 0;
+      const stageMap = {};
+      for (const st of Object.values(state.tracker || {})) {
+        const k = normalizeKanbanStage(st) || "Sem status";
+        stageMap[k] = (stageMap[k] || 0) + 1;
+      }
+      const md = [
+        `# Relatório de Inteligência de Carreira — VagaPulse Elite Edition`,
+        `Gerado em: ${now}`,
+        ``,
+        `## Resumo Executivo (Dados Reais)`,
+        `- **Currículo**: ${state.profile?.filename || "Nenhum arquivo enviado"}`,
+        `- **Score ATS**: ${atsScoreVal}/100 (${state.profile?.ats_audit?.level || "Não analisado"})`,
+        `- **Competências**: ${state.skills.length} (${state.skills.slice(0, 18).join(", ") || "nenhuma"})`,
+        `- **Oportunidades analisadas**: ${state.jobs.length} · Match médio (Top 15): ${top15.length ? `${avgMatch}%` : "N/A"}`,
+        ``,
+        `## Pipeline Kanban`,
+        ...(Object.keys(stageMap).length ? Object.entries(stageMap).map(([k, v]) => `- **${k}**: ${v} vaga(s)`) : [`- Nenhuma candidatura no Kanban.`]),
+        ``,
+        `## Lacunas Prioritárias`,
+        ...(state.skillGaps.length ? state.skillGaps.slice(0, 10).map((g) => `- **${g.skill}** (${g.demand_pct}% das vagas)`) : [`- Nenhuma lacuna crítica detectada.`]),
+        ``,
+        `## Evolução ATS`,
+        ...(state.atsHistory.length ? state.atsHistory.slice(-10).map((h) => `- ${h.label}: ATS **${Math.round(h.ats)}/100** (${h.skillsCount ?? 0} skills)`) : [`- Sem registros anteriores.`]),
+        ``,
+        `## Metas Profissionais`,
+        ...(state.careerGoals.length ? state.careerGoals.map((g) => `- [${g.done ? "x" : " "}] ${g.text}`) : [`- Nenhuma meta cadastrada.`]),
+      ].join("\n");
+      downloadBlob(new Blob([md], { type: "text/markdown;charset=utf-8;" }), `vagapulse_relatorio_carreira_${new Date().toISOString().slice(0, 10)}.md`);
+      showToast("Relatório executivo de carreira (.MD) exportado!");
+    });
+  }
   if (closeCareerIntelBtn && careerIntelModal) {
     closeCareerIntelBtn.addEventListener("click", () => careerIntelModal.classList.add("hidden"));
     careerIntelModal.addEventListener("click", (e) => { if (e.target === careerIntelModal) careerIntelModal.classList.add("hidden"); });
@@ -3746,5 +3916,7 @@
   loadHomeLiveJobs(false);
   updateHeroLiveMetrics();
   refreshNotificationsBadge();
+  renderRecentSearchesBar();
+  renderAtsVersionsStrip();
   startAutoRefreshLoop();
 })();
