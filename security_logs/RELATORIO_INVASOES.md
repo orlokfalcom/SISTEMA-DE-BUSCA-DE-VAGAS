@@ -1,9 +1,9 @@
 # Relatório Autônomo de Segurança — VagaPulse AI
 
-- **Última atualização (UTC):** `2026-12-12T23:43:33.132878+00:00`
-- **Total de tentativas registradas:** `241`
-- **Bloqueios autônomos (403):** `134`
-- **Severidade:** Crítica `134` | Alta `13` | Média `94` | Baixa `0`
+- **Última atualização (UTC):** `2026-12-13T00:04:14.623440+00:00`
+- **Total de tentativas registradas:** `244`
+- **Bloqueios autônomos (403):** `136`
+- **Severidade:** Crítica `136` | Alta `13` | Média `95` | Baixa `0`
 
 ## Origens Mais Frequentes
 
@@ -12,9 +12,9 @@
 | `203.0.113.42` | 56 |
 | `127.0.0.1` | 51 |
 | `198.51.100.99` | 37 |
-| `198.51.100.10` | 21 |
-| `198.51.100.11` | 21 |
-| `198.51.100.12` | 19 |
+| `198.51.100.10` | 22 |
+| `198.51.100.11` | 22 |
+| `198.51.100.12` | 20 |
 | `198.51.100.13` | 18 |
 | `198.51.100.200` | 18 |
 
@@ -22,6 +22,9 @@
 
 | Timestamp (UTC) | IP | Método / Rota | Risco | Severidade | Categorias | Ação |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `2026-12-13T00:04:14.620007+00:00` | `198.51.100.12` | `POST /api/search` | **38/100** | MÉDIA | AI Prompt Injection / Jailbreak | MONITORADO |
+| `2026-12-13T00:04:14.606126+00:00` | `198.51.100.11` | `POST /api/search` | **100/100** | CRÍTICA | XML External Entity (XXE), Path Traversal / LFI / RFI, SSRF / Cloud Metadata Probing | BLOQUEADO (403) |
+| `2026-12-13T00:04:14.595052+00:00` | `198.51.100.10` | `POST /api/search` | **87/100** | CRÍTICA | Server-Side Template Injection (SSTI), Prototype Pollution | BLOQUEADO (403) |
 | `2026-12-12T23:43:33.131020+00:00` | `127.0.0.1` | `POST /api/search` | **60/100** | ALTA | Anomalia de Taxa (Burst) | MONITORADO |
 | `2026-12-12T23:43:33.123864+00:00` | `127.0.0.1` | `POST /api/search` | **60/100** | ALTA | Anomalia de Taxa (Burst) | MONITORADO |
 | `2026-12-12T23:43:33.106904+00:00` | `127.0.0.1` | `POST /api/search` | **60/100** | ALTA | Anomalia de Taxa (Burst) | MONITORADO |
@@ -69,6 +72,3 @@
 | `2026-12-11T13:54:48.721139+00:00` | `127.0.0.1` | `POST /api/cv/profile` | **40/100** | MÉDIA | Acesso Não Autorizado | NEGADO |
 | `2026-12-11T13:54:48.173732+00:00` | `198.51.100.200` | `POST /api/search` | **90/100** | CRÍTICA | Server-Side Template Injection (SSTI), Credential / API Key Leakage | BLOQUEADO (403) |
 | `2026-12-11T13:54:36.665254+00:00` | `198.51.100.13` | `POST /api/search` | **45/100** | MÉDIA | Credential / API Key Leakage | MONITORADO |
-| `2026-12-11T13:53:55.437889+00:00` | `198.51.100.12` | `POST /api/search` | **38/100** | MÉDIA | AI Prompt Injection / Jailbreak | MONITORADO |
-| `2026-12-11T13:53:55.431168+00:00` | `198.51.100.11` | `POST /api/search` | **100/100** | CRÍTICA | XML External Entity (XXE), Path Traversal / LFI / RFI, SSRF / Cloud Metadata Probing | BLOQUEADO (403) |
-| `2026-12-11T13:53:55.425212+00:00` | `198.51.100.10` | `POST /api/search` | **87/100** | CRÍTICA | Server-Side Template Injection (SSTI), Prototype Pollution | BLOQUEADO (403) |
