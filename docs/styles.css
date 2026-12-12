@@ -1,57 +1,65 @@
 /* ==========================================================================
-   VagaPulse Premium — SaaS Career Intelligence Design System
-   Inspired by Linear, Stripe & Workday
-   Palette: Deep Navy · Indigo (#4F46E5) · Crisp White · Tech Emerald (#10B981)
-   Typography: Inter (UI & Display) · JetBrains Mono (Tabular Data & Badges)
+   VAGAPULSE — ELITE EDITION Design System
+   Plataforma Premium de Inteligência de Carreira e Empregabilidade
+   Palette: Deep Navy (#050B19) · Electric Violet (#635BFF) · Electric Blue (#398BFF)
+            Luminous Cyan (#00CFFF) · Tech Emerald (#10D6A0)
+   Typography: Inter (UI & Display) · JetBrains Mono (Tabular Data)
    ========================================================================== */
 
 :root {
-  /* Midnight Navy SaaS Dark Mode (Linear / Stripe Dark) */
-  --bg: #070d1a;
-  --bg-subtle: #0c1426;
-  --bg-card: #10192e;
-  --bg-card-solid: #10192e;
-  --bg-elevated: #16223d;
-  --bg-elevated-solid: #16223d;
-  --bg-input: #0a1120;
-  --bg-glass: rgba(7, 13, 26, 0.86);
+  /* Elite Edition Dark Mode Tokens */
+  --background: #050b19;
+  --surface: #101b33;
+  --surface-secondary: #162544;
+  --bg: #050b19;
+  --bg-subtle: #091226;
+  --bg-card: #101b33;
+  --bg-card-solid: #101b33;
+  --bg-elevated: #162544;
+  --bg-elevated-solid: #162544;
+  --bg-input: #0a1328;
+  --bg-glass: rgba(5, 11, 25, 0.86);
 
-  --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --border-glow: rgba(99, 102, 241, 0.48);
+  --border: rgba(130, 160, 220, 0.18);
+  --border-strong: rgba(130, 160, 220, 0.30);
+  --border-glow: rgba(99, 91, 255, 0.52);
 
-  --text: #e2e8f0;
-  --text-strong: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #f7f9ff;
+  --text: #dce6f9;
+  --text-strong: #f7f9ff;
+  --text-secondary: #a9b7d0;
+  --text-muted: #7688aa;
 
-  /* Indigo Primary · Tech Emerald Semantic */
-  --btn-primary-bg: #4f46e5;
-  --btn-primary-bg-hover: #4338ca;
+  /* Electric Violet-Indigo + Electric Blue + Tech Emerald */
+  --btn-primary-bg: #635bff;
+  --btn-primary-bg-hover: #5249eb;
   --btn-primary-ink: #ffffff;
 
-  --navy: #0f172a;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: rgba(79, 70, 229, 0.16);
-  --accent: #818cf8;
-  --accent-soft: rgba(129, 140, 248, 0.14);
-  --success: #10b981;
-  --success-soft: rgba(16, 185, 129, 0.14);
-  --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.14);
-  --danger: #f43f5e;
-  --danger-soft: rgba(244, 63, 94, 0.14);
+  --navy: #0a1328;
+  --primary: #635bff;
+  --primary-light: #398bff;
+  --primary-hover: #5249eb;
+  --primary-soft: rgba(99, 91, 255, 0.16);
+  --accent: #00cfff;
+  --accent-soft: rgba(0, 207, 255, 0.12);
+  --success: #10d6a0;
+  --success-soft: rgba(16, 214, 160, 0.14);
+  --warning: #ffb547;
+  --warning-soft: rgba(255, 181, 71, 0.14);
+  --danger: #ff5470;
+  --danger-soft: rgba(255, 84, 112, 0.14);
+  --elite-gradient: linear-gradient(135deg, #635bff 0%, #398bff 60%, #00cfff 100%);
 
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius: 12px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-lg: 15px;
+  --radius-xl: 20px;
 
-  --shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.42);
-  --shadow-card: 0 1px 2px rgba(2, 6, 23, 0.35), 0 8px 24px rgba(2, 6, 23, 0.28);
-  --shadow-lg: 0 20px 52px rgba(2, 6, 23, 0.62);
+  --shadow-sm: 0 1px 2px rgba(2, 6, 20, 0.48);
+  --shadow-card: 0 2px 6px rgba(2, 6, 20, 0.38), 0 12px 30px rgba(2, 6, 20, 0.32);
+  --shadow-lg: 0 22px 60px rgba(2, 6, 20, 0.68);
+  --shadow-glow: 0 0 0 1px rgba(99, 91, 255, 0.25), 0 10px 28px rgba(99, 91, 255, 0.18);
 
   --font-sans: "Inter", "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -61,46 +69,51 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Crisp White SaaS Daylight (Stripe / Workday Light) */
+/* Elite Daylight Mode (Crisp White + Deep Navy + Electric Violet + Tech Emerald) */
 [data-theme="light"] {
-  --bg: #f8fafc;
-  --bg-subtle: #f1f5f9;
+  --background: #f5f7fc;
+  --surface: #ffffff;
+  --surface-secondary: #eef2fa;
+  --bg: #f5f7fc;
+  --bg-subtle: #edf1f9;
   --bg-card: #ffffff;
   --bg-card-solid: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-elevated-solid: #f1f5f9;
+  --bg-elevated: #eef2fa;
+  --bg-elevated-solid: #eef2fa;
   --bg-input: #ffffff;
-  --bg-glass: rgba(248, 250, 252, 0.88);
+  --bg-glass: rgba(245, 247, 252, 0.90);
 
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --border-glow: rgba(79, 70, 229, 0.36);
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --border-glow: rgba(99, 91, 255, 0.38);
 
+  --text-primary: #0b132b;
   --text: #1e293b;
-  --text-strong: #0f172a;
+  --text-strong: #0b132b;
   --text-secondary: #475569;
   --text-muted: #64748b;
 
-  --btn-primary-bg: #4f46e5;
-  --btn-primary-bg-hover: #4338ca;
+  --btn-primary-bg: #635bff;
+  --btn-primary-bg-hover: #4f46e5;
   --btn-primary-ink: #ffffff;
 
-  --navy: #0f172a;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: rgba(79, 70, 229, 0.09);
-  --accent: #4338ca;
-  --accent-soft: rgba(67, 56, 202, 0.08);
+  --navy: #0b132b;
+  --primary: #635bff;
+  --primary-light: #2563eb;
+  --primary-hover: #4f46e5;
+  --primary-soft: rgba(99, 91, 255, 0.10);
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.10);
   --success: #059669;
-  --success-soft: rgba(5, 150, 105, 0.1);
-  --warning: #b45309;
-  --warning-soft: rgba(180, 83, 9, 0.1);
+  --success-soft: rgba(5, 150, 105, 0.10);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.10);
   --danger: #e11d48;
   --danger-soft: rgba(225, 29, 72, 0.09);
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 22px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 22px 54px rgba(15, 23, 42, 0.14);
 }
 
 *,
@@ -129,21 +142,22 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Subtle SaaS Indigo + Emerald top atmospheric light */
+/* Subtle Elite Luminous Atmospheric Glow (Electric Violet + Electric Blue + Cyan) */
 .ambient-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(860px 420px at 22% -8%, rgba(79, 70, 229, 0.14), transparent 70%),
-    radial-gradient(640px 360px at 82% -6%, rgba(16, 185, 129, 0.09), transparent 72%);
+    radial-gradient(920px 460px at 18% -10%, rgba(99, 91, 255, 0.18), transparent 68%),
+    radial-gradient(740px 420px at 84% -8%, rgba(0, 207, 255, 0.11), transparent 70%),
+    radial-gradient(520px 320px at 50% 105%, rgba(16, 214, 160, 0.06), transparent 70%);
 }
 
 [data-theme="light"] .ambient-bg {
   background:
-    radial-gradient(860px 400px at 22% -10%, rgba(79, 70, 229, 0.06), transparent 70%),
-    radial-gradient(640px 340px at 82% -8%, rgba(16, 185, 129, 0.05), transparent 72%);
+    radial-gradient(880px 420px at 18% -10%, rgba(99, 91, 255, 0.08), transparent 68%),
+    radial-gradient(700px 380px at 84% -8%, rgba(57, 139, 255, 0.06), transparent 70%);
 }
 
 /* Crisp Inline SVG Icons */
@@ -242,10 +256,10 @@ body {
 .brand-mark {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  border-radius: 9px;
+  background: var(--elite-gradient);
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.32);
+  box-shadow: 0 2px 14px rgba(99, 91, 255, 0.42);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -254,7 +268,7 @@ body {
 
 .brand-lockup:hover .brand-mark {
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.44);
+  box-shadow: 0 4px 18px rgba(0, 207, 255, 0.38);
 }
 
 .brand-tag {
@@ -592,13 +606,13 @@ body {
   color: var(--text-strong);
 }
 
-/* Stripe / Linear Crisp Typographic Accent */
+/* VagaPulse Elite Electric Violet → Electric Blue → Luminous Cyan Gradient Accent */
 .accent-gradient,
 .hero-copy h1 em {
   font-family: var(--font-sans);
   font-style: normal;
   font-weight: 700;
-  background: linear-gradient(95deg, #6366f1 0%, #10b981 100%);
+  background: linear-gradient(95deg, #635bff 0%, #398bff 52%, #00cfff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -608,7 +622,7 @@ body {
 
 [data-theme="light"] .accent-gradient,
 [data-theme="light"] .hero-copy h1 em {
-  background: linear-gradient(95deg, #4f46e5 0%, #059669 100%);
+  background: linear-gradient(95deg, #635bff 0%, #2563eb 60%, #0284c7 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -3930,5 +3944,312 @@ textarea:focus-visible {
     bottom: 80px;
     inset-inline: 12px;
     justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   VAGAPULSE ELITE EDITION — Hero Search Bar, 10-Item Smart Sidebar,
+   7-Stage Kanban, Career Intelligence Radar & Notification Popover
+   ========================================================================== */
+.hero-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+  margin-top: 6px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.hero-search-bar:focus-within {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-glow);
+}
+.hero-search-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+  min-width: 0;
+}
+.hero-search-field input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+.hero-search-field input::placeholder {
+  color: var(--text-muted);
+}
+.hero-search-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.hero-search-loc {
+  max-width: 165px;
+}
+.hero-quick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.hero-quick-tag {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+.hero-quick-tag:hover {
+  border-color: var(--primary);
+  color: var(--text-strong);
+  background: var(--primary-soft);
+}
+
+/* Elite 10-Section Smart Navigation Sidebar */
+.elite-workspace-shell {
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  min-height: calc(100vh - 58px);
+  transition: grid-template-columns 0.22s var(--ease-out);
+}
+.elite-workspace-shell.elite-nav-collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.elite-nav-sidebar {
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  background: var(--bg-subtle);
+  border-inline-end: 1px solid var(--border);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 40;
+}
+.elite-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.elite-nav-caption {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.elite-nav-item {
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 9px 10px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: start;
+  white-space: nowrap;
+  position: relative;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.elite-nav-item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-strong);
+}
+.elite-nav-item.active {
+  background: var(--primary-soft);
+  border-color: rgba(99, 91, 255, 0.34);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.elite-nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--elite-gradient);
+}
+.elite-nav-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 8px;
+}
+.elite-workspace-shell.elite-nav-collapsed .elite-nav-label,
+.elite-workspace-shell.elite-nav-collapsed .elite-nav-caption {
+  display: none;
+}
+.elite-workspace-shell.elite-nav-collapsed .elite-nav-item {
+  justify-content: center;
+  padding: 10px 6px;
+}
+.elite-workspace-shell.elite-nav-collapsed .elite-nav-head {
+  justify-content: center;
+  padding-inline: 0;
+}
+.elite-main-content {
+  min-width: 0;
+}
+
+/* Notification Bell Badge & Popover */
+.notif-btn-wrap {
+  position: relative;
+}
+.notif-badge-dot {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+.notif-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: 330px;
+  max-width: 92vw;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notif-item {
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+.notif-item strong {
+  color: var(--text-strong);
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* 7-Stage Kanban Horizontal Scrollable Board */
+.kanban-board.kanban-7-cols {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(235px, 1fr));
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.kanban-col[data-stage="Em análise"] { border-top: 2.5px solid #398bff; }
+.kanban-col[data-stage="Teste técnico"] { border-top: 2.5px solid #ffb547; }
+.kanban-col[data-stage="Aprovado"] { border-top: 2.5px solid #10d6a0; }
+.kanban-col[data-stage="Reprovado"] { border-top: 2.5px solid #ff5470; }
+
+/* Career Intelligence Radar SVG & Goals */
+.radar-shell {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.radar-svg-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.radar-svg-card svg {
+  width: 100%;
+  max-width: 270px;
+  height: auto;
+}
+.career-goal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 1120px) {
+  .elite-workspace-shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .elite-workspace-shell .elite-nav-label,
+  .elite-workspace-shell .elite-nav-caption {
+    display: none;
+  }
+  .elite-workspace-shell .elite-nav-item {
+    justify-content: center;
+    padding: 10px 6px;
+  }
+}
+
+@media (max-width: 760px) {
+  .elite-workspace-shell {
+    grid-template-columns: 1fr;
+  }
+  .elite-nav-sidebar {
+    display: none;
+  }
+  .hero-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px;
+  }
+  .hero-search-divider {
+    display: none;
+  }
+  .hero-search-loc {
+    max-width: none;
+  }
+  .radar-shell {
+    grid-template-columns: 1fr;
   }
 }

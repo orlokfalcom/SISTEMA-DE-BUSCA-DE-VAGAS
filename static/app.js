@@ -25,6 +25,9 @@
     externalLinks: [],
     tracker: safeStorageJson("vagamatch_tracker", {}),
     trackerDates: safeStorageJson("vagamatch_tracker_dates", {}),
+    trackerHistory: safeStorageJson("vagamatch_tracker_history", {}),
+    careerGoals: safeStorageJson("vagamatch_career_goals", []),
+    onlyWithSalary: false,
     activeJob: null,
     viewMode: "grid",
     compareIds: [],
@@ -237,6 +240,35 @@
   const railAtsBadge = document.getElementById("railAtsBadge");
   const mobileBottomNav = document.getElementById("mobileBottomNav");
 
+  // VagaPulse Elite Edition Elements
+  const eliteWorkspaceShell = document.getElementById("eliteWorkspaceShell");
+  const eliteNavSidebar = document.getElementById("eliteNavSidebar");
+  const toggleEliteNavBtn = document.getElementById("toggleEliteNavBtn");
+  const heroSearchForm = document.getElementById("heroSearchForm");
+  const heroSearchInput = document.getElementById("heroSearchInput");
+  const heroLocationInput = document.getElementById("heroLocationInput");
+  const heroKpiAts = document.getElementById("heroKpiAts");
+  const heroKpiJobs = document.getElementById("heroKpiJobs");
+  const heroKpiApplied = document.getElementById("heroKpiApplied");
+  const careerIntelTopBtn = document.getElementById("careerIntelTopBtn");
+  const careerIntelModal = document.getElementById("careerIntelModal");
+  const closeCareerIntelBtn = document.getElementById("closeCareerIntelBtn");
+  const careerRadarStage = document.getElementById("careerRadarStage");
+  const careerIntelMetrics = document.getElementById("careerIntelMetrics");
+  const careerIntelGaps = document.getElementById("careerIntelGaps");
+  const careerGoalsList = document.getElementById("careerGoalsList");
+  const careerGoalInput = document.getElementById("careerGoalInput");
+  const addCareerGoalBtn = document.getElementById("addCareerGoalBtn");
+  const careerIntelCourses = document.getElementById("careerIntelCourses");
+  const notificationsBtn = document.getElementById("notificationsBtn");
+  const notifBadgeDot = document.getElementById("notifBadgeDot");
+  const notificationsPopover = document.getElementById("notificationsPopover");
+  const closeNotifBtn = document.getElementById("closeNotifBtn");
+  const notificationsList = document.getElementById("notificationsList");
+  const helpGuideBtn = document.getElementById("helpGuideBtn");
+  const helpGuideModal = document.getElementById("helpGuideModal");
+  const closeHelpGuideBtn = document.getElementById("closeHelpGuideBtn");
+
   const AVATAR_PALETTE = [
     ["rgba(59,130,246,0.14)", "#60a5fa"],
     ["rgba(34,197,94,0.14)", "#4ade80"],
@@ -297,21 +329,39 @@
     }, 2800);
   }
 
+  function normalizeKanbanStage(stage) {
+    if (stage === "Proposta") return "Aprovado";
+    return stage || "";
+  }
+  for (const [k, v] of Object.entries(state.tracker)) {
+    state.tracker[k] = normalizeKanbanStage(v);
+  }
+
   function persistTracker() {
     safeStorageSet("vagamatch_tracker", state.tracker);
     safeStorageSet("vagamatch_tracker_dates", state.trackerDates);
+    safeStorageSet("vagamatch_tracker_history", state.trackerHistory);
   }
 
   function setJobStatus(jobId, status) {
-    if (!status) {
+    const normalized = normalizeKanbanStage(status);
+    const prev = normalizeKanbanStage(state.tracker[jobId] || "");
+    if (!normalized) {
       delete state.tracker[jobId];
       delete state.trackerDates[jobId];
     } else {
-      state.tracker[jobId] = status;
+      state.tracker[jobId] = normalized;
       state.trackerDates[jobId] = Date.now();
+      if (prev !== normalized) {
+        const list = Array.isArray(state.trackerHistory[jobId]) ? state.trackerHistory[jobId] : [];
+        list.unshift({ from: prev || "Novo", to: normalized, at: Date.now() });
+        state.trackerHistory[jobId] = list.slice(0, 12);
+      }
     }
     persistTracker();
     renderJobs();
+    updateHeroLiveMetrics();
+    refreshNotificationsBadge();
   }
 
   function escapeHtml(str) {
@@ -513,6 +563,8 @@
       const ts = data.updated_at || new Date().toLocaleTimeString("pt-BR");
       if (homeLiveStatus) homeLiveStatus.textContent = `🟢 ${data.total_jobs || state.homeRawJobs.length} vagas · Atualizado às ${ts}`;
       renderHomeFilteredCards();
+      updateHeroLiveMetrics();
+      refreshNotificationsBadge();
       if (forceRefresh) showToast("🟢 Vagas recentes atualizadas!");
     } catch {
       if (homeLiveStatus) homeLiveStatus.textContent = "⚠️ Indisponível no momento";
@@ -651,7 +703,14 @@
     let list = state.jobs;
     const tFilter = trackerFilter.value;
     if (tFilter === "any_tracked") list = list.filter((j) => Boolean(state.tracker[j.id]));
-    else if (tFilter) list = list.filter((j) => state.tracker[j.id] === tFilter);
+    else if (tFilter) list = list.filter((j) => normalizeKanbanStage(state.tracker[j.id]) === normalizeKanbanStage(tFilter));
+
+    if (state.onlyWithSalary) {
+      list = list.filter((j) => {
+        const s = String(j.salary || "").trim();
+        return (Number(j.salary_numeric || 0) > 0) || (s.length > 0 && !/^a combinar$/i.test(s) && !/^n[aã]o informado$/i.test(s));
+      });
+    }
 
     const exclRaw = excludeQueryInput ? excludeQueryInput.value.trim() : "";
     if (exclRaw) {
@@ -704,9 +763,9 @@
     const atsLvl = state.profile?.ats_audit?.level || "—";
     const atsBand = atsVal >= 85 ? "score-high" : atsVal >= 65 ? "score-mid" : "score-low";
     if (railAtsBadge) railAtsBadge.textContent = `${atsVal}`;
-    const tracked = Object.values(state.tracker);
-    const applied = tracked.filter((s) => s === "Candidatada" || s === "Entrevista" || s === "Proposta").length;
-    const interviews = tracked.filter((s) => s === "Entrevista" || s === "Proposta").length;
+    const tracked = Object.values(state.tracker).map(normalizeKanbanStage);
+    const applied = tracked.filter((s) => s && s !== "Salva").length;
+    const interviews = tracked.filter((s) => s === "Entrevista" || s === "Teste técnico" || s === "Aprovado").length;
     const conv = applied ? Math.round((interviews / applied) * 100) : 0;
 
     execKpiStrip.innerHTML = `
@@ -754,25 +813,28 @@
   function renderKanban() {
     if (!kanbanBoard) return;
     const stages = [
-      { key: "Salva", label: "Salva", next: "Candidatada", nextLabel: "Candidatar →" },
-      { key: "Candidatada", label: "Candidatada", next: "Entrevista", nextLabel: "Entrevista →" },
-      { key: "Entrevista", label: "Entrevista", next: "Proposta", nextLabel: "Proposta →" },
-      { key: "Proposta", label: "Proposta", next: null, nextLabel: null },
+      { key: "Salva", label: "Salvas", next: "Candidatada", nextLabel: "Candidatar →" },
+      { key: "Candidatada", label: "Enviadas", next: "Em análise", nextLabel: "Análise →" },
+      { key: "Em análise", label: "Em análise", next: "Entrevista", nextLabel: "Entrevista →" },
+      { key: "Entrevista", label: "Entrevistas", next: "Teste técnico", nextLabel: "Teste →" },
+      { key: "Teste técnico", label: "Teste técnico", next: "Aprovado", nextLabel: "Aprovar →" },
+      { key: "Aprovado", label: "Aprovado", next: null, nextLabel: null },
+      { key: "Reprovado", label: "Reprovado", next: null, nextLabel: null },
     ];
     const allJobsMap = new Map(state.jobs.map((j) => [j.id, j]));
     const now = Date.now();
-    const stageCounts = stages.map((st) => Object.entries(state.tracker).filter(([id, v]) => v === st.key && allJobsMap.has(id)).length);
+    const stageCounts = stages.map((st) => Object.entries(state.tracker).filter(([id, v]) => normalizeKanbanStage(v) === st.key && allJobsMap.has(id)).length);
     const funnelHeader = `
       <div class="kanban-funnel-bar">
-        <span><strong>Pipeline de Candidaturas</strong> · Arraste cartões entre colunas ou use os botões para avançar</span>
-        <span class="tabular-num">${stageCounts[0]} salvas → ${stageCounts[1]} candidatadas → ${stageCounts[2]} entrevistas → ${stageCounts[3]} propostas</span>
+        <span><strong>Kanban Elite (7 etapas)</strong> · Arraste cartões entre colunas, acompanhe datas, lembretes e histórico</span>
+        <span class="tabular-num">${stageCounts[0]} salvas · ${stageCounts[1]} enviadas · ${stageCounts[2]} análise · ${stageCounts[3]} entrevistas · ${stageCounts[4]} testes · ${stageCounts[5]} aprovadas</span>
       </div>`;
     kanbanBoard.innerHTML =
       funnelHeader +
       stages
       .map((st) => {
         const colJobs = Object.entries(state.tracker)
-          .filter(([, v]) => v === st.key)
+          .filter(([, v]) => normalizeKanbanStage(v) === st.key)
           .map(([id]) => allJobsMap.get(id))
           .filter(Boolean);
         const cardsHtml = colJobs.length
@@ -780,25 +842,29 @@
               .map((j) => {
                 const dt = state.trackerDates[j.id];
                 const daysAgo = dt ? Math.floor((now - dt) / 86400000) : 0;
-                const followUpDue = st.key === "Candidatada" && daysAgo >= 5;
+                const dateLabel = dt ? new Date(dt).toLocaleDateString("pt-BR") : "Hoje";
+                const hist = Array.isArray(state.trackerHistory[j.id]) ? state.trackerHistory[j.id] : [];
+                const followUpDue = (st.key === "Candidatada" || st.key === "Em análise") && daysAgo >= 5;
                 return `
                   <div class="kanban-card" draggable="true" data-drag-job-id="${escapeHtml(j.id)}">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
                       <span class="kanban-card-title">${escapeHtml(j.title)}</span>
-                      <span class="score-badge ${scoreClass(j.match_score)}" style="min-width:46px;padding:3px 6px;font-size:0.74rem;">${j.match_score}%</span>
+                      <span class="score-badge ${scoreClass(j.match_score)}" style="min-width:44px;padding:2px 6px;font-size:0.72rem;">${j.match_score}%</span>
                     </div>
                     <div class="kanban-card-sub">${escapeHtml(j.company)} · ${escapeHtml(j.modality)}</div>
+                    <div class="hint" style="font-size:0.68rem;">Atualizado: ${escapeHtml(dateLabel)}${hist.length ? ` · ${hist.length} mov.` : ""}</div>
                     ${state.jobNotes[j.id] ? `<div class="hint" style="font-size:0.71rem;color:var(--accent);">${escapeHtml(state.jobNotes[j.id].slice(0, 72))}</div>` : ""}
-                    ${followUpDue ? `<span class="tag-warn" style="font-size:0.7rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">Follow-up (${daysAgo}d)</span>` : ""}
+                    ${followUpDue ? `<span class="tag-warn" style="font-size:0.68rem;padding:2px 7px;border-radius:6px;align-self:flex-start;">Lembrete follow-up (${daysAgo}d)</span>` : ""}
                     <div class="kanban-card-actions">
                       <button type="button" class="btn btn-secondary btn-xs" data-detail-id="${escapeHtml(j.id)}">Detalhes</button>
+                      <a class="btn btn-ghost btn-xs" href="${escapeHtml(safeHttpUrl(j.url))}" target="_blank" rel="noopener noreferrer" title="Abrir vaga">↗</a>
                       ${st.next ? `<button type="button" class="btn btn-primary btn-xs" data-kanban-move="${escapeHtml(j.id)}" data-kanban-stage="${st.next}">${st.nextLabel}</button>` : ""}
                       <button type="button" class="btn btn-ghost btn-xs" data-kanban-move="${escapeHtml(j.id)}" data-kanban-stage="" title="Remover">✕</button>
                     </div>
                   </div>`;
               })
               .join("")
-          : `<div class="kanban-empty">Nenhuma vaga em "${st.label}".</div>`;
+          : `<div class="kanban-empty">Sem vagas em "${st.label}". Arraste um cartão aqui.</div>`;
         return `<div class="kanban-col" data-stage="${st.key}"><div class="kanban-col-header"><span class="kanban-col-title">${st.label}</span><span class="kanban-col-count">${colJobs.length}</span></div>${cardsHtml}</div>`;
       })
       .join("");
@@ -888,12 +954,14 @@
       if (minScoreFilter?.value && minScoreFilter.value !== "0") count++;
       if (trackerFilter?.value) count++;
       if (excludeQueryInput?.value.trim()) count++;
+      if (state.onlyWithSalary) count++;
       activeFilterCount.textContent = String(count);
       activeFilterCount.classList.toggle("hidden", count === 0);
     }
     const chipState = {
       remote: modalityFilter?.value === "Remoto",
       highMatch: minScoreFilter?.value === "75",
+      hasSalary: Boolean(state.onlyWithSalary),
       companies: sourceFilter?.value === "companies",
       tracked: trackerFilter?.value === "any_tracked",
     };
@@ -907,6 +975,8 @@
     renderApplyBatchDock();
     updateFilterUI();
     renderActiveFilterPills();
+    updateHeroLiveMetrics();
+    refreshNotificationsBadge();
     const visibleJobs = getFilteredJobs();
     const liveTotal =
       (state.sources.company_sites_br || 0) +
@@ -959,7 +1029,7 @@
 
     jobsGrid.innerHTML = visibleJobs
       .map((job) => {
-        const currentStatus = state.tracker[job.id] || "";
+        const currentStatus = normalizeKanbanStage(state.tracker[job.id] || "");
         const matchedHtml = (job.matched_skills || [])
           .slice(0, 4)
           .map((s) => `<span class="pill matched">✓ ${escapeHtml(s)}</span>`)
@@ -1024,10 +1094,13 @@
             <div class="job-card-footer">
               <select class="select-input status-mini-select" data-status-id="${escapeHtml(job.id)}">
                 <option value="" ${currentStatus === "" ? "selected" : ""}>Rastrear...</option>
-                <option value="Salva" ${currentStatus === "Salva" ? "selected" : ""}>☆ Salva</option>
-                <option value="Candidatada" ${currentStatus === "Candidatada" ? "selected" : ""}>📨 Candidatada</option>
-                <option value="Entrevista" ${currentStatus === "Entrevista" ? "selected" : ""}>💬 Entrevista</option>
-                <option value="Proposta" ${currentStatus === "Proposta" ? "selected" : ""}>🎉 Proposta</option>
+                <option value="Salva" ${currentStatus === "Salva" ? "selected" : ""}>Salva</option>
+                <option value="Candidatada" ${currentStatus === "Candidatada" ? "selected" : ""}>Candidatada</option>
+                <option value="Em análise" ${currentStatus === "Em análise" ? "selected" : ""}>Em análise</option>
+                <option value="Entrevista" ${currentStatus === "Entrevista" ? "selected" : ""}>Entrevista</option>
+                <option value="Teste técnico" ${currentStatus === "Teste técnico" ? "selected" : ""}>Teste técnico</option>
+                <option value="Aprovado" ${currentStatus === "Aprovado" ? "selected" : ""}>Aprovado</option>
+                <option value="Reprovado" ${currentStatus === "Reprovado" ? "selected" : ""}>Reprovado</option>
               </select>
               <div class="card-actions-right">
                 <button type="button" class="btn btn-secondary btn-small" data-detail-id="${escapeHtml(job.id)}">
@@ -1092,7 +1165,7 @@
 
     modalPitch.textContent = job.pitch_suggestion || "";
     copyPitchBtn.textContent = "Copiar Mensagem";
-    modalStatusSelect.value = state.tracker[job.id] || "";
+    modalStatusSelect.value = normalizeKanbanStage(state.tracker[job.id] || "");
     modalApplyBtn.href = safeHttpUrl(job.url);
 
     // Reseta para aba Visão Geral
@@ -1613,6 +1686,7 @@
       sortFilter.value = "match";
       trackerFilter.value = "";
       if (excludeQueryInput) excludeQueryInput.value = "";
+      state.onlyWithSalary = false;
       triggerResearch(true);
       showToast("Filtros limpos");
     });
@@ -2062,6 +2136,11 @@
       const k = chip.dataset.quickChip;
       if (k === "remote" && modalityFilter) modalityFilter.value = modalityFilter.value === "Remoto" ? "" : "Remoto";
       if (k === "highMatch" && minScoreFilter) minScoreFilter.value = minScoreFilter.value === "75" ? "0" : "75";
+      if (k === "hasSalary") {
+        state.onlyWithSalary = !state.onlyWithSalary;
+        renderJobs();
+        return;
+      }
       if (k === "companies" && sourceFilter) sourceFilter.value = sourceFilter.value === "companies" ? "all" : "companies";
       if (k === "tracked" && trackerFilter) {
         trackerFilter.value = trackerFilter.value === "any_tracked" ? "" : "any_tracked";
@@ -2398,7 +2477,9 @@
     { icon: "15", label: "Abrir Central de Segurança", cat: "Segurança", run: () => securityGuardBtn?.click() },
     { icon: "16", label: "Ver histórico de candidaturas e backup", cat: "Carreira", run: () => openCareerStudio("salary") },
     { icon: "17", label: "Exportar backup completo (.JSON)", cat: "Dados", run: () => exportWorkspaceBackup() },
-    { icon: "18", label: "Alternar tema claro / escuro", cat: "Tema", run: () => themeToggleBtn?.click() },
+    { icon: "18", label: "Abrir Radar de Empregabilidade (Career Intelligence)", cat: "Inteligência", run: () => openCareerIntelModal() },
+    { icon: "19", label: "Ajuda, Metodologia ATS e Privacidade LGPD", cat: "Ajuda", run: () => helpGuideModal?.classList.remove("hidden") },
+    { icon: "20", label: "Alternar tema claro / escuro", cat: "Tema", run: () => themeToggleBtn?.click() },
   ];
   let cmdActiveIdx = 0;
   let cmdFiltered = COMMANDS;
@@ -2464,6 +2545,12 @@
       employabilityModal?.classList.add("hidden");
       careerCopilotModal?.classList.add("hidden");
       batchApplyModal?.classList.add("hidden");
+      careerIntelModal?.classList.add("hidden");
+      helpGuideModal?.classList.add("hidden");
+      if (notificationsPopover && !notificationsPopover.classList.contains("hidden")) {
+        notificationsPopover.classList.add("hidden");
+        notificationsBtn?.setAttribute("aria-expanded", "false");
+      }
     }
   });
 
@@ -2736,6 +2823,7 @@
     if (sourceFilter?.value && sourceFilter.value !== "all") chips.push({ key: "source", label: sourceFilter.value === "companies" ? "Sites de empresas" : sourceFilter.value });
     if (minScoreFilter?.value && minScoreFilter.value !== "0") chips.push({ key: "minScore", label: `Match ≥ ${minScoreFilter.value}%` });
     if (trackerFilter?.value) chips.push({ key: "tracker", label: trackerFilter.value === "any_tracked" ? "Rastreadas" : `Status: ${trackerFilter.value}` });
+    if (state.onlyWithSalary) chips.push({ key: "hasSalary", label: "Com faixa salarial" });
     if (!chips.length) { activeFiltersPills.classList.add("hidden"); activeFiltersPills.innerHTML = ""; return; }
     activeFiltersPills.classList.remove("hidden");
     activeFiltersPills.innerHTML = chips.map((c) => `<span class="active-filter-chip">${escapeHtml(c.label)} <button type="button" data-clear-chip="${c.key}" aria-label="Remover filtro">×</button></span>`).join("");
@@ -2752,6 +2840,7 @@
       if (k === "source" && sourceFilter) sourceFilter.value = "all";
       if (k === "minScore" && minScoreFilter) minScoreFilter.value = "0";
       if (k === "tracker" && trackerFilter) { trackerFilter.value = ""; renderJobs(); return; }
+      if (k === "hasSalary") { state.onlyWithSalary = false; renderJobs(); return; }
       triggerResearch(true);
     });
   }
@@ -3286,7 +3375,376 @@
     });
   }
 
+  // =========================================================================
+  // VagaPulse Elite Edition — Hero KPIs, Smart Sidebar (10 itens),
+  // Career Intelligence Radar SVG, Notificações Reais & Ajuda
+  // =========================================================================
+  function buildCareerRadarSvg(axes = []) {
+    const safeAxes = axes.length ? axes : [
+      { label: "ATS", value: 0 }, { label: "Skills", value: 0 }, { label: "Match", value: 0 },
+      { label: "Mercado", value: 0 }, { label: "Perfil", value: 0 }, { label: "Pipeline", value: 0 },
+    ];
+    const n = safeAxes.length;
+    const cx = 140, cy = 135, maxR = 88;
+    const pt = (i, pct) => {
+      const r = (Math.max(0, Math.min(100, Number(pct) || 0)) / 100) * maxR;
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    };
+    const rings = [25, 50, 75, 100].map((lv) => `<polygon points="${Array.from({ length: n }, (_, i) => pt(i, lv).map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(130,160,220,0.22)" stroke-width="1"/>`).join("");
+    const spokes = safeAxes.map((ax, i) => {
+      const [x, y] = pt(i, 100);
+      const [lx, ly] = pt(i, 124);
+      const anchor = lx < cx - 10 ? "end" : lx > cx + 10 ? "start" : "middle";
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(130,160,220,0.20)" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="${anchor}" fill="var(--text-secondary)" font-size="9.5" font-weight="600" font-family="Inter, sans-serif">${escapeHtml(ax.label)} (${Math.round(ax.value)}%)</text>`;
+    }).join("");
+    const polyPoints = safeAxes.map((ax, i) => pt(i, ax.value).map((v) => v.toFixed(1)).join(",")).join(" ");
+    const dots = safeAxes.map((ax, i) => {
+      const [x, y] = pt(i, ax.value);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.8" fill="#00cfff" stroke="#050b19" stroke-width="1.5"/>`;
+    }).join("");
+    return `<svg viewBox="0 0 280 270" role="img" aria-label="Radar de Empregabilidade"><defs><linearGradient id="eliteRadarGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#635bff" stop-opacity="0.46"/><stop offset="100%" stop-color="#00cfff" stop-opacity="0.28"/></linearGradient></defs>${rings}${spokes}<polygon points="${polyPoints}" fill="url(#eliteRadarGrad)" stroke="#635bff" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>`;
+  }
+
+  function updateHeroLiveMetrics() {
+    if (heroKpiAts) {
+      const score = state.profile?.ats_audit?.score;
+      heroKpiAts.textContent = typeof score === "number" ? `${score}/100` : "—";
+    }
+    if (heroKpiJobs) {
+      const count = state.jobs.length || state.homeRawJobs.length;
+      heroKpiJobs.textContent = count > 0 ? String(count) : "—";
+    }
+    if (heroKpiApplied) {
+      const appliedCount = Object.values(state.tracker || {}).filter((st) => {
+        const s = normalizeKanbanStage(st);
+        return s && s !== "Salva";
+      }).length;
+      heroKpiApplied.textContent = String(appliedCount);
+    }
+  }
+
+  function setActiveEliteNav(key) {
+    if (!eliteNavSidebar) return;
+    eliteNavSidebar.querySelectorAll("[data-elite-nav]").forEach((btn) => {
+      const active = btn.getAttribute("data-elite-nav") === key;
+      btn.classList.toggle("active", active);
+      if (active) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+  }
+
+  function applyEliteSidebarState(collapsed) {
+    if (!eliteWorkspaceShell) return;
+    eliteWorkspaceShell.classList.toggle("nav-collapsed", Boolean(collapsed));
+    try { localStorage.setItem("vagapulse_elite_nav_collapsed", collapsed ? "1" : "0"); } catch {}
+  }
+  try {
+    if (localStorage.getItem("vagapulse_elite_nav_collapsed") === "1") applyEliteSidebarState(true);
+  } catch {}
+  if (toggleEliteNavBtn && eliteWorkspaceShell) {
+    toggleEliteNavBtn.addEventListener("click", () => {
+      applyEliteSidebarState(!eliteWorkspaceShell.classList.contains("nav-collapsed"));
+    });
+  }
+
+  async function executeHeroSearch(qVal, locVal = "") {
+    const q = String(qVal || "").trim();
+    const loc = String(locVal || "").trim();
+    const isRemotoLoc = /^remot[oa]?$/i.test(loc);
+    const combinedQuery = isRemotoLoc ? q : [q, loc].filter(Boolean).join(" ");
+    if (!state.profile) {
+      await analyzeUpload({ useSample: true });
+    } else {
+      resultsSection?.classList.remove("hidden");
+      uploadSection?.classList.add("hidden");
+    }
+    if (queryInput) queryInput.value = combinedQuery;
+    if (isRemotoLoc && modalityFilter) modalityFilter.value = "Remoto";
+    if (combinedQuery || isRemotoLoc) triggerResearch(true);
+    setActiveEliteNav("jobs");
+    jobsGrid?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (heroSearchForm) {
+    heroSearchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      executeHeroSearch(heroSearchInput?.value || "", heroLocationInput?.value || "");
+    });
+  }
+  document.querySelectorAll("[data-hero-quick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const term = btn.getAttribute("data-hero-quick") || "";
+      if (heroSearchInput) heroSearchInput.value = term;
+      executeHeroSearch(term, heroLocationInput?.value || "");
+    });
+  });
+
+  if (eliteNavSidebar) {
+    eliteNavSidebar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-elite-nav]");
+      if (!btn) return;
+      const dest = btn.getAttribute("data-elite-nav");
+      setActiveEliteNav(dest);
+      if (dest === "dashboard") {
+        if (state.profile) {
+          resultsSection?.classList.remove("hidden");
+          uploadSection?.classList.add("hidden");
+          execKpiStrip?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          uploadSection?.classList.remove("hidden");
+          resultsSection?.classList.add("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
+      if (dest === "jobs") {
+        if (state.profile) {
+          resultsSection?.classList.remove("hidden");
+          uploadSection?.classList.add("hidden");
+          if (state.viewMode === "kanban") setViewMode("grid");
+          jobsGrid?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          document.getElementById("liveFeedSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return;
+      }
+      if (dest === "resume") { openCareerStudio("a4"); return; }
+      if (dest === "ats") {
+        if (state.profile) openImproveModal();
+        else openCareerStudio("ats5");
+        return;
+      }
+      if (dest === "antifraud") { securityGuardBtn?.click(); return; }
+      if (dest === "kanban") {
+        if (state.profile) {
+          resultsSection?.classList.remove("hidden");
+          uploadSection?.classList.add("hidden");
+          setViewMode("kanban");
+          kanbanBoard?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          showToast("Analise um currículo ou clique em 'Testar Exemplo' para gerenciar o Kanban.");
+        }
+        return;
+      }
+      if (dest === "learning") {
+        if (state.profile && coursesList) {
+          resultsSection?.classList.remove("hidden");
+          uploadSection?.classList.add("hidden");
+          setDesktopSidebarCollapsed(false);
+          coursesList.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          openCareerIntelModal();
+        }
+        return;
+      }
+      if (dest === "intelligence") { openCareerIntelModal(); return; }
+      if (dest === "settings") { openCareerStudio("salary"); return; }
+      if (dest === "help") { helpGuideModal?.classList.remove("hidden"); }
+    });
+  }
+
+  function renderCareerGoalsList() {
+    if (!careerGoalsList) return;
+    if (!state.careerGoals.length) {
+      careerGoalsList.innerHTML = `<span class="hint">Nenhuma meta cadastrada. Defina um objetivo concreto acima para acompanhar seu plano.</span>`;
+      return;
+    }
+    careerGoalsList.innerHTML = state.careerGoals
+      .map(
+        (g, idx) => `
+        <div class="career-goal-row ${g.done ? "is-done" : ""}">
+          <label>
+            <input type="checkbox" data-goal-toggle="${idx}" ${g.done ? "checked" : ""} />
+            <span>${escapeHtml(g.text)}</span>
+          </label>
+          <button type="button" class="btn btn-ghost btn-xs" data-goal-remove="${idx}" aria-label="Remover meta">✕</button>
+        </div>`
+      )
+      .join("");
+  }
+
+  function openCareerIntelModal() {
+    if (!careerIntelModal) return;
+    const atsVal = Number(state.profile?.ats_audit?.score || 0);
+    const skillsCoverage = Math.min(100, Math.round((state.skills.length / 12) * 100));
+    const avgMatch = state.jobs.length
+      ? Math.round(state.jobs.slice(0, 15).reduce((acc, j) => acc + Number(j.match_score || 0), 0) / Math.min(15, state.jobs.length))
+      : 0;
+    const highFitJobs = state.jobs.filter((j) => Number(j.match_score || 0) >= 75).length;
+    const marketAlign = state.jobs.length ? Math.min(100, Math.round((highFitJobs / Math.max(1, state.jobs.length)) * 180)) : 0;
+    const completenessParts = [
+      state.profile?.email,
+      state.profile?.phone,
+      state.profile?.linkedin,
+      state.profile?.github,
+      state.skills.length >= 5,
+      (state.profile?.word_count || 0) >= 150,
+    ].filter(Boolean).length;
+    const profileComplete = state.profile ? Math.round((completenessParts / 6) * 100) : 0;
+    const trackedTotal = Object.keys(state.tracker || {}).length;
+    const funnelScore = Math.min(100, trackedTotal * 15);
+
+    const axes = [
+      { label: "ATS", value: atsVal },
+      { label: "Skills", value: skillsCoverage },
+      { label: "Match Top 15", value: avgMatch },
+      { label: "Mercado", value: marketAlign },
+      { label: "Perfil", value: profileComplete },
+      { label: "Pipeline", value: funnelScore },
+    ];
+    if (careerRadarStage) careerRadarStage.innerHTML = buildCareerRadarSvg(axes);
+    if (careerIntelMetrics) {
+      careerIntelMetrics.innerHTML = `
+        <div class="metric-tile"><span>Score ATS Real</span><strong>${state.profile ? `${atsVal}/100` : "Sem CV"}</strong></div>
+        <div class="metric-tile"><span>Competências Mapeadas</span><strong>${state.skills.length}</strong></div>
+        <div class="metric-tile"><span>Match Médio (Top 15)</span><strong>${state.jobs.length ? `${avgMatch}%` : "—"}</strong></div>
+        <div class="metric-tile"><span>Vagas no Kanban</span><strong>${trackedTotal}</strong></div>
+      `;
+    }
+    if (careerIntelGaps) {
+      careerIntelGaps.innerHTML = state.skillGaps.length
+        ? state.skillGaps.slice(0, 8).map((g) => `<span class="pill missing">${escapeHtml(g.skill)} · ${g.demand_pct}% das vagas</span>`).join("")
+        : `<span class="hint">${state.profile ? "Nenhuma lacuna crítica nas top vagas atuais." : "Analise um currículo para mapear lacunas reais do mercado."}</span>`;
+    }
+    if (careerIntelCourses) {
+      careerIntelCourses.innerHTML = state.courses.length
+        ? state.courses.slice(0, 4).map((c) => `<a class="course-card" href="${escapeHtml(safeHttpUrl(c.url))}" target="_blank" rel="noopener noreferrer"><div class="course-top"><span class="course-skill-tag">${escapeHtml(c.target_skill)}</span><span class="course-cost-tag">${escapeHtml(c.cost || "Gratuito")}</span></div><strong class="course-title">${escapeHtml(c.title)}</strong><span class="course-provider">${escapeHtml(c.provider)} ↗</span></a>`).join("")
+        : `<span class="hint">Recomendações aparecerão automaticamente ao detectar lacunas de competência.</span>`;
+    }
+    renderCareerGoalsList();
+    careerIntelModal.classList.remove("hidden");
+  }
+
+  if (careerIntelTopBtn) careerIntelTopBtn.addEventListener("click", openCareerIntelModal);
+  if (closeCareerIntelBtn && careerIntelModal) {
+    closeCareerIntelBtn.addEventListener("click", () => careerIntelModal.classList.add("hidden"));
+    careerIntelModal.addEventListener("click", (e) => { if (e.target === careerIntelModal) careerIntelModal.classList.add("hidden"); });
+  }
+  if (addCareerGoalBtn && careerGoalInput) {
+    const addGoal = () => {
+      const txt = careerGoalInput.value.trim();
+      if (!txt) return;
+      state.careerGoals.unshift({ text: txt.slice(0, 140), done: false, createdAt: Date.now() });
+      state.careerGoals = state.careerGoals.slice(0, 20);
+      careerGoalInput.value = "";
+      safeStorageSet("vagamatch_career_goals", state.careerGoals);
+      renderCareerGoalsList();
+    };
+    addCareerGoalBtn.addEventListener("click", addGoal);
+    careerGoalInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addGoal(); } });
+  }
+  if (careerGoalsList) {
+    careerGoalsList.addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-goal-remove]");
+      if (rm) {
+        state.careerGoals.splice(Number(rm.getAttribute("data-goal-remove")), 1);
+        safeStorageSet("vagamatch_career_goals", state.careerGoals);
+        renderCareerGoalsList();
+      }
+    });
+    careerGoalsList.addEventListener("change", (e) => {
+      const cb = e.target.closest("[data-goal-toggle]");
+      if (cb) {
+        const idx = Number(cb.getAttribute("data-goal-toggle"));
+        if (state.careerGoals[idx]) {
+          state.careerGoals[idx].done = cb.checked;
+          safeStorageSet("vagamatch_career_goals", state.careerGoals);
+          renderCareerGoalsList();
+        }
+      }
+    });
+  }
+
+  function buildRealNotifications() {
+    const items = [];
+    const now = Date.now();
+    const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+    for (const [id, rawStage] of Object.entries(state.tracker || {})) {
+      const stage = normalizeKanbanStage(rawStage);
+      const dt = state.trackerDates[id];
+      const days = dt ? Math.floor((now - dt) / 86400000) : 0;
+      if ((stage === "Candidatada" || stage === "Em análise") && days >= 5) {
+        const j = jobsMap.get(id);
+        items.push({
+          title: `Lembrete de Follow-up (${days} dias)`,
+          detail: `${j ? `${j.title} · ${j.company}` : `Vaga ${id}`} está em "${stage}" há ${days} dias.`,
+          action: () => { if (state.profile) { setViewMode("kanban"); kanbanBoard?.scrollIntoView({ behavior: "smooth" }); } },
+        });
+      }
+    }
+    const atsVal = state.profile?.ats_audit?.score;
+    if (typeof atsVal === "number" && atsVal < 75) {
+      items.push({
+        title: `Score ATS em ${atsVal}/100`,
+        detail: "Abra o Editor ATS para aplicar melhorias prioritárias e aumentar sua conversão.",
+        action: () => openImproveModal(),
+      });
+    }
+    const highCount = state.jobs.filter((j) => Number(j.match_score || 0) >= 80).length;
+    if (highCount > 0) {
+      items.push({
+        title: `${highCount} vaga(s) com Match ≥ 80%`,
+        detail: "Oportunidades de alta compatibilidade prontas para adaptação de currículo.",
+        action: () => { jobsGrid?.scrollIntoView({ behavior: "smooth" }); },
+      });
+    }
+    return items;
+  }
+
+  function refreshNotificationsBadge() {
+    const items = buildRealNotifications();
+    if (notifBadgeDot) notifBadgeDot.classList.toggle("hidden", items.length === 0);
+    if (notificationsList && notificationsPopover && !notificationsPopover.classList.contains("hidden")) {
+      renderNotificationsList(items);
+    }
+  }
+
+  function renderNotificationsList(items = buildRealNotifications()) {
+    if (!notificationsList) return;
+    if (!items.length) {
+      notificationsList.innerHTML = `<div class="notif-empty">Tudo em dia! Nenhum alerta de follow-up ou ATS pendente.</div>`;
+      return;
+    }
+    notificationsList._items = items;
+    notificationsList.innerHTML = items.map((it, idx) => `<div class="notif-item" data-notif-idx="${idx}" style="cursor:pointer;"><strong>${escapeHtml(it.title)}</strong><p>${escapeHtml(it.detail)}</p></div>`).join("");
+  }
+
+  if (notificationsBtn && notificationsPopover) {
+    notificationsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const hidden = notificationsPopover.classList.toggle("hidden");
+      notificationsBtn.setAttribute("aria-expanded", String(!hidden));
+      if (!hidden) renderNotificationsList();
+    });
+    if (closeNotifBtn) closeNotifBtn.addEventListener("click", () => { notificationsPopover.classList.add("hidden"); notificationsBtn.setAttribute("aria-expanded", "false"); });
+    if (notificationsList) {
+      notificationsList.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-notif-idx]");
+        if (!card) return;
+        const item = (notificationsList._items || [])[Number(card.getAttribute("data-notif-idx"))];
+        notificationsPopover.classList.add("hidden");
+        notificationsBtn.setAttribute("aria-expanded", "false");
+        if (item && typeof item.action === "function") item.action();
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".notif-btn-wrap") && !notificationsPopover.classList.contains("hidden")) {
+        notificationsPopover.classList.add("hidden");
+        notificationsBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  if (helpGuideBtn && helpGuideModal) helpGuideBtn.addEventListener("click", () => helpGuideModal.classList.remove("hidden"));
+  if (closeHelpGuideBtn && helpGuideModal) {
+    closeHelpGuideBtn.addEventListener("click", () => helpGuideModal.classList.add("hidden"));
+    helpGuideModal.addEventListener("click", (e) => { if (e.target === helpGuideModal) helpGuideModal.classList.add("hidden"); });
+  }
+
   // Carrega vagas automaticamente ao abrir a página e inicia atualização periódica
   loadHomeLiveJobs(false);
+  updateHeroLiveMetrics();
+  refreshNotificationsBadge();
   startAutoRefreshLoop();
 })();

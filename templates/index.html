@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070d1a" />
-  <title>VagaPulse — Busca de Vagas &amp; Estúdio de Currículo ATS</title>
+  <meta name="theme-color" content="#050b19" />
+  <title>VagaPulse Elite Edition — Plataforma de Inteligência de Carreira &amp; ATS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -30,7 +30,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
         </span>
         <strong>VagaPulse</strong>
-        <span class="brand-tag">Carreira &amp; ATS</span>
+        <span class="brand-tag">ELITE EDITION</span>
       </a>
 
       <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu" aria-expanded="false">
@@ -58,6 +58,11 @@
           <span>CV Builder</span>
         </button>
 
+        <button type="button" class="topbar-status" id="careerIntelTopBtn" title="Career Intelligence — Radar de Empregabilidade, Metas e Evolução">
+          <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Radar</span>
+        </button>
+
         <button type="button" class="topbar-status topbar-guard" id="securityGuardBtn" title="Central de Defesa, Cadeia Forense e SCA">
           <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Segurança</span>
@@ -70,6 +75,24 @@
           <span class="kbd-badge">Ctrl K</span>
         </button>
 
+        <div class="notif-btn-wrap" id="notifWrap">
+          <button type="button" class="icon-btn" id="notificationsBtn" title="Notificações e alertas" aria-label="Notificações" aria-expanded="false">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-badge-dot hidden" id="notifBadgeDot">0</span>
+          </button>
+          <div class="notif-popover hidden" id="notificationsPopover" role="dialog" aria-label="Central de notificações">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:0.84rem;color:var(--text-strong);">Central de Notificações</strong>
+              <button type="button" class="btn-link" id="closeNotifBtn" style="font-size:0.74rem;">Fechar</button>
+            </div>
+            <div id="notificationsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn" id="helpGuideBtn" title="Ajuda, metodologia ATS e atalhos" aria-label="Ajuda">
+          <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+
         <button type="button" class="icon-btn" id="themeToggleBtn" title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro">
           <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
@@ -77,6 +100,58 @@
     </div>
   </nav>
 
+  <div class="elite-workspace-shell" id="eliteWorkspaceShell">
+    <aside class="elite-nav-sidebar" id="eliteNavSidebar" aria-label="Navegação principal">
+      <div class="elite-nav-head">
+        <span class="elite-nav-caption">Elite Workspace</span>
+        <button type="button" class="sidebar-collapse-btn" id="toggleEliteNavBtn" title="Recolher/expandir menu lateral" aria-label="Recolher menu lateral">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+      <button type="button" class="elite-nav-item active" data-elite-nav="dashboard" title="Dashboard Executivo">
+        <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="elite-nav-label">Dashboard</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="jobs" title="Central de Vagas">
+        <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="elite-nav-label">Buscar Vagas</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="resume" title="Estúdio Visual A4 e Editor de Currículo">
+        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="elite-nav-label">Meu Currículo</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="ats" title="Inteligência ATS (5 Motores Corporativos)">
+        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="elite-nav-label">Análise ATS</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="antifraud" title="Módulo Antifraude e Central de Segurança">
+        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="elite-nav-label">Antifraude</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="kanban" title="Kanban de Candidaturas (7 estágios)">
+        <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>
+        <span class="elite-nav-label">Kanban de Vagas</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="learning" title="Aprendizado, Skill Gaps e Trilhas">
+        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span class="elite-nav-label">Aprendizado</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="intelligence" title="Career Intelligence — Radar e Relatórios">
+        <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="elite-nav-label">Relatórios &amp; Radar</span>
+      </button>
+      <div class="elite-nav-divider" aria-hidden="true"></div>
+      <button type="button" class="elite-nav-item" data-elite-nav="settings" title="Configurações e Backup">
+        <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="elite-nav-label">Configurações</span>
+      </button>
+      <button type="button" class="elite-nav-item" data-elite-nav="help" title="Ajuda, Metodologia ATS e Atalhos">
+        <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span class="elite-nav-label">Ajuda</span>
+      </button>
+    </aside>
+
+    <div class="elite-main-content">
   <div class="app-shell">
     <!-- Landing & Upload Studio -->
     <section class="landing-shell" id="uploadSection">
@@ -84,29 +159,50 @@
         <div class="hero-copy">
           <div class="hero-eyebrow">
             <span class="pulse-dot"></span>
-            <span>Carreiras diretas Brasil e Global · Estúdio ATS completo</span>
+            <span>VagaPulse Elite Edition · Carreiras diretas Brasil &amp; Global</span>
           </div>
-          <h1>Transforme seu currículo em <span class="accent-gradient">oportunidades reais</span> de alto impacto.</h1>
+          <h1>Sua próxima oportunidade <em>começa aqui!</em></h1>
           <p class="hero-subtitle">
-            Envie seu PDF ou cole seu currículo para varrer páginas oficiais de carreiras, validar sua leitura em sistemas ATS corporativos, lapidar seus tópicos e organizar cada candidatura em um só fluxo.
+            Inteligência profissional para encontrar, avaliar e conquistar as melhores oportunidades do mercado.
           </p>
 
-          <div class="hero-kpis">
+          <form class="hero-search-bar" id="heroSearchForm" role="search">
+            <div class="hero-search-field">
+              <svg class="ui-icon ui-icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="heroSearchInput" placeholder="Cargo, empresa ou competência (ex: Python, Nubank)..." aria-label="Buscar por cargo, empresa ou competência" />
+            </div>
+            <span class="hero-search-divider" aria-hidden="true"></span>
+            <div class="hero-search-field hero-search-loc">
+              <svg class="ui-icon ui-icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <input type="text" id="heroLocationInput" placeholder="Local ou Remoto" aria-label="Localização" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-small" id="heroSearchBtn">Buscar Vagas</button>
+          </form>
+
+          <div class="hero-quick-tags" aria-label="Sugestões rápidas de busca">
+            <button type="button" class="hero-quick-tag" data-hero-quick="Python">Python</button>
+            <button type="button" class="hero-quick-tag" data-hero-quick="React">React</button>
+            <button type="button" class="hero-quick-tag" data-hero-quick="Remoto">Remoto</button>
+            <button type="button" class="hero-quick-tag" data-hero-quick="Segurança">Segurança</button>
+            <button type="button" class="hero-quick-tag" data-hero-quick="Dados">Dados &amp; IA</button>
+          </div>
+
+          <div class="hero-kpis" id="heroLiveMetrics">
             <div class="kpi-item">
-              <strong>20+</strong>
-              <span>Empresas diretas</span>
+              <strong id="heroKpiAts">—</strong>
+              <span>Score ATS atual</span>
             </div>
             <div class="kpi-item">
-              <strong>9+</strong>
-              <span>Portais ao vivo</span>
+              <strong id="heroKpiJobs">0</strong>
+              <span>Vagas carregadas</span>
             </div>
             <div class="kpi-item">
-              <strong>5 ATS</strong>
-              <span>Workday, Gupy e mais</span>
+              <strong id="heroKpiEngines">5 ATS</strong>
+              <span>Motores de análise</span>
             </div>
             <div class="kpi-item">
-              <strong>5 min</strong>
-              <span>Sincronização ativa</span>
+              <strong id="heroKpiApplied">0</strong>
+              <span>Candidaturas salvas</span>
             </div>
           </div>
         </div>
@@ -426,6 +522,7 @@
             <button type="button" class="quick-chip" data-quick-chip="remote">Remoto</button>
             <button type="button" class="quick-chip" data-quick-chip="highMatch">Match ≥ 75%</button>
             <button type="button" class="quick-chip" data-quick-chip="companies">Sites de empresas</button>
+            <button type="button" class="quick-chip" data-quick-chip="hasSalary">Com salário</button>
             <button type="button" class="quick-chip" data-quick-chip="tracked">Rastreadas</button>
             <input type="text" id="excludeQueryInput" class="text-input exclude-input" style="padding:5px 10px;font-size:0.76rem;" placeholder="Excluir termos (ex: PHP, Presencial)..." />
             <button type="button" class="btn btn-secondary btn-xs" id="saveSearchBtn">Salvar busca</button>
@@ -475,9 +572,11 @@
         <div class="sources-strip" id="sourcesStrip"></div>
 
         <div class="jobs-grid" id="jobsGrid"></div>
-        <div class="kanban-board hidden" id="kanbanBoard"></div>
+        <div class="kanban-board kanban-7-cols hidden" id="kanbanBoard"></div>
       </section>
     </main>
+  </div>
+    </div>
   </div>
 
   <footer class="site-footer">
@@ -578,10 +677,13 @@
       <div class="modal-footer">
         <select id="modalStatusSelect" class="select-input">
           <option value="">Sem status</option>
-          <option value="Salva">Salva</option>
-          <option value="Candidatada">Candidatada</option>
-          <option value="Entrevista">Entrevista</option>
-          <option value="Proposta">Proposta</option>
+          <option value="Salva">Vagas salvas</option>
+          <option value="Candidatada">Candidaturas enviadas</option>
+          <option value="Em análise">Em análise</option>
+          <option value="Entrevista">Entrevistas</option>
+          <option value="Teste técnico">Testes técnicos</option>
+          <option value="Aprovado">Aprovado</option>
+          <option value="Reprovado">Reprovado</option>
         </select>
         <div class="studio-toolbar-row">
           <button type="button" class="btn btn-secondary" id="modalAdaptApplyBtn">Adaptar currículo e candidatar</button>
@@ -920,6 +1022,81 @@
               </div>
             </div>
             <div id="appHistoryList" class="sec-incident-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Career Intelligence (Radar de Empregabilidade) -->
+  <div class="modal-overlay hidden" id="careerIntelModal" role="dialog" aria-modal="true" aria-label="Career Intelligence — Radar de Empregabilidade">
+    <div class="modal-card modal-editor" style="height:auto;max-height:92vh;">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Career Intelligence · Radar Real · Metas · Plano de Desenvolvimento</span>
+          <h3>Radar de Empregabilidade</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeCareerIntelBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="studio-body">
+        <div class="radar-shell">
+          <div class="radar-svg-card">
+            <span class="meta-label">Radar de Competências (Dados Reais)</span>
+            <div id="careerRadarStage"></div>
+            <span class="hint" style="text-align:center;">Calculado sobre o currículo analisado, vagas carregadas e pipeline real.</span>
+          </div>
+          <div class="emp-panel">
+            <div class="metric-tile-grid" id="careerIntelMetrics"></div>
+            <div class="pitch-box">
+              <strong>Lacunas prioritárias do mercado (vs. seu perfil)</strong>
+              <div id="careerIntelGaps" class="gap-list" style="margin-top:6px;"></div>
+            </div>
+            <div class="pitch-box">
+              <strong>Plano de desenvolvimento &amp; Metas profissionais</strong>
+              <div class="studio-toolbar-row" style="margin-top:6px;">
+                <input type="text" id="careerGoalInput" class="text-input" style="flex:1;" placeholder="Adicionar meta (ex: Dominar Kubernetes e aplicar para 5 vagas/semana)" />
+                <button type="button" class="btn btn-primary btn-small" id="addCareerGoalBtn">Adicionar meta</button>
+              </div>
+              <div id="careerGoalsList" class="emp-panel" style="margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="pitch-box">
+          <strong>Cursos recomendados para fechar suas lacunas</strong>
+          <div id="careerIntelCourses" class="course-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajuda, Metodologia ATS & Atalhos -->
+  <div class="modal-overlay hidden" id="helpGuideModal" role="dialog" aria-modal="true" aria-label="Ajuda e Metodologia ATS">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">Documentação Transparente · Privacidade LGPD · Acessibilidade</span>
+          <h3>Ajuda &amp; Metodologia VagaPulse Elite</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeHelpGuideBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pitch-box">
+          <strong>Como o Score ATS e o Match são calculados</strong>
+          <p class="hint">Nenhum número é fictício. O score ATS avalia: extensão ideal (1–2 páginas), contatos profissionais, seções estruturadas, densidade de palavras-chave técnicas e resultados quantificados. O match combina competências exatas, grafo de competências transferíveis, similaridade semântica TF-IDF, senioridade e contexto da vaga.</p>
+        </div>
+        <div class="pitch-box">
+          <strong>Classificação Antifraude (5 níveis)</strong>
+          <p class="hint"><strong>Baixo risco</strong> (0–19) · <strong>Risco moderado</strong> (20–44) · <strong>Alto risco</strong> (45–69) · <strong>Risco crítico</strong> (70–100) · <strong>Informação insuficiente</strong> (quando não há dados mínimos para classificar com segurança).</p>
+        </div>
+        <div class="pitch-box">
+          <strong>Atalhos de teclado</strong>
+          <div class="studio-toolbar-row" style="margin-top:6px;">
+            <span><span class="kbd-badge">Ctrl K</span> Paleta de Comandos</span>
+            <span><span class="kbd-badge">/</span> Focar busca</span>
+            <span><span class="kbd-badge">1</span> Grade</span>
+            <span><span class="kbd-badge">2</span> Lista</span>
+            <span><span class="kbd-badge">3</span> Kanban</span>
+            <span><span class="kbd-badge">Esc</span> Fechar modais</span>
           </div>
         </div>
       </div>

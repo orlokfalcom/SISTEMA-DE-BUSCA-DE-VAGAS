@@ -1,12 +1,12 @@
 {
-  "name": "VagaPulse — Busca de Vagas & Estúdio ATS",
+  "name": "VagaPulse Elite Edition — Inteligência de Carreira & ATS",
   "short_name": "VagaPulse",
   "description": "Busca inteligente de vagas, auditoria ATS, currículo visual A4 e candidatura adaptada 100% local no navegador.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#070d1a",
-  "theme_color": "#070d1a",
+  "background_color": "#050b19",
+  "theme_color": "#050b19",
   "lang": "pt-BR",
   "icons": [
     {
