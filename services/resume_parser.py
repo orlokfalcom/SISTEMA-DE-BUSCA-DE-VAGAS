@@ -222,11 +222,20 @@ class ResumeProfile:
         return data
 
 
+_WS_RE = re.compile(r"\s+")
+_COMPILED_SKILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (skill_name, re.compile("|".join(f"(?:{p})" for p in patterns), flags=re.IGNORECASE))
+    for skill_name, patterns in SKILL_CATALOG.items()
+]
+
+
 def normalize_text(text: str) -> str:
     """Remove acentos e normaliza espaços para comparações auxiliares."""
+    if text.isascii():
+        return _WS_RE.sub(" ", text).strip().lower()
     decomposed = unicodedata.normalize("NFKD", text)
     stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    return re.sub(r"\s+", " ", stripped).strip().lower()
+    return _WS_RE.sub(" ", stripped).strip().lower()
 
 
 def validate_pdf_header(file_stream: BinaryIO) -> None:
@@ -253,13 +262,9 @@ def extract_text_from_pdf(file_stream: BinaryIO) -> tuple[str, int]:
 
 def extract_skills(text: str) -> list[str]:
     """Identifica habilidades técnicas e profissionais presentes no texto."""
-    found: list[str] = []
-    for skill_name, patterns in SKILL_CATALOG.items():
-        for pattern in patterns:
-            if re.search(pattern, text, flags=re.IGNORECASE):
-                found.append(skill_name)
-                break
-    return found
+    if not text:
+        return []
+    return [skill_name for skill_name, compiled in _COMPILED_SKILL_PATTERNS if compiled.search(text)]
 
 
 MONTH_NAME_MAP: dict[str, int] = {

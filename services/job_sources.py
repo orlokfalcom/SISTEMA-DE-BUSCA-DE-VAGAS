@@ -157,16 +157,18 @@ SMARTRECRUITERS_BOARDS: list[tuple[str, str]] = [
 ]
 
 
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_HTML_NUM_ENT_RE = re.compile(r"&#\d+;")
+_MULTI_WS_RE = re.compile(r"\s+")
+
+
 def _strip_html(raw: str) -> str:
     if not raw:
         return ""
-    text = re.sub(r"<[^>]+>", " ", raw)
-    text = re.sub(r"&nbsp;", " ", text)
-    text = re.sub(r"&amp;", "&", text)
-    text = re.sub(r"&lt;", "<", text)
-    text = re.sub(r"&gt;", ">", text)
-    text = re.sub(r"&#\d+;", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = _HTML_TAG_RE.sub(" ", raw)
+    text = text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+    text = _HTML_NUM_ENT_RE.sub(" ", text)
+    return _MULTI_WS_RE.sub(" ", text).strip()
 
 
 def _infer_job_seniority(title: str) -> str:
@@ -987,7 +989,9 @@ def collect_jobs(
     if should_fetch_live:
         search_terms = _build_deep_search_terms(skills, suggested_roles, primary_skill) if deep_search else [primary_skill]
 
-        with ThreadPoolExecutor(max_workers=18) as executor:
+        deadline = time.monotonic() + (14.0 if deep_search else 8.0)
+        executor = ThreadPoolExecutor(max_workers=18)
+        try:
             futures: list[tuple[str, object]] = []
 
             # Sites oficiais de empresas no Brasil (Greenhouse + Ashby + SmartRecruiters)
@@ -1055,12 +1059,15 @@ def collect_jobs(
                     futures.append(("landingjobs", executor.submit(fetch_landingjobs_jobs, 25)))
 
             for source_key, fut in futures:
+                remaining = max(0.05, deadline - time.monotonic())
                 try:
-                    batch = fut.result()
+                    batch = fut.result(timeout=remaining)
                 except Exception:
                     batch = []
                 jobs.extend(batch)
                 sources_status[source_key] = sources_status.get(source_key, 0) + len(batch)
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
 
     return _deduplicate_jobs(jobs), sources_status
 
