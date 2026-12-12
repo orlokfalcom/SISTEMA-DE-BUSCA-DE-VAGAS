@@ -217,8 +217,8 @@ body {
   top: 0;
   z-index: 70;
   background: var(--bg-glass);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1307,6 +1307,7 @@ body {
 }
 
 .ats-bar-fill {
+  width: 0%;
   height: 100%;
   background: var(--primary);
   border-radius: 999px;
@@ -2288,8 +2289,8 @@ mark.match-hl {
   position: fixed;
   inset: 0;
   background: rgba(9, 9, 11, 0.72);
-  backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3313,8 +3314,8 @@ mark.match-hl {
   inset: 0;
   z-index: 220;
   background: rgba(9, 9, 11, 0.78);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3910,8 +3911,8 @@ textarea:focus-visible {
     inset-inline: 0;
     z-index: 95;
     background: var(--bg-glass);
-    backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     border-top: 1px solid var(--border-strong);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   }
@@ -4343,3 +4344,40 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Clean Layout, Sizing & Swatch Utility Classes (Zero Inline Styles)
+   ========================================================================== */
+.u-flex-1 { flex: 1; }
+.u-flex-1-min240 { flex: 1; min-width: 240px; }
+.u-flex-between { display: flex; justify-content: space-between; align-items: center; }
+.u-flex-col-6 { display: flex; flex-direction: column; gap: 6px; }
+.u-inline-gap-8 { display: inline-flex; align-items: center; gap: 8px; }
+.u-justify-between { justify-content: space-between; }
+.u-justify-between-mb8 { justify-content: space-between; margin-bottom: 8px; }
+.u-align-start { align-items: start; }
+.u-text-center { text-align: center; }
+.u-mt-6 { margin-top: 6px; }
+.u-mt-8 { margin-top: 8px; }
+.u-w-full-mt12 { width: 100%; margin-top: 12px; }
+.u-text-muted { color: var(--text-muted); }
+.u-text-xs { font-size: 0.74rem; }
+.u-text-sm { font-size: 0.82rem; }
+.u-notif-title { font-size: 0.84rem; color: var(--text-strong); }
+.u-pill-compact { padding: 5px 10px; font-size: 0.76rem; }
+.u-modal-auto-90 { height: auto; max-height: 90vh; }
+.u-modal-auto-92 { height: auto; max-height: 92vh; }
+.u-ta-64 { min-height: 64px; }
+.u-ta-70 { min-height: 70px; }
+.u-ta-74 { min-height: 74px; }
+.u-ta-80 { min-height: 80px; }
+.u-ta-84 { min-height: 84px; }
+.u-ta-95 { min-height: 95px; }
+.u-ta-170-mt6 { min-height: 170px; margin-top: 6px; }
+.u-ta-210 { min-height: 210px; }
+.u-ta-a4-editor { min-height: 58vh; margin-top: 6px; }
+.swatch-blue { background: #1d4ed8; }
+.swatch-teal { background: #0f766e; }
+.swatch-emerald { background: #15803d; }
+.swatch-crimson { background: #9f1239; }
+.swatch-zinc { background: #18181b; }

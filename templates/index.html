@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#050b19" />
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}" />
   <title>VagaPulse Elite Edition — Plataforma de Inteligência de Carreira &amp; ATS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -81,11 +81,11 @@
             <span class="notif-badge-dot hidden" id="notifBadgeDot">0</span>
           </button>
           <div class="notif-popover hidden" id="notificationsPopover" role="dialog" aria-label="Central de notificações">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:0.84rem;color:var(--text-strong);">Central de Notificações</strong>
-              <button type="button" class="btn-link" id="closeNotifBtn" style="font-size:0.74rem;">Fechar</button>
+            <div class="u-flex-between">
+              <strong class="u-notif-title">Central de Notificações</strong>
+              <button type="button" class="btn-link u-text-xs" id="closeNotifBtn">Fechar</button>
             </div>
-            <div id="notificationsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div class="u-flex-col-6" id="notificationsList"></div>
           </div>
         </div>
 
@@ -168,12 +168,12 @@
 
           <form class="hero-search-bar" id="heroSearchForm" role="search">
             <div class="hero-search-field">
-              <svg class="ui-icon ui-icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg class="ui-icon ui-icon-sm u-text-muted" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input type="text" id="heroSearchInput" placeholder="Cargo, empresa ou competência (ex: Python, Nubank)..." aria-label="Buscar por cargo, empresa ou competência" />
             </div>
             <span class="hero-search-divider" aria-hidden="true"></span>
             <div class="hero-search-field hero-search-loc">
-              <svg class="ui-icon ui-icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <svg class="ui-icon ui-icon-sm u-text-muted" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <input type="text" id="heroLocationInput" placeholder="Local ou Remoto" aria-label="Localização" />
             </div>
             <button type="submit" class="btn btn-primary btn-small" id="heroSearchBtn">Buscar Vagas</button>
@@ -222,13 +222,13 @@
             </div>
 
             <div id="pdfUploadPane">
-              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Selecionar ou arrastar arquivo PDF">
+              <div class="dropzone" id="dropzone" role="region" aria-label="Área de envio de currículo PDF ou DOCX">
                 <div class="dropzone-icon-wrap" aria-hidden="true">
                   <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
                 </div>
                 <h2>Arraste seu currículo (PDF ou DOCX)</h2>
                 <p>Ou clique abaixo para selecionar (até 10 MB)</p>
-                <input type="file" id="pdfInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+                <input type="file" id="pdfInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Selecionar currículo PDF ou DOCX" title="Selecionar currículo PDF ou DOCX" />
                 <div class="upload-actions">
                   <button type="button" class="btn btn-primary" id="chooseFileBtn">Selecionar PDF / DOCX</button>
                   <button type="button" class="btn btn-secondary btn-small" id="sampleBtn">Testar com exemplo</button>
@@ -384,7 +384,7 @@
         <div class="profile-collapsible-body">
         <div class="panel-header">
           <h3>Perfil extraído</h3>
-          <div style="display:inline-flex;align-items:center;gap:8px;">
+          <div class="u-inline-gap-8">
             <button type="button" class="btn-link" id="newUploadBtn">Trocar currículo</button>
             <button type="button" class="sidebar-collapse-btn" id="toggleSidebarDesktopBtn" title="Recolher barra lateral" aria-label="Recolher barra lateral">
               <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
@@ -403,10 +403,10 @@
             <div class="ats-score-circle" id="atsScore">0</div>
           </div>
           <div class="ats-bar-track">
-            <div class="ats-bar-fill" id="atsBarFill" style="width: 0%"></div>
+            <div class="ats-bar-fill" id="atsBarFill"></div>
           </div>
           <ul class="ats-checks" id="atsChecks"></ul>
-          <button type="button" class="btn btn-primary btn-small" id="openImproveBtn" style="width:100%;margin-top:12px;">
+          <button type="button" class="btn btn-primary btn-small u-w-full-mt12" id="openImproveBtn">
             Abrir Editor ATS
           </button>
         </div>
@@ -414,7 +414,7 @@
         <div class="meta-grid">
           <div class="meta-box">
             <span class="meta-label">Senioridade</span>
-            <select id="senioritySelect" class="select-input">
+            <select id="senioritySelect" class="select-input" aria-label="Nível de senioridade" title="Nível de senioridade">
               <option value="Estágio / Trainee">Estágio / Trainee</option>
               <option value="Júnior">Júnior</option>
               <option value="Pleno">Pleno</option>
@@ -502,7 +502,7 @@
               <span class="kbd-badge search-box-kbd">/</span>
             </div>
 
-            <select id="sortFilter" class="select-input">
+            <select id="sortFilter" class="select-input" aria-label="Ordenação de vagas" title="Ordenação de vagas">
               <option value="match">Maior compatibilidade</option>
               <option value="salary">Maior salário</option>
               <option value="recent">Mais recentes</option>
@@ -525,7 +525,7 @@
             <button type="button" class="quick-chip" data-quick-chip="companies">Sites de empresas</button>
             <button type="button" class="quick-chip" data-quick-chip="hasSalary">Com salário</button>
             <button type="button" class="quick-chip" data-quick-chip="tracked">Rastreadas</button>
-            <input type="text" id="excludeQueryInput" class="text-input exclude-input" style="padding:5px 10px;font-size:0.76rem;" placeholder="Excluir termos (ex: PHP, Presencial)..." />
+            <input type="text" id="excludeQueryInput" class="text-input exclude-input u-pill-compact" placeholder="Excluir termos (ex: PHP, Presencial)..." />
             <button type="button" class="btn btn-secondary btn-xs" id="saveSearchBtn">Salvar busca</button>
             <button type="button" class="btn btn-ghost btn-xs" id="clearFiltersBtn">Limpar</button>
           </div>
@@ -533,32 +533,32 @@
           <div class="active-filters-strip hidden" id="activeFiltersPills"></div>
 
           <div class="filters-bar hidden" id="advancedFiltersDrawer">
-            <select id="modalityFilter" class="select-input">
+            <select id="modalityFilter" class="select-input" aria-label="Filtrar por modalidade" title="Filtrar por modalidade">
               <option value="">Todas modalidades</option>
               <option value="Remoto">Remoto</option>
               <option value="Híbrido">Híbrido</option>
               <option value="Presencial">Presencial</option>
             </select>
-            <select id="jobSeniorityFilter" class="select-input">
+            <select id="jobSeniorityFilter" class="select-input" aria-label="Filtrar por senioridade da vaga" title="Filtrar por senioridade da vaga">
               <option value="">Todas senioridades</option>
               <option value="Estágio">Estágio / Trainee</option>
               <option value="Júnior">Júnior</option>
               <option value="Pleno">Pleno</option>
               <option value="Sênior">Sênior</option>
             </select>
-            <select id="sourceFilter" class="select-input">
+            <select id="sourceFilter" class="select-input" aria-label="Filtrar por fonte de vagas" title="Filtrar por fonte de vagas">
               <option value="all">Todas as fontes</option>
               <option value="companies">Somente sites de empresas</option>
               <option value="local">Somente Base Brasil</option>
               <option value="live">Somente internet ao vivo</option>
             </select>
-            <select id="minScoreFilter" class="select-input">
+            <select id="minScoreFilter" class="select-input" aria-label="Compatibilidade mínima" title="Compatibilidade mínima">
               <option value="0">Qualquer match</option>
               <option value="40">Match ≥ 40%</option>
               <option value="60">Match ≥ 60%</option>
               <option value="75">Match ≥ 75%</option>
             </select>
-            <select id="trackerFilter" class="select-input">
+            <select id="trackerFilter" class="select-input" aria-label="Filtrar por status do pipeline" title="Filtrar por status do pipeline">
               <option value="">Todos os status</option>
               <option value="any_tracked">Todas rastreadas</option>
               <option value="Salva">Salva</option>
@@ -591,7 +591,7 @@
 
   <!-- Dock de Candidatura Adaptada em Lote -->
   <div class="compare-dock hidden" id="applyBatchDock" role="region" aria-label="Vagas selecionadas para candidatura">
-    <strong style="font-size:0.82rem;">Candidatura (<span id="applyDockCount" class="tabular-num">0</span> selecionada(s))</strong>
+    <strong class="u-text-sm">Candidatura (<span id="applyDockCount" class="tabular-num">0</span> selecionada(s))</strong>
     <div class="compare-dock-chips" id="applyDockChips"></div>
     <button type="button" class="btn btn-primary btn-small" id="openBatchApplyBtn">Adaptar currículos e candidatar</button>
     <button type="button" class="btn btn-ghost btn-xs" id="clearApplyDockBtn">Limpar</button>
@@ -611,7 +611,7 @@
         <aside class="apply-queue-sidebar" id="applyQueueSidebar"></aside>
         <section class="apply-workspace" id="applyWorkspace"></section>
       </div>
-      <div class="modal-footer" style="justify-content:space-between;">
+      <div class="modal-footer u-justify-between">
         <span class="hint tabular-num" id="runnerProgressText">0 de 0 enviadas</span>
         <div class="studio-toolbar-row">
           <button type="button" class="btn btn-secondary btn-small" id="runnerDownloadAllBtn">Baixar todos os PDFs</button>
@@ -624,7 +624,7 @@
 
   <!-- Dock de Comparação -->
   <div class="compare-dock hidden" id="compareDock">
-    <strong style="font-size:0.82rem;">Comparar (<span id="compareDockCount" class="tabular-num">0</span>/3)</strong>
+    <strong class="u-text-sm">Comparar (<span id="compareDockCount" class="tabular-num">0</span>/3)</strong>
     <div class="compare-dock-chips" id="compareDockChips"></div>
     <button type="button" class="btn btn-primary btn-small" id="openCompareMatrixBtn">Comparar lado a lado</button>
     <button type="button" class="btn btn-ghost btn-xs" id="clearCompareDockBtn">Limpar</button>
@@ -642,12 +642,12 @@
         <button type="button" class="modal-close" id="closeModalBtn" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-tabs" role="tablist">
-        <button type="button" class="modal-tab-btn active" data-job-tab="overview">Visão geral</button>
-        <button type="button" class="modal-tab-btn" data-job-tab="tailor">Currículo sob medida</button>
-        <button type="button" class="modal-tab-btn" data-job-tab="coverletter">Carta de apresentação</button>
-        <button type="button" class="modal-tab-btn" data-job-tab="copilot">Copilot Q&amp;A e Notas</button>
-        <button type="button" class="modal-tab-btn" data-job-tab="outreach">Recrutador e indicação</button>
-        <button type="button" class="modal-tab-btn" data-job-tab="interview">Entrevista STAR</button>
+        <button type="button" class="modal-tab-btn active" data-job-tab="overview" role="tab" aria-selected="true">Visão geral</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="tailor" role="tab" aria-selected="false">Currículo sob medida</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="coverletter" role="tab" aria-selected="false">Carta de apresentação</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="copilot" role="tab" aria-selected="false">Copilot Q&amp;A e Notas</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="outreach" role="tab" aria-selected="false">Recrutador e indicação</button>
+        <button type="button" class="modal-tab-btn" data-job-tab="interview" role="tab" aria-selected="false">Entrevista STAR</button>
       </div>
       <div class="modal-body">
         <div data-job-panel="overview" class="emp-panel">
@@ -676,7 +676,7 @@
         <div data-job-panel="interview" class="emp-panel hidden"><div id="modalInterviewPanel"></div></div>
       </div>
       <div class="modal-footer">
-        <select id="modalStatusSelect" class="select-input">
+        <select id="modalStatusSelect" class="select-input" aria-label="Etapa da vaga no Kanban" title="Etapa da vaga no Kanban">
           <option value="">Sem status</option>
           <option value="Salva">Vagas salvas</option>
           <option value="Candidatada">Candidaturas enviadas</option>
@@ -696,7 +696,7 @@
 
   <!-- Matriz Comparativa -->
   <div class="modal-overlay hidden" id="compareMatrixModal" role="dialog" aria-modal="true">
-    <div class="modal-card modal-editor" style="height:auto;max-height:90vh;">
+    <div class="modal-card modal-editor u-modal-auto-90">
       <div class="modal-header">
         <div>
           <span class="source-tag">Comparação direta</span>
@@ -736,15 +736,15 @@
         <div class="pitch-box">
           <strong>Auditoria Antifraude de Vaga Externa (5 Níveis)</strong>
           <p class="hint">Cole o link e o texto de qualquer vaga (LinkedIn, WhatsApp, e-mail) para verificar sinais de golpe, engenharia social ou inconsistência de domínio.</p>
-          <div class="studio-form-grid" style="margin-top:6px;">
+          <div class="studio-form-grid u-mt-6">
             <input type="url" id="fraudAuditUrlInput" class="text-input" placeholder="URL da vaga (ex: https://empresa.com/vagas/...)" />
             <input type="text" id="fraudAuditCompanyInput" class="text-input" placeholder="Nome da empresa (opcional)" />
           </div>
-          <textarea id="fraudAuditTextInput" class="textarea-input" rows="3" style="margin-top:6px;" placeholder="Cole aqui a mensagem ou descrição completa da vaga suspeita..."></textarea>
-          <div class="studio-toolbar-row" style="margin-top:6px;">
+          <textarea id="fraudAuditTextInput" class="textarea-input u-mt-6" rows="3" placeholder="Cole aqui a mensagem ou descrição completa da vaga suspeita..."></textarea>
+          <div class="studio-toolbar-row u-mt-6">
             <button type="button" class="btn btn-primary btn-small" id="runFraudAuditBtn">Analisar risco antifraude</button>
           </div>
-          <div id="fraudAuditOutput" class="emp-panel hidden" style="margin-top:8px;"></div>
+          <div id="fraudAuditOutput" class="emp-panel hidden u-mt-8"></div>
         </div>
         <h4>Eventos recentes</h4>
         <div class="sec-incident-list" id="securityIncidentsList"></div>
@@ -831,13 +831,13 @@
           <input type="text" id="liHeadlineInput" class="text-input" placeholder="Título profissional" />
           <input type="email" id="liEmailInput" class="text-input" placeholder="E-mail profissional" />
           <input type="text" id="liSkillsInput" class="text-input" placeholder="Competências (ex: Python, SQL, AWS)" />
-          <textarea id="liSummaryInput" class="resume-editor-textarea span-all" style="min-height:74px;" placeholder="Resumo profissional"></textarea>
-          <textarea id="liExpInput" class="resume-editor-textarea" style="min-height:84px;" placeholder="Experiências (1 por linha)"></textarea>
-          <textarea id="liEduInput" class="resume-editor-textarea" style="min-height:84px;" placeholder="Formação e certificações (1 por linha)"></textarea>
-          <textarea id="liTargetJobInput" class="resume-editor-textarea span-all" style="min-height:64px;" placeholder="(Opcional) Descrição da vaga alvo..."></textarea>
+          <textarea id="liSummaryInput" class="resume-editor-textarea span-all u-ta-74" placeholder="Resumo profissional"></textarea>
+          <textarea id="liExpInput" class="resume-editor-textarea u-ta-84" placeholder="Experiências (1 por linha)"></textarea>
+          <textarea id="liEduInput" class="resume-editor-textarea u-ta-84" placeholder="Formação e certificações (1 por linha)"></textarea>
+          <textarea id="liTargetJobInput" class="resume-editor-textarea span-all u-ta-64" placeholder="(Opcional) Descrição da vaga alvo..."></textarea>
         </form>
         <div class="studio-toolbar-row">
-          <select id="liTemplateSelect" class="select-input">
+          <select id="liTemplateSelect" class="select-input" aria-label="Modelo do currículo" title="Modelo do currículo">
             <option value="complete">Profissional completo</option>
             <option value="executive">Executivo</option>
             <option value="technical">Técnico</option>
@@ -846,7 +846,7 @@
             <option value="infosec">Segurança da Informação</option>
             <option value="job_tailored">Personalizado para vaga</option>
           </select>
-          <select id="liLanguageSelect" class="select-input">
+          <select id="liLanguageSelect" class="select-input" aria-label="Idioma do currículo" title="Idioma do currículo">
             <option value="pt">Português (BR)</option>
             <option value="en">English</option>
             <option value="es">Español</option>
@@ -858,7 +858,7 @@
           <button type="button" class="btn btn-secondary btn-small" id="liExportTxtBtn">TXT</button>
           <button type="button" class="btn btn-secondary btn-small" id="liApplyToSearchBtn">Usar na busca</button>
         </div>
-        <textarea id="liCvPreview" class="resume-editor-textarea" style="min-height:210px;" placeholder="Prévia do currículo gerado..."></textarea>
+        <textarea id="liCvPreview" class="resume-editor-textarea u-ta-210" placeholder="Prévia do currículo gerado..."></textarea>
       </div>
     </div>
   </div>
@@ -874,22 +874,22 @@
         <button type="button" class="modal-close" id="closeEmployabilityBtn" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-tabs" role="tablist">
-        <button type="button" class="modal-tab-btn active" data-emp-tab="simulator">Simulador ATS</button>
-        <button type="button" class="modal-tab-btn" data-emp-tab="skills-gap">Análise de competências</button>
-        <button type="button" class="modal-tab-btn" data-emp-tab="opportunities">Currículos por vaga</button>
-        <button type="button" class="modal-tab-btn" data-emp-tab="tracker">Acompanhamento</button>
+        <button type="button" class="modal-tab-btn active" data-emp-tab="simulator" role="tab" aria-selected="true">Simulador ATS</button>
+        <button type="button" class="modal-tab-btn" data-emp-tab="skills-gap" role="tab" aria-selected="false">Análise de competências</button>
+        <button type="button" class="modal-tab-btn" data-emp-tab="opportunities" role="tab" aria-selected="false">Currículos por vaga</button>
+        <button type="button" class="modal-tab-btn" data-emp-tab="tracker" role="tab" aria-selected="false">Acompanhamento</button>
       </div>
       <div class="studio-body">
         <div data-emp-panel="simulator" class="emp-panel">
-          <input type="file" id="empSimFileInput" accept=".pdf,.docx" class="text-input" />
-          <textarea id="empSimTextInput" class="resume-editor-textarea" style="min-height:95px;" placeholder="Ou cole o texto do currículo para simular a leitura ATS..."></textarea>
-          <textarea id="empSimJobInput" class="resume-editor-textarea" style="min-height:70px;" placeholder="(Opcional) Descrição da vaga para comparar..."></textarea>
+          <input type="file" id="empSimFileInput" accept=".pdf,.docx" class="text-input" aria-label="Enviar currículo PDF ou DOCX para simulação ATS" title="Enviar currículo PDF ou DOCX para simulação ATS" />
+          <textarea id="empSimTextInput" class="resume-editor-textarea u-ta-95" placeholder="Ou cole o texto do currículo para simular a leitura ATS..."></textarea>
+          <textarea id="empSimJobInput" class="resume-editor-textarea u-ta-70" placeholder="(Opcional) Descrição da vaga para comparar..."></textarea>
           <label class="checkbox-label"><input type="checkbox" id="empSimAutoFixChk" checked /> <span>Gerar versão corrigida automaticamente se houver falhas</span></label>
           <div><button type="button" class="btn btn-primary btn-small" id="empSimRunBtn">Simular leitura ATS</button></div>
           <div id="empSimOutput" class="pitch-box"></div>
         </div>
         <div data-emp-panel="skills-gap" class="emp-panel hidden">
-          <textarea id="empGapJobInput" class="resume-editor-textarea" style="min-height:95px;" placeholder="Cole a descrição da vaga para analisar lacunas..."></textarea>
+          <textarea id="empGapJobInput" class="resume-editor-textarea u-ta-95" placeholder="Cole a descrição da vaga para analisar lacunas..."></textarea>
           <div><button type="button" class="btn btn-primary btn-small" id="empGapRunBtn">Analisar lacunas</button></div>
           <div id="empGapOutput" class="pitch-box"></div>
         </div>
@@ -901,14 +901,14 @@
             <input type="text" id="empOppCompany" class="text-input" placeholder="Empresa" />
             <input type="text" id="empOppTitle" class="text-input" placeholder="Cargo" />
           </div>
-          <textarea id="empMasterExp" class="resume-editor-textarea" style="min-height:70px;" placeholder="Experiências principais (1 por linha)"></textarea>
-          <textarea id="empOppDesc" class="resume-editor-textarea" style="min-height:80px;" placeholder="Descrição da oportunidade..."></textarea>
+          <textarea id="empMasterExp" class="resume-editor-textarea u-ta-70" placeholder="Experiências principais (1 por linha)"></textarea>
+          <textarea id="empOppDesc" class="resume-editor-textarea u-ta-80" placeholder="Descrição da oportunidade..."></textarea>
           <div><button type="button" class="btn btn-primary btn-small" id="empOppGenBtn">Cadastrar e gerar currículo</button></div>
           <div id="empOppOutput"></div>
         </div>
         <div data-emp-panel="tracker" class="emp-panel hidden">
-          <div class="studio-toolbar-row" style="justify-content:space-between;">
-            <div id="empKpiBox" class="pitch-box" style="flex:1;">Carregando indicadores...</div>
+          <div class="studio-toolbar-row u-justify-between">
+            <div id="empKpiBox" class="pitch-box u-flex-1">Carregando indicadores...</div>
             <button type="button" class="btn btn-danger-soft btn-small" id="empClearHistoryBtn">Limpar histórico</button>
           </div>
           <div id="empOppList"></div>
@@ -929,34 +929,34 @@
       </div>
 
       <div class="modal-tabs" role="tablist">
-        <button type="button" class="modal-tab-btn active" data-studio-tab="a4">Visual A4</button>
-        <button type="button" class="modal-tab-btn" data-studio-tab="xyz">Quantizer XYZ</button>
-        <button type="button" class="modal-tab-btn" data-studio-tab="ats5">5 Motores ATS</button>
-        <button type="button" class="modal-tab-btn" data-studio-tab="salary">Salários e Cofre</button>
+        <button type="button" class="modal-tab-btn active" data-studio-tab="a4" role="tab" aria-selected="true">Visual A4</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="xyz" role="tab" aria-selected="false">Quantizer XYZ</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="ats5" role="tab" aria-selected="false">5 Motores ATS</button>
+        <button type="button" class="modal-tab-btn" data-studio-tab="salary" role="tab" aria-selected="false">Salários e Cofre</button>
       </div>
 
       <div class="studio-body">
         <div data-studio-panel="a4" class="emp-panel">
-          <div class="studio-toolbar-row" style="justify-content:space-between;">
+          <div class="studio-toolbar-row u-justify-between">
             <div class="studio-toolbar-row">
-              <select id="a4TemplateSelect" class="select-input">
+              <select id="a4TemplateSelect" class="select-input" aria-label="Template visual A4" title="Template visual A4">
                 <option value="executive_modern">Executive Modern</option>
                 <option value="silicon_tech">Silicon Tech</option>
                 <option value="classic_harvard">Classic Harvard (Serif)</option>
                 <option value="minimal_split">Minimalist Clean</option>
                 <option value="swiss_mono">Swiss Minimalist Mono</option>
               </select>
-              <select id="a4DensitySelect" class="select-input">
+              <select id="a4DensitySelect" class="select-input" aria-label="Densidade do layout A4" title="Densidade do layout A4">
                 <option value="compact">Compacta (1 pág.)</option>
                 <option value="balanced" selected>Equilibrada</option>
                 <option value="spacious">Espaçosa</option>
               </select>
               <div class="swatch-row" aria-label="Cor de destaque">
-                <button type="button" class="color-swatch active" data-a4-color="#1d4ed8" style="background:#1d4ed8;" title="Cobalt"></button>
-                <button type="button" class="color-swatch" data-a4-color="#18181b" style="background:#18181b;" title="Carbon"></button>
-                <button type="button" class="color-swatch" data-a4-color="#0f766e" style="background:#0f766e;" title="Teal"></button>
-                <button type="button" class="color-swatch" data-a4-color="#15803d" style="background:#15803d;" title="Forest"></button>
-                <button type="button" class="color-swatch" data-a4-color="#9f1239" style="background:#9f1239;" title="Burgundy"></button>
+                <button type="button" class="color-swatch active swatch-blue" data-a4-color="#1d4ed8" title="Cobalt"></button>
+                <button type="button" class="color-swatch swatch-zinc" data-a4-color="#18181b" title="Carbon"></button>
+                <button type="button" class="color-swatch swatch-teal" data-a4-color="#0f766e" title="Teal"></button>
+                <button type="button" class="color-swatch swatch-emerald" data-a4-color="#15803d" title="Forest"></button>
+                <button type="button" class="color-swatch swatch-crimson" data-a4-color="#9f1239" title="Burgundy"></button>
               </div>
             </div>
             <div class="studio-toolbar-row">
@@ -966,14 +966,14 @@
               <button type="button" class="btn btn-secondary btn-small" id="a4SyncToSearchBtn">Aplicar na busca</button>
             </div>
           </div>
-          <div class="studio-grid-2" style="align-items:start;">
+          <div class="studio-grid-2 u-align-start">
             <div>
               <span class="meta-label">Texto estruturado</span>
-              <textarea id="a4SourceEditor" class="resume-editor-textarea" style="min-height:58vh;margin-top:6px;" placeholder="Edite seu currículo aqui para ver a folha A4 ao vivo..."></textarea>
+              <textarea id="a4SourceEditor" class="resume-editor-textarea u-ta-a4-editor" placeholder="Edite seu currículo aqui para ver a folha A4 ao vivo..."></textarea>
             </div>
             <div>
               <span class="meta-label">Pré-visualização A4</span>
-              <div class="a4-preview-stage" id="a4PreviewStage" style="margin-top:6px;"></div>
+              <div class="a4-preview-stage u-mt-6" id="a4PreviewStage"></div>
             </div>
           </div>
         </div>
@@ -983,8 +983,8 @@
             <strong>Fórmula Google XYZ: "Alcançou [X], medido por [Y], executando [Z]"</strong>
             <p class="hint">Transforme descrições passivas em realizações com métricas reais usando marcadores <code>[X%]</code> para você preencher.</p>
             <div class="studio-toolbar-row">
-              <input type="text" id="xyzSingleInput" class="text-input" style="flex:1;min-width:240px;" placeholder="Ex: Responsável por manter APIs em Python e PostgreSQL..." />
-              <select id="xyzLangSelect" class="select-input">
+              <input type="text" id="xyzSingleInput" class="text-input u-flex-1-min240" placeholder="Ex: Responsável por manter APIs em Python e PostgreSQL..." />
+              <select id="xyzLangSelect" class="select-input" aria-label="Idioma dos tópicos XYZ" title="Idioma dos tópicos XYZ">
                 <option value="pt">Português</option>
                 <option value="en">English</option>
               </select>
@@ -1007,14 +1007,14 @@
 
         <div data-studio-panel="salary" class="emp-panel hidden">
           <div class="pitch-box">
-            <div class="studio-toolbar-row" style="justify-content:space-between;">
+            <div class="studio-toolbar-row u-justify-between">
               <strong>Referência salarial (P25 · Mediana · P75) e roteiro de negociação</strong>
               <button type="button" class="btn btn-secondary btn-xs" id="refreshSalaryBenchBtn">Recalcular</button>
             </div>
             <div id="salaryBenchOutput"></div>
           </div>
           <div class="pitch-box">
-            <div class="studio-toolbar-row" style="justify-content:space-between;">
+            <div class="studio-toolbar-row u-justify-between">
               <strong>Cofre rápido para candidaturas</strong>
               <button type="button" class="btn btn-primary btn-xs" id="saveVaultBtn">Salvar dados</button>
             </div>
@@ -1027,11 +1027,11 @@
             <div class="studio-toolbar-row" id="vaultQuickCopyBar"></div>
           </div>
           <div class="pitch-box">
-            <div class="studio-toolbar-row" style="justify-content:space-between;">
+            <div class="studio-toolbar-row u-justify-between">
               <strong>Histórico de candidaturas adaptadas e backup local</strong>
               <div class="studio-toolbar-row">
                 <button type="button" class="btn btn-secondary btn-xs" id="exportWorkspaceBackupBtn">Exportar backup (.JSON)</button>
-                <input type="file" id="importWorkspaceBackupInput" accept=".json,application/json" class="sr-only" />
+                <input type="file" id="importWorkspaceBackupInput" accept=".json,application/json" class="sr-only" aria-label="Importar arquivo de backup JSON" title="Importar arquivo de backup JSON" />
                 <label for="importWorkspaceBackupInput" class="btn btn-secondary btn-xs" role="button" tabindex="0">Importar backup</label>
                 <button type="button" class="btn btn-ghost btn-xs" id="refreshAppHistoryBtn">Atualizar</button>
               </div>
@@ -1045,7 +1045,7 @@
 
   <!-- Modal Career Intelligence (Radar de Empregabilidade) -->
   <div class="modal-overlay hidden" id="careerIntelModal" role="dialog" aria-modal="true" aria-label="Career Intelligence — Radar de Empregabilidade">
-    <div class="modal-card modal-editor" style="height:auto;max-height:92vh;">
+    <div class="modal-card modal-editor u-modal-auto-92">
       <div class="modal-header">
         <div>
           <span class="source-tag">Career Intelligence · Radar Real · Metas · Plano de Desenvolvimento</span>
@@ -1061,31 +1061,31 @@
           <div class="radar-svg-card">
             <span class="meta-label">Radar de Competências (Dados Reais)</span>
             <div id="careerRadarStage"></div>
-            <span class="hint" style="text-align:center;">Calculado sobre o currículo analisado, vagas carregadas e pipeline real.</span>
+            <span class="hint u-text-center">Calculado sobre o currículo analisado, vagas carregadas e pipeline real.</span>
           </div>
           <div class="emp-panel">
             <div class="metric-tile-grid" id="careerIntelMetrics"></div>
             <div class="pitch-box">
               <strong>Evolução Temporal do Currículo (ATS Real)</strong>
-              <div id="careerEvolutionStage" style="margin-top:6px;"></div>
+              <div class="u-mt-6" id="careerEvolutionStage"></div>
             </div>
             <div class="pitch-box">
               <strong>Lacunas prioritárias do mercado (vs. seu perfil)</strong>
-              <div id="careerIntelGaps" class="gap-list" style="margin-top:6px;"></div>
+              <div id="careerIntelGaps" class="gap-list u-mt-6"></div>
             </div>
             <div class="pitch-box">
               <strong>Plano de desenvolvimento &amp; Metas profissionais</strong>
-              <div class="studio-toolbar-row" style="margin-top:6px;">
-                <input type="text" id="careerGoalInput" class="text-input" style="flex:1;" placeholder="Adicionar meta (ex: Dominar Kubernetes e aplicar para 5 vagas/semana)" />
+              <div class="studio-toolbar-row u-mt-6">
+                <input type="text" id="careerGoalInput" class="text-input u-flex-1" placeholder="Adicionar meta (ex: Dominar Kubernetes e aplicar para 5 vagas/semana)" />
                 <button type="button" class="btn btn-primary btn-small" id="addCareerGoalBtn">Adicionar meta</button>
               </div>
-              <div id="careerGoalsList" class="emp-panel" style="margin-top:8px;"></div>
+              <div id="careerGoalsList" class="emp-panel u-mt-8"></div>
             </div>
           </div>
         </div>
         <div class="pitch-box">
           <strong>Cursos recomendados para fechar suas lacunas</strong>
-          <div id="careerIntelCourses" class="course-list" style="margin-top:8px;"></div>
+          <div id="careerIntelCourses" class="course-list u-mt-8"></div>
         </div>
       </div>
     </div>
@@ -1112,7 +1112,7 @@
         </div>
         <div class="pitch-box">
           <strong>Atalhos de teclado</strong>
-          <div class="studio-toolbar-row" style="margin-top:6px;">
+          <div class="studio-toolbar-row u-mt-6">
             <span><span class="kbd-badge">Ctrl K</span> Paleta de Comandos</span>
             <span><span class="kbd-badge">/</span> Focar busca</span>
             <span><span class="kbd-badge">1</span> Grade</span>

@@ -1,10 +1,11 @@
-const CACHE_NAME = "vagapulse-elite-v4";
+const CACHE_NAME = "vagapulse-elite-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./manifest.json",
   "./icon.svg",
+  "./apple-touch-icon.png",
   "./js/app.js",
   "./js/ats.js",
   "./js/nlp.js",

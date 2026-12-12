@@ -1752,7 +1752,11 @@ async function openJobModal(jobId) {
   };
 
   // Reseta aba do modal para Visão Geral
-  document.querySelectorAll("[data-job-tab]").forEach((b) => b.classList.toggle("active", b.dataset.jobTab === "overview"));
+  document.querySelectorAll("[data-job-tab]").forEach((b) => {
+    const isAct = b.dataset.jobTab === "overview";
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", String(isAct));
+  });
   document.querySelectorAll("[data-job-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.jobPanel !== "overview"));
 
   renderModalContent(rawJob);
@@ -2905,7 +2909,10 @@ document.querySelectorAll("[data-home-filter]").forEach((chip) => {
 document.querySelectorAll("[data-job-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.jobTab;
-    document.querySelectorAll("[data-job-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll("[data-job-tab]").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+      b.setAttribute("aria-selected", String(b === btn));
+    });
     document.querySelectorAll("[data-job-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.jobPanel !== target));
   });
 });
@@ -4080,7 +4087,11 @@ function openCareerStudio(tab = "a4") {
   if (a4SourceEditor && !a4SourceEditor.value.trim()) {
     a4SourceEditor.value = (state.resumeTextSnippet || "").trim() || SAMPLE_RESUME_LINES.join("\n");
   }
-  document.querySelectorAll("[data-studio-tab]").forEach((b) => b.classList.toggle("active", b.dataset.studioTab === tab));
+  document.querySelectorAll("[data-studio-tab]").forEach((b) => {
+    const isAct = b.dataset.studioTab === tab;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", String(isAct));
+  });
   document.querySelectorAll("[data-studio-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.studioPanel !== tab));
   careerCopilotModal.classList.remove("hidden");
   if (tab === "a4") updateA4Preview();
