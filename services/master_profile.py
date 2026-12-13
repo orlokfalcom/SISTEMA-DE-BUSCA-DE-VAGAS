@@ -246,12 +246,16 @@ class MasterProfileStore:
             clean_rules = []
             for r in data["watchlist_rules"][:12]:
                 if isinstance(r, dict) and _clean_str(r.get("keyword"), 80):
+                    try:
+                        ms = int(r.get("min_score") or 0)
+                    except (TypeError, ValueError):
+                        ms = 0
                     clean_rules.append(
                         {
                             "id": _clean_str(r.get("id") or f"wl-{len(clean_rules)+1}", 40),
                             "keyword": _clean_str(r.get("keyword"), 80),
                             "modality": _clean_str(r.get("modality"), 30),
-                            "min_score": max(0, min(100, int(r.get("min_score") or 0))),
+                            "min_score": max(0, min(100, ms)),
                             "only_salary": bool(r.get("only_salary")),
                         }
                     )

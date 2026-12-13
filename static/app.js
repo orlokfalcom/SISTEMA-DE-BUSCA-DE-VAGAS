@@ -471,6 +471,23 @@
       }
 
       renderProfile();
+      fetch("/api/v3/master-profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: data.profile?.email || "",
+          phone: data.profile?.phone || "",
+          linkedin: data.profile?.linkedin || "",
+          github: data.profile?.github || "",
+          skills: state.skills,
+          provenance_source: "resume",
+          seniority: state.seniority,
+          target_roles: data.profile?.suggested_roles || [],
+          ats_score: data.profile?.ats_audit?.score ?? 0,
+          ats_level: data.profile?.ats_audit?.level || "—",
+          resume_text: state.resumeTextSnippet,
+        }),
+      }).catch(() => {});
       recordAtsVersionSnapshot({
         ats: data.profile?.ats_audit?.score ?? 0,
         text: state.resumeTextSnippet,
@@ -4231,6 +4248,27 @@
         detail: "Oportunidades de alta compatibilidade prontas para adaptação de currículo.",
         action: () => { jobsGrid?.scrollIntoView({ behavior: "smooth" }); },
       });
+    }
+    const wlPool = state.jobs.length ? state.jobs : state.homeRawJobs;
+    for (const rule of state.watchlistRules || []) {
+      const kw = String(rule?.keyword || "").trim().toLowerCase();
+      if (!kw) continue;
+      const mod = String(rule?.modality || "").trim().toLowerCase();
+      const minSc = Number(rule?.min_score || 0);
+      const hits = wlPool.filter((j) => {
+        const hay = `${j.title || ""} ${j.company || ""} ${(j.skills || []).join(" ")} ${j.description || ""}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+        if (mod && !String(j.modality || "").toLowerCase().includes(mod)) return false;
+        if (minSc > 0 && Number(j.match_score || 0) < minSc) return false;
+        return true;
+      });
+      if (hits.length) {
+        items.push({
+          title: `Alerta 360°: ${rule.keyword} (${hits.length} vaga${hits.length > 1 ? "s" : ""})`,
+          detail: `Ex: ${hits[0].title} · ${hits[0].company}`,
+          action: () => { openCareerIntelModal(); document.querySelector('[data-v3-tab="watchlist"]')?.click(); },
+        });
+      }
     }
     return items;
   }

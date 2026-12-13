@@ -24,6 +24,7 @@ import {
 } from "./ui/career_radar.js";
 import {
   createDefaultMasterProfile,
+  decryptBackupWithPassword,
   encryptBackupWithPassword,
   evaluateMasterProfileCompleteness,
   mergeParsedResumeIntoMaster,
@@ -1706,6 +1707,15 @@ function declareMasteredSkill(skillName) {
   if (!canonical) return;
   if (!state.skills.some((s) => s.toLowerCase() === canonical.toLowerCase())) {
     state.skills.push(canonical);
+    if (state.masterProfile) {
+      if (!state.masterProfile.skills.some((s) => s.toLowerCase() === canonical.toLowerCase())) {
+        state.masterProfile.skills.push(canonical);
+      }
+      state.masterProfile.skills_provenance = { ...(state.masterProfile.skills_provenance || {}), [canonical]: "user_declared" };
+      if (state.masterProfile.lgpd_consent?.storage !== false) {
+        idbSet("master_profile_v3", state.masterProfile);
+      }
+    }
     renderSkills();
     runMatchInWorker();
     showToast(`✅ Skill "${canonical}" adicionada ao seu perfil!`);
@@ -2651,6 +2661,15 @@ if (modalAdaptApplyBtn) {
     const job = state.activeJob;
     closeModal();
     openBatchApplyRunnerForJobs([job]);
+  });
+}
+if (modalApplyBtn) {
+  modalApplyBtn.addEventListener("click", (e) => {
+    const job = state.activeJob;
+    if (job && Number(job.authenticity?.riskScore || 0) >= 45) {
+      const ok = window.confirm(`Alerta Trust Intelligence (Risco ${job.authenticity.riskScore}/100): esta vaga apresentou indícios relevantes de risco. Deseja realmente abrir o link externo?`);
+      if (!ok) e.preventDefault();
+    }
   });
 }
 modalMissingSkills.addEventListener("click", (e) => {
@@ -4082,8 +4101,26 @@ if (importWorkspaceBackupInput) {
     const file = importWorkspaceBackupInput.files?.[0];
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
-      if (data.schema !== "vagapulse_backup_v1") throw new Error("Arquivo de backup inválido.");
+      let data = JSON.parse(await file.text());
+      if (data && data.schema === "vagapulse_encrypted_backup_v3") {
+        const pwd = window.prompt("Este backup está criptografado (AES-256-GCM). Digite a senha para descriptografar:");
+        if (!pwd) return;
+        data = await decryptBackupWithPassword(data, pwd);
+      } else if (!data || data.schema !== "vagapulse_backup_v1") {
+        throw new Error("Arquivo de backup inválido.");
+      }
+      if (data.masterProfile && typeof data.masterProfile === "object") {
+        state.masterProfile = normalizeMasterProfile(data.masterProfile);
+        await idbSet("master_profile_v3", state.masterProfile);
+      }
+      if (Array.isArray(data.watchlistRules)) {
+        state.watchlistRules = data.watchlistRules.filter((r) => r && typeof r === "object" && typeof r.keyword === "string").slice(0, 12);
+        await idbSet("watchlist_rules", state.watchlistRules);
+      }
+      if (data.crmSchedules && typeof data.crmSchedules === "object") {
+        state.crmSchedules = sanitizePlainMap(data.crmSchedules, (v) => v && typeof v === "object");
+        await idbSet("crm_schedules", state.crmSchedules);
+      }
       if (data.tracker && typeof data.tracker === "object") {
         const cleaned = sanitizePlainMap(data.tracker, (v) => typeof v === "string");
         for (const [k, v] of Object.entries(cleaned)) cleaned[k] = normalizeKanbanStage(v);

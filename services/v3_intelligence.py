@@ -21,19 +21,30 @@ _SECTION_PATTERNS = {
 }
 
 
+def _safe_int(val: Any, default: int = 0) -> int:
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return default
+
+
 def evaluate_watchlist_rules(jobs: list[dict[str, Any]], rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Avalia regras de monitoramento 360° contra vagas reais coletadas."""
     alerts: list[dict[str, Any]] = []
     for rule in rules or []:
+        if not isinstance(rule, dict):
+            continue
         kw = normalize_text(str(rule.get("keyword") or ""))
         if not kw:
             continue
         mod = normalize_text(str(rule.get("modality") or ""))
-        min_score = int(rule.get("min_score") or 0)
+        min_score = _safe_int(rule.get("min_score"), 0)
         only_salary = bool(rule.get("only_salary"))
 
         matched_jobs = []
         for j in jobs or []:
+            if not isinstance(j, dict):
+                continue
             hay = normalize_text(
                 f"{j.get('title', '')} {j.get('company', '')} {' '.join(j.get('skills') or [])} {j.get('description', '')}"
             )
@@ -41,7 +52,7 @@ def evaluate_watchlist_rules(jobs: list[dict[str, Any]], rules: list[dict[str, A
                 continue
             if mod and mod not in normalize_text(str(j.get("modality") or "")):
                 continue
-            if min_score > 0 and int(j.get("match_score") or 0) < min_score:
+            if min_score > 0 and _safe_int(j.get("match_score"), 0) < min_score:
                 continue
             if only_salary:
                 sal = str(j.get("salary") or "").strip().lower()

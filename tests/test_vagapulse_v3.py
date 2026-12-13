@@ -189,13 +189,13 @@ class VagaPulseV3PlatformTestCase(unittest.TestCase):
         r_wl = c1.post(
             "/api/v3/watchlist/evaluate",
             json={
-                "jobs": [{"id": "j1", "title": "Cloud Python", "company": "VTEX", "modality": "Remoto", "match_score": 90, "skills": ["Python", "AWS"]}],
-                "rules": [{"keyword": "Python", "modality": "Remoto", "min_score": 80}],
+                "jobs": ["invalid-item", {"id": "j1", "title": "Cloud Python", "company": "VTEX", "modality": "Remoto", "match_score": 90, "skills": ["Python", "AWS"]}],
+                "rules": ["invalid-rule", {"keyword": "Python", "modality": "Remoto", "min_score": "80"}, {"keyword": "AWS", "min_score": "nao-numerico"}],
             },
             environ_base={"REMOTE_ADDR": "127.0.0.1"},
         )
         self.assertEqual(r_wl.status_code, 200)
-        self.assertEqual(len(r_wl.get_json()["alerts"]), 1)
+        self.assertEqual(len(r_wl.get_json()["alerts"]), 2)
 
         # DELETE com aprovação humana limpa o registro
         r_del_ok = c1.delete("/api/v3/master-profile", json={"human_approved": True}, environ_base={"REMOTE_ADDR": "127.0.0.1"})
