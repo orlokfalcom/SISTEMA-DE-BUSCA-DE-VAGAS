@@ -733,6 +733,19 @@
       <div class="modal-body">
         <div class="metric-tile-grid" id="securityMetricsGrid"></div>
         <div id="securityScaBox" class="status-callout hidden"></div>
+        <div class="pitch-box">
+          <strong>Auditoria Antifraude de Vaga Externa (5 Níveis)</strong>
+          <p class="hint">Cole o link e o texto de qualquer vaga (LinkedIn, WhatsApp, e-mail) para verificar sinais de golpe, engenharia social ou inconsistência de domínio.</p>
+          <div class="studio-form-grid" style="margin-top:6px;">
+            <input type="url" id="fraudAuditUrlInput" class="text-input" placeholder="URL da vaga (ex: https://empresa.com/vagas/...)" />
+            <input type="text" id="fraudAuditCompanyInput" class="text-input" placeholder="Nome da empresa (opcional)" />
+          </div>
+          <textarea id="fraudAuditTextInput" class="textarea-input" rows="3" style="margin-top:6px;" placeholder="Cole aqui a mensagem ou descrição completa da vaga suspeita..."></textarea>
+          <div class="studio-toolbar-row" style="margin-top:6px;">
+            <button type="button" class="btn btn-primary btn-small" id="runFraudAuditBtn">Analisar risco antifraude</button>
+          </div>
+          <div id="fraudAuditOutput" class="emp-panel hidden" style="margin-top:8px;"></div>
+        </div>
         <h4>Eventos recentes</h4>
         <div class="sec-incident-list" id="securityIncidentsList"></div>
       </div>

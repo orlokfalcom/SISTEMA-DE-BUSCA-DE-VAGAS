@@ -255,3 +255,83 @@ export function buildCareerReportMarkdown({
   ];
   return lines.join("\n");
 }
+
+/**
+ * Auditoria Antifraude autônoma para qualquer vaga externa (URL + descrição colada).
+ * Usa exclusivamente evidências objetivas e nunca acusa empresas sem sinais concretos.
+ */
+export function auditExternalJobAntifraud({ url = "", company = "", text = "" } = {}) {
+  const cleanUrl = String(url || "").trim();
+  const cleanText = String(text || "").trim();
+  const domain = extractDomainFromUrl(cleanUrl);
+  const combined = `${company} ${cleanText} ${cleanUrl}`;
+
+  if (cleanText.length < 35 && !cleanUrl) {
+    const tier = classifyAntifraudTier(null, { description: cleanText });
+    return { domain, riskScore: 0, confidence: 20, tier, signals: [], recommendations: [tier.summary] };
+  }
+
+  const rules = [
+    {
+      severity: "CRÍTICA",
+      weight: 45,
+      re: /(taxa\s+de\s+(?:inscri[çc][ãa]o|cadastro|treinamento|exame)|pague\s+via\s+pix|transfer[êe]ncia\s+antecipada|dep[óo]sito\s+pr[ée]vio|pagar\s+para\s+trabalhar|upfront\s+fee|registration\s+fee)/i,
+      desc: "Solicitação indevida de pagamento ou taxa antecipada para participação em processo seletivo.",
+    },
+    {
+      severity: "CRÍTICA",
+      weight: 38,
+      re: /(envie\s+(?:foto\s+do\s+)?(?:cpf|rg|cnh|cart[ãa]o|senha)|dados\s+banc[áa]rios\s+para\s+entrevista|bank\s+login|credit\s+card\s+number)/i,
+      desc: "Pedido precoce de documentos sensíveis ou dados bancários antes da etapa contratual oficial.",
+    },
+    {
+      severity: "ALTA",
+      weight: 28,
+      re: /(ganhe\s+r\$\s*\d{3,4}\s*por\s+dia|renda\s+extra\s+garantida|sem\s+experi[êe]ncia\s+ganhando|trabalhe\s+1\s+hora\s+por\s+dia|guaranteed\s+daily\s+income)/i,
+      desc: "Promessa salarial incompatível ou padrão típico de engenharia social.",
+    },
+    {
+      severity: "ALTA",
+      weight: 22,
+      re: /(chame\s+no\s+whatsapp|fale\s+no\s+telegram|@gmail\.com|@hotmail\.com|@outlook\.com|wa\.me\/|t\.me\/)/i,
+      desc: "Canal de triagem não corporativo (mensageiro pessoal ou e-mail gratuito).",
+    },
+    {
+      severity: "MÉDIA",
+      weight: 18,
+      re: /(bit\.ly\/|tinyurl\.com\/|cutt\.ly\/|shorturl\.at\/|^http:\/\/)/i,
+      desc: "Link encurtado ou protocolo HTTP sem criptografia TLS.",
+    },
+    {
+      severity: "MÉDIA",
+      weight: 15,
+      re: /(vaga\s+expira\s+em\s+\d+\s+min|urgente\s+pague\s+hoje|[úu]ltimas\s+vagas\s+garanta\s+agora)/i,
+      desc: "Sinal de urgência artificial / pressão psicológica.",
+    },
+  ];
+
+  const signals = [];
+  let riskScore = 0;
+  for (const r of rules) {
+    const m = combined.match(r.re);
+    if (m) {
+      riskScore += r.weight;
+      signals.push({ severity: r.severity, description: r.desc, evidence: m[0] });
+    }
+  }
+  riskScore = Math.min(100, riskScore);
+  const confidence = Math.min(95, 45 + Math.min(35, Math.round(cleanText.length / 12)) + (cleanUrl ? 15 : 0));
+  const tier = classifyAntifraudTier({ riskScore, confidence }, { description: cleanText });
+
+  const recommendations = [];
+  if (riskScore >= 45) {
+    recommendations.push("Não efetue nenhum pagamento nem compartilhe documentos pessoais (CPF/RG/CNH) por mensageiros.");
+    recommendations.push("Confirme se a vaga existe no portal oficial de carreiras da empresa antes de prosseguir.");
+  } else if (riskScore >= 20) {
+    recommendations.push("Valide o domínio corporativo do recrutador no LinkedIn oficial da empresa.");
+  } else {
+    recommendations.push("Nenhum sinal crítico encontrado; mantenha boas práticas de segurança ao compartilhar documentos.");
+  }
+
+  return { domain, riskScore, confidence, tier, signals, recommendations };
+}

@@ -1,8 +1,10 @@
-# VagaPulse — Inteligência de Carreira, Candidatura Adaptada & Defesa de Dados Críticos
+# VagaPulse Elite Edition — Plataforma de Inteligência de Carreira, ATS & Defesa de Dados Críticos
 
-Plataforma completa de **busca profunda de vagas**, **adaptação automática de currículos por vaga**, **otimização para sistemas ATS corporativos** e **proteção ativa contra exposição de dados críticos**.
+Plataforma SaaS premium de **busca profunda de vagas**, **adaptação automática de currículos por vaga**, **otimização para sistemas ATS corporativos**, **Radar de Empregabilidade (`Career Intelligence`)** e **proteção ativa contra exposição de dados críticos**.
 
-Construída em arquitetura dupla — **100% local no navegador (`docs/`)** e **Full-Stack Flask (`app.py`)** — com design editorial minimalista (tema escuro *Warm Carbon* e tema claro *Warm Alabaster*), tipografia técnica (`Inter`, `Newsreader`, `JetBrains Mono`) e privacidade por padrão.
+Construída em arquitetura dupla — **100% local no navegador (`docs/` · GitHub Pages · PWA)** e **Full-Stack Flask (`app.py`)** — com **Design System VagaPulse Elite Edition** (Dark Mode azul-marinho profundo `#050B19`, gradiente índigo/azul elétrico/ciano e modo claro acessível), tipografia `Inter` + `JetBrains Mono` e privacidade por padrão.
+
+> Design System completo: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) · Demo GitHub Pages: https://orlokfalcom.github.io/SISTEMA-DE-BUSCA-DE-VAGAS/
 
 ---
 
@@ -32,10 +34,13 @@ O **VagaPulse** elimina o atrito da busca por emprego combinando descoberta limp
 - **Execução Assistida & Rastreabilidade**: baixa o currículo adaptado em **PDF** (ou **DOCX** no Flask), copia a carta de apresentação, abre o portal oficial (ou e-mail direto `mailto:` quando disponível), move a vaga para **`Candidatada`** no **Kanban** e registra no histórico persistente.
 
 ### Estúdio Visual A4, Editor ATS & Empregabilidade
-- **Estúdio Visual A4 ao Vivo**: pré-visualização em folha A4 em tempo real com 4 templates ATS-safe (`Executive Modern`, `Silicon Tech`, `Classic Harvard`, `Minimalist Clean`), paletas de cores, controle de densidade e exportação PDF A4.
+- **Estúdio Visual A4 ao Vivo**: pré-visualização em folha A4 em tempo real com 4 templates ATS-safe (`Executive Modern`, `Silicon Tech`, `Classic Harvard`, `Minimalist Clean`), paletas de cores, controle de densidade e exportação PDF A4 vetorial.
+- **Editor ATS com Histórico e Comparação de Versões**: salva snapshots reais a cada revisão, exibe delta de pontuação ATS e permite restaurar versões anteriores em 1 clique.
 - **Bullet Quantizer (Fórmula Google XYZ & STAR)**: audita tópicos passivos e reescreve no formato *"Alcançou [X], medido por [Y], executando [Z]"* com marcadores seguros `[X%]`.
 - **Simulador de 5 Motores ATS Corporativos**: simula leitura, integridade estrutural e cobertura de palavras-chave em **Workday**, **Greenhouse**, **Gupy**, **Lever** e **Taleo**.
-- **Pipeline Kanban, Notas CRM & Inteligência Salarial**: quadro visual (`Salva → Candidatada → Entrevista → Proposta`), alertas de follow-up (`≥ 5 dias`), referências salariais **P25 / Mediana / P75** com roteiro de negociação, caminhos quentes para recrutadores/indicações e **Paleta de Comandos (`Ctrl K`)**.
+- **Radar de Empregabilidade (`Career Intelligence`)**: gráfico Radar SVG de 6 eixos sobre dados reais, **Evolução Temporal do Score ATS**, lacunas acionáveis (`+ Domino` / `+ Meta`), metas profissionais persistidas e **Exportação de Relatório Executivo (`.MD`)**.
+- **Kanban Elite em 7 Etapas & Exportação CSV**: quadro visual (`Salvas → Enviadas → Em análise → Entrevistas → Teste técnico → Aprovado / Reprovado`) com Drag & Drop + seletor rápido acessível, linha do tempo de movimentações, alertas de follow-up (`≥ 5 dias`), notas CRM, exportação do pipeline em `.CSV` e **Central de Notificações Reais**.
+- **Módulo Antifraude em 5 Níveis + Auditor de Vagas Externas**: classifica vagas em `Baixo risco`, `Risco moderado`, `Alto risco`, `Risco crítico` ou `Informação insuficiente` (com extração de domínio e evidências objetivas), incluindo auditoria avulsa para colar qualquer vaga externa.
 
 ---
 
@@ -71,10 +76,11 @@ O VagaPulse foi projetado com uma camada dedicada de **Prevenção de Exposiçã
 SISTEMA-DE-BUSCA-DE-VAGAS/
 ├── app.py                          # Servidor Flask (Waitress/Gunicorn), WAF autônomo e APIs REST
 ├── templates/index.html            # Interface Full-Stack Flask (paridade total com docs/)
-├── static/                         # Design system CSS (Warm Carbon/Alabaster) e controlador JS Flask
+├── static/                         # Design system CSS Elite Edition e controlador JS Flask
 ├── services/
-│   ├── resume_parser.py            # Extração PDF/texto, catálogo de skills e plano de melhoria ATS
-│   ├── job_sources.py              # Coleta paralela em empresas diretas e portais ao vivo
+│   ├── resume_parser.py            # Extração PDF/DOCX/texto, catálogo de skills e plano de melhoria ATS
+│   ├── job_sources.py              # Coleta paralela + cache compartilhado L1/L2 SQLite WAL
+│   ├── rate_limiter.py             # Rate limiter por IP/rota com cabeçalho Retry-After
 │   ├── job_matcher.py              # Matching TF-IDF, grafo de skills, salários e trilhas de cursos
 │   ├── career_copilot.py           # Bullet Quantizer XYZ, Simulador 5 ATS, Cover Letter, Salários e Q&A
 │   ├── application_engine.py       # Adaptação profunda por vaga, candidatura em lote e histórico JSONL

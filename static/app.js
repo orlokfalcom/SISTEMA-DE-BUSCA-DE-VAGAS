@@ -275,6 +275,11 @@
   const atsVersionsStrip = document.getElementById("atsVersionsStrip");
   const careerEvolutionStage = document.getElementById("careerEvolutionStage");
   const exportCareerReportBtn = document.getElementById("exportCareerReportBtn");
+  const fraudAuditUrlInput = document.getElementById("fraudAuditUrlInput");
+  const fraudAuditCompanyInput = document.getElementById("fraudAuditCompanyInput");
+  const fraudAuditTextInput = document.getElementById("fraudAuditTextInput");
+  const runFraudAuditBtn = document.getElementById("runFraudAuditBtn");
+  const fraudAuditOutput = document.getElementById("fraudAuditOutput");
 
   const AVATAR_PALETTE = [
     ["rgba(59,130,246,0.14)", "#60a5fa"],
@@ -840,7 +845,10 @@
     const funnelHeader = `
       <div class="kanban-funnel-bar">
         <span><strong>Kanban Elite (7 etapas)</strong> · Arraste cartões entre colunas, acompanhe datas, lembretes e histórico</span>
-        <span class="tabular-num">${stageCounts[0]} salvas · ${stageCounts[1]} enviadas · ${stageCounts[2]} análise · ${stageCounts[3]} entrevistas · ${stageCounts[4]} testes · ${stageCounts[5]} aprovadas</span>
+        <div class="studio-toolbar-row">
+          <span class="tabular-num">${stageCounts[0]} salvas · ${stageCounts[1]} enviadas · ${stageCounts[2]} análise · ${stageCounts[3]} entrevistas · ${stageCounts[4]} testes · ${stageCounts[5]} aprovadas</span>
+          <button type="button" class="btn btn-secondary btn-xs" id="exportKanbanCsvBtn">Exportar Kanban (.CSV)</button>
+        </div>
       </div>`;
     kanbanBoard.innerHTML =
       funnelHeader +
@@ -2199,6 +2207,7 @@
   if (kanbanBoard) {
     let draggedJobId = null;
     kanbanBoard.addEventListener("click", (e) => {
+      if (e.target.closest("#exportKanbanCsvBtn")) { exportKanbanCsv(); return; }
       const det = e.target.closest("[data-detail-id]");
       if (det) { openJobModal(det.getAttribute("data-detail-id")); return; }
       const mv = e.target.closest("[data-kanban-move]");
@@ -3737,7 +3746,19 @@
     }
     if (careerIntelGaps) {
       careerIntelGaps.innerHTML = state.skillGaps.length
-        ? state.skillGaps.slice(0, 8).map((g) => `<span class="pill missing">${escapeHtml(g.skill)} · ${g.demand_pct}% das vagas</span>`).join("")
+        ? state.skillGaps
+            .slice(0, 8)
+            .map(
+              (g) => `
+              <div class="career-goal-row">
+                <span><strong>${escapeHtml(g.skill)}</strong> · <span class="hint">${g.demand_pct}% das vagas</span></span>
+                <div class="studio-toolbar-row">
+                  <button type="button" class="btn btn-secondary btn-xs" data-radar-master="${escapeHtml(g.skill)}" title="Adicionar ao seu perfil">+ Domino</button>
+                  <button type="button" class="btn btn-ghost btn-xs" data-radar-goal="${escapeHtml(g.skill)}" title="Adicionar às metas">+ Meta</button>
+                </div>
+              </div>`
+            )
+            .join("")
         : `<span class="hint">${state.profile ? "Nenhuma lacuna crítica nas top vagas atuais." : "Analise um currículo para mapear lacunas reais do mercado."}</span>`;
     }
     if (careerIntelCourses) {
@@ -3750,6 +3771,112 @@
   }
 
   if (careerIntelTopBtn) careerIntelTopBtn.addEventListener("click", openCareerIntelModal);
+  if (careerIntelGaps) {
+    careerIntelGaps.addEventListener("click", (e) => {
+      const masterBtn = e.target.closest("[data-radar-master]");
+      if (masterBtn) {
+        const sk = masterBtn.getAttribute("data-radar-master");
+        if (sk && !state.skills.some((s) => s.toLowerCase() === sk.toLowerCase())) {
+          state.skills.push(sk);
+          renderSkills();
+          triggerResearch(true);
+          showToast(`Skill "${sk}" adicionada ao seu perfil!`);
+          setTimeout(() => openCareerIntelModal(), 400);
+        }
+        return;
+      }
+      const goalBtn = e.target.closest("[data-radar-goal]");
+      if (goalBtn) {
+        const sk = goalBtn.getAttribute("data-radar-goal");
+        if (sk) {
+          state.careerGoals.unshift({ text: `Dominar ${sk} e incluir projetos práticos no currículo`, done: false, createdAt: Date.now() });
+          state.careerGoals = state.careerGoals.slice(0, 20);
+          safeStorageSet("vagamatch_career_goals", state.careerGoals);
+          renderCareerGoalsList();
+          showToast(`Meta para "${sk}" adicionada ao plano!`);
+        }
+      }
+    });
+  }
+
+  function exportKanbanCsv() {
+    const jobsMap = new Map(state.jobs.map((j) => [j.id, j]));
+    const rows = Object.entries(state.tracker || {})
+      .map(([id, st]) => ({ id, stage: normalizeKanbanStage(st), job: jobsMap.get(id) }))
+      .filter((r) => r.stage && r.job);
+    if (!rows.length) { showToast("Nenhuma vaga no Kanban para exportar."); return; }
+    const headers = ["Etapa", "Cargo", "Empresa", "Match%", "Modalidade", "UltimaAtualizacao", "Movimentacoes", "NotasCRM", "URL"];
+    const lines = [headers.join(";")];
+    for (const r of rows) {
+      const dt = state.trackerDates[r.id] ? new Date(state.trackerDates[r.id]).toLocaleDateString("pt-BR") : "";
+      const moves = Array.isArray(state.trackerHistory[r.id]) ? state.trackerHistory[r.id].length : 0;
+      lines.push([r.stage, r.job.title, r.job.company, r.job.match_score, r.job.modality, dt, moves, state.jobNotes[r.id] || "", r.job.url || ""].map((v) => `"${String(v).replaceAll('"', '""')}"`).join(";"));
+    }
+    downloadBlob(new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" }), `vagapulse_kanban_pipeline_${new Date().toISOString().slice(0, 10)}.csv`);
+    showToast(`Pipeline Kanban (${rows.length} vagas) exportado em .CSV!`);
+  }
+
+  if (runFraudAuditBtn && fraudAuditOutput) {
+    runFraudAuditBtn.addEventListener("click", () => {
+      const cleanUrl = String(fraudAuditUrlInput?.value || "").trim();
+      const cleanCompany = String(fraudAuditCompanyInput?.value || "").trim();
+      const cleanText = String(fraudAuditTextInput?.value || "").trim();
+      let domain = "Não informado";
+      try { const u = new URL(cleanUrl); if (u.protocol === "http:" || u.protocol === "https:") domain = u.hostname.replace(/^www\./, ""); } catch {}
+      const combined = `${cleanCompany} ${cleanText} ${cleanUrl}`;
+      const rules = [
+        { severity: "CRÍTICA", weight: 45, re: /(taxa\s+de\s+(?:inscri[çc][ãa]o|cadastro|treinamento|exame)|pague\s+via\s+pix|transfer[êe]ncia\s+antecipada|dep[óo]sito\s+pr[ée]vio|pagar\s+para\s+trabalhar|upfront\s+fee|registration\s+fee)/i, desc: "Solicitação indevida de pagamento ou taxa antecipada." },
+        { severity: "CRÍTICA", weight: 38, re: /(envie\s+(?:foto\s+do\s+)?(?:cpf|rg|cnh|cart[ãa]o|senha)|dados\s+banc[áa]rios\s+para\s+entrevista|bank\s+login|credit\s+card\s+number)/i, desc: "Pedido precoce de documentos sensíveis ou dados bancários." },
+        { severity: "ALTA", weight: 28, re: /(ganhe\s+r\$\s*\d{3,4}\s*por\s+dia|renda\s+extra\s+garantida|sem\s+experi[êe]ncia\s+ganhando|trabalhe\s+1\s+hora\s+por\s+dia|guaranteed\s+daily\s+income)/i, desc: "Promessa salarial incompatível ou padrão de engenharia social." },
+        { severity: "ALTA", weight: 22, re: /(chame\s+no\s+whatsapp|fale\s+no\s+telegram|@gmail\.com|@hotmail\.com|@outlook\.com|wa\.me\/|t\.me\/)/i, desc: "Canal de triagem não corporativo (mensageiro pessoal ou e-mail gratuito)." },
+        { severity: "MÉDIA", weight: 18, re: /(bit\.ly\/|tinyurl\.com\/|cutt\.ly\/|shorturl\.at\/|^http:\/\/)/i, desc: "Link encurtado ou protocolo HTTP sem HTTPS." },
+        { severity: "MÉDIA", weight: 15, re: /(vaga\s+expira\s+em\s+\d+\s+min|urgente\s+pague\s+hoje|[úu]ltimas\s+vagas\s+garanta\s+agora)/i, desc: "Sinal de urgência artificial / pressão psicológica." },
+      ];
+      const insufficient = cleanText.length < 35 && !cleanUrl;
+      const signals = [];
+      let riskScore = 0;
+      if (!insufficient) {
+        for (const r of rules) {
+          const m = combined.match(r.re);
+          if (m) { riskScore += r.weight; signals.push({ severity: r.severity, description: r.desc, evidence: m[0] }); }
+        }
+      }
+      riskScore = Math.min(100, riskScore);
+      const confidence = insufficient ? 20 : Math.min(95, 45 + Math.min(35, Math.round(cleanText.length / 12)) + (cleanUrl ? 15 : 0));
+      const tier = insufficient
+        ? { label: "Informação insuficiente", css: "verdict-warn", gaugeCss: "score-mid", summary: "Dados insuficientes para classificação conclusiva. Valide o canal oficial da empresa." }
+        : riskScore >= 70
+        ? { label: "Risco crítico", css: "verdict-danger", gaugeCss: "score-low", summary: "Múltiplos sinais críticos de alerta. Não realize pagamentos nem envie documentos." }
+        : riskScore >= 45
+        ? { label: "Alto risco", css: "verdict-danger", gaugeCss: "score-low", summary: "Inconsistências relevantes encontradas. Confirme na página oficial de carreiras da empresa." }
+        : riskScore >= 20
+        ? { label: "Risco moderado", css: "verdict-warn", gaugeCss: "score-mid", summary: "Pontos de atenção detectados. Valide o recrutador no LinkedIn oficial." }
+        : { label: "Baixo risco", css: "verdict-safe", gaugeCss: "score-high", summary: "Nenhum sinal relevante de fraude ou engenharia social encontrado nos dados analisados." };
+
+      const trustScore = Math.max(0, 100 - riskScore);
+      const sigHtml = signals.length
+        ? signals.map((s) => `<div class="fraud-signal-item"><span class="prio-badge ${s.severity === "CRÍTICA" || s.severity === "ALTA" ? "prio-high" : "prio-mid"}">${escapeHtml(s.severity)}</span><div><strong>${escapeHtml(s.description)}</strong><div class="hint">Trecho detectado: "${escapeHtml(s.evidence)}"</div></div></div>`).join("")
+        : `<div class="fraud-signal-item" style="border-color:rgba(16,214,160,0.3);"><div><strong>Sem sinais críticos identificados</strong><div class="hint">${escapeHtml(tier.summary)}</div></div></div>`;
+
+      fraudAuditOutput.classList.remove("hidden");
+      fraudAuditOutput.innerHTML = `
+        <div class="fraud-hero-card">
+          <div>
+            <span class="fraud-verdict-badge ${tier.css}">${escapeHtml(tier.label)}</span>
+            <h4 style="margin-top:6px;color:var(--text-strong);">Resultado da Auditoria Antifraude</h4>
+            <p class="hint">${escapeHtml(tier.summary)}</p>
+          </div>
+          ${buildRadialGaugeHtml(trustScore, tier.gaugeCss, "CONFIANÇA")}
+        </div>
+        <div class="fraud-pillars-grid">
+          <div class="fraud-pillar-card"><span>Classificação</span><strong>${escapeHtml(tier.label)}</strong></div>
+          <div class="fraud-pillar-card"><span>Domínio</span><strong>${escapeHtml(domain)}</strong></div>
+          <div class="fraud-pillar-card"><span>Risco</span><strong class="tabular-num">${riskScore}/100</strong></div>
+          <div class="fraud-pillar-card"><span>Confiança</span><strong class="tabular-num">${confidence}%</strong></div>
+        </div>
+        ${sigHtml}`;
+    });
+  }
   if (exportCareerReportBtn) {
     exportCareerReportBtn.addEventListener("click", () => {
       const now = new Date().toLocaleString("pt-BR");

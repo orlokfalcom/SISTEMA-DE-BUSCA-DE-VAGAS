@@ -1,4 +1,4 @@
-const CACHE_NAME = "vagapulse-elite-v3";
+const CACHE_NAME = "vagapulse-elite-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
